@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "aria-basketball-club",
+  "name": "aria-basketball-club-herat",
   "compatibility_date": "2026-12-25",
   "assets": {
     "directory": "."
