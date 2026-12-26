@@ -17,6 +17,17 @@ function toClubContent(r){const photos=photoList(r.image_url);return {id:r.id,ty
 function clean(v) { return v == null ? null : String(v).trim().slice(0,5000); }
 function cleanPhoto(v) { return v == null ? null : String(v).trim().slice(0,1500000); }
 
+const DEFAULT_SITE_CONTENT={
+ aboutTitleFa:"درباره کلپ بسکتبال آریا",aboutTitleEn:"ABOUT ARIA BASKETBALL CLUB",
+ aboutLeadFa:"یک خانواده ورزشی با باور به استعداد، تعهد و فرصت برابر برای پیشرفت.",aboutLeadEn:"A sporting family built on talent, commitment and equal opportunity to grow.",
+ aboutBodyFa:"کلپ بسکتبال آریا (ABC) در هرات، افغانستان فعالیت می‌کند. هدف ما فراهم‌کردن فضای سالم ورزشی، شناسایی و پرورش استعدادهای جوان و تقویت ارزش‌هایی چون احترام، مسئولیت‌پذیری و کار گروهی.",aboutBodyEn:"Aria Basketball Club (ABC) is based in Herat, Afghanistan. Our aim is to create a positive sporting environment, identify and develop young talent, and strengthen values such as respect, responsibility and teamwork.",
+ value1Fa:"انضباط",value1En:"DISCIPLINE",value2Fa:"کار تیمی",value2En:"TEAMWORK",value3Fa:"پیشرفت",value3En:"GROWTH",
+ addressFa:"هرات، افغانستان\nبرای معلومات، همکاری و ارتباطات رسمی با مدیریت کلپ تماس بگیرید.",addressEn:"Herat, Afghanistan\nFor information, partnerships and official enquiries, please contact the club management.",
+ contactFa:"شماره تماس، ایمیل و شبکه‌های اجتماعی رسمی پس از تأیید مدیریت در این بخش درج می‌شود.",contactEn:"Official phone number, email and social media links will be published here once confirmed by club management.",
+ ctaTitleFa:"یک تیم، یک هدف، یک خانواده",ctaTitleEn:"ONE TEAM. ONE GOAL. ONE FAMILY.",
+ ctaBodyFa:"برای آگاهی از فعالیت‌ها و خبرهای کلپ بسکتبال آریا با ما در تماس باشید.",ctaBodyEn:"Get in touch to learn more about Aria Basketball Club and our activities.",
+ footerFa:"هرات، افغانستان · انضباط، تلاش، افتخار",footerEn:"HERAT, AFGHANISTAN · DISCIPLINE, EFFORT, PRIDE"
+};
 const OWNER_EMAIL = "asdat21@gmail.com";
 const SESSION_HOURS = 12;
 const bytesToHex = b => Array.from(new Uint8Array(b), x => x.toString(16).padStart(2,"0")).join("");
@@ -238,15 +249,32 @@ export default {
     return json({ok:true,id});
    }
 
+   if(url.pathname==="/api/admin/dashboard" && request.method==="GET"){
+    if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
+    const [players,announcements,coaches,teams,matches,achievements,news,gallery,staff,history]=await Promise.all([
+     env.DB.prepare("SELECT COUNT(*) AS n FROM players").first(),
+     env.DB.prepare("SELECT COUNT(*) AS n FROM tournament_announcements").first(),
+     env.DB.prepare("SELECT COUNT(*) AS n FROM club_content WHERE type='coach'").first(),
+     env.DB.prepare("SELECT COUNT(*) AS n FROM club_content WHERE type='team'").first(),
+     env.DB.prepare("SELECT COUNT(*) AS n FROM club_content WHERE type='match'").first(),
+     env.DB.prepare("SELECT COUNT(*) AS n FROM club_content WHERE type='achievement'").first(),
+     env.DB.prepare("SELECT COUNT(*) AS n FROM club_content WHERE type='news'").first(),
+     env.DB.prepare("SELECT COUNT(*) AS n FROM club_content WHERE type='gallery'").first(),
+     env.DB.prepare("SELECT COUNT(*) AS n FROM club_content WHERE type='staff'").first(),
+     env.DB.prepare("SELECT COUNT(*) AS n FROM club_content WHERE type='history'").first()
+    ]);
+    return json({players:players?.n||0,announcements:announcements?.n||0,coaches:coaches?.n||0,teams:teams?.n||0,matches:matches?.n||0,achievements:achievements?.n||0,news:news?.n||0,gallery:gallery?.n||0,staff:staff?.n||0,history:history?.n||0});
+   }
+
    if(url.pathname==="/api/site-content" && request.method==="GET"){
     const row=await env.DB.prepare("SELECT value_json FROM site_settings WHERE setting_key='site_content'").first();
-    let content={};try{content=JSON.parse(row?.value_json||"{}");}catch{}
+    let content=DEFAULT_SITE_CONTENT;try{content={...DEFAULT_SITE_CONTENT,...JSON.parse(row?.value_json||"{}")};}catch{}
     return json(content);
    }
    if(url.pathname==="/api/admin/site-content" && request.method==="GET"){
     if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
     const row=await env.DB.prepare("SELECT value_json FROM site_settings WHERE setting_key='site_content'").first();
-    let content={};try{content=JSON.parse(row?.value_json||"{}");}catch{}
+    let content=DEFAULT_SITE_CONTENT;try{content={...DEFAULT_SITE_CONTENT,...JSON.parse(row?.value_json||"{}")};}catch{}
     return json(content);
    }
    if(url.pathname==="/api/admin/site-content" && request.method==="PUT"){
