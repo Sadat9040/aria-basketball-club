@@ -300,7 +300,8 @@ export default {
    if(url.pathname==="/api/admin/site-settings" && request.method==="PUT"){
     if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
     const d=await request.json();
-    const settings={titleFa:clean(d.titleFa),titleEn:clean(d.titleEn),descriptionFa:clean(d.descriptionFa),descriptionEn:clean(d.descriptionEn)};
+    const settings={titleFa:clean(d.titleFa),titleEn:clean(d.titleEn),descriptionFa:clean(d.descriptionFa),descriptionEn:clean(d.descriptionEn),logoUrl:clean(d.logoUrl),heroImageUrl:clean(d.heroImageUrl)};
+     for(const field of ["logoUrl","heroImageUrl"]){if(settings[field]){try{const u=new URL(settings[field]);if(!["https:","http:"].includes(u.protocol))throw new Error();}catch{return json({error:"آدرس تصویر معتبر نیست."},400);}}}
     if(!settings.titleFa||!settings.titleEn||!settings.descriptionFa||!settings.descriptionEn) return json({error:"هر چهار متن دری و انگلیسی باید تکمیل شود."},400);
     await env.DB.prepare("INSERT INTO site_settings(setting_key,value_json,updated_at) VALUES('homepage_hero',?,CURRENT_TIMESTAMP) ON CONFLICT(setting_key) DO UPDATE SET value_json=excluded.value_json,updated_at=CURRENT_TIMESTAMP").bind(JSON.stringify(settings)).run();
     return json({ok:true,settings});
