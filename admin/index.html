@@ -240,7 +240,8 @@ footer{padding:32px}
   <div class="field" id="ccVideoUploadField" style="display:none"><label for="ccVideoFile">آپلود مستقیم ویدیو از گوشی یا کمپیوتر (اختیاری)</label><input id="ccVideoFile" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.mov,.webm"><span class="hint">حداکثر حجم هر ویدیو ۵۰ مگابایت؛ فرمت‌های MP4، MOV و WebM. اگر ویدیوی تازه انتخاب نکنید، لینک ویدیوی قبلی حفظ می‌شود.</span><progress id="ccVideoProgress" max="100" value="0" style="display:none;width:100%"></progress></div>
   <div class="field"><label id="ccExtraLabel">معلومات اضافی به دری</label><input id="ccExtra" placeholder="برای گالری: لینک YouTube/Vimeo یا ویدیوی آپلودشده"></div>
   <div class="field"><label>Additional information in English</label><input id="ccExtraEn"></div>
- </div><div class="actions"><button class="btn primary" type="submit">ذخیره معلومات</button><button class="btn secondary" type="reset">مورد جدید</button></div></form>
+ </div><div class="actions"><button class="btn secondary" id="ccPreviewButton" type="button">پیش‌نمایش قبل از انتشار</button><button class="btn primary" type="submit">ذخیره معلومات</button><button class="btn secondary" type="reset">مورد جدید</button></div></form>
+ <section class="panel" id="ccPreviewPanel" hidden style="margin-top:16px"><div class="actions" style="justify-content:space-between"><h3>پیش‌نمایش محتوا</h3><button class="btn secondary" id="ccPreviewClose" type="button">بستن پیش‌نمایش</button></div><div id="ccPreviewContent"></div></section>
  <div class="table-wrap" style="margin-top:18px"><table><thead><tr><th>بخش</th><th>عنوان</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="clubContentRows"><tr><td colspan="4">برای دیدن معلومات، کلید مدیریتی را وارد کنید.</td></tr></tbody></table></div>
 </section>
 
@@ -471,6 +472,23 @@ const ccLabels={
  gallery:{sub:'نوع گزارش (تمرینات / مسابقات / برنامه کلپ)',subEn:'Coverage type (Training / Match / Club event)',body:'شرح جریان تمرین یا مسابقه به دری',bodyEn:'Training or match coverage in English',date:'تاریخ تمرین یا مسابقه',venue:'محل تمرین یا مسابقه',venueEn:'Training or match venue',extra:'لینک ویدیوی YouTube یا Vimeo (اختیاری)',extraEn:'نام برنامه یا توضیحات اضافی به انگلیسی',image:'آپلود عکس‌های تمرینات و مسابقات (حداکثر ۲۰ عکس)'}
 };
 function updateClubFields(){const x=ccLabels[ccType.value]||ccLabels.news;document.getElementById('ccImageFile').multiple=ccType.value!=='coach';document.getElementById('ccVideoUploadField').style.display=ccType.value==='gallery'?'block':'none';const labels={ccSubtitle:x.sub,ccSubtitleEn:x.subEn,ccBody:x.body,ccBodyEn:x.bodyEn,ccDate:x.date,ccVenue:x.venue,ccVenueEn:x.venueEn,ccExtra:x.extra,ccExtraEn:x.extraEn,ccImage:x.image};Object.entries(labels).forEach(([id,t])=>{const el=document.getElementById(id);const label=el?.closest('.field')?.querySelector('label');if(label)label.textContent=t;});document.getElementById('ccExtra').placeholder=ccType.value==='gallery'?'لینک YouTube/Vimeo (در صورت آپلود فایل، خودکار پر می‌شود)':'معلومات اضافی';}
+document.getElementById('ccPreviewButton').addEventListener('click',()=>{
+ const panel=document.getElementById('ccPreviewPanel'),host=document.getElementById('ccPreviewContent');
+ const title=cv('ccTitle'),titleEn=cv('ccTitleEn'),body=cv('ccBody'),bodyEn=cv('ccBodyEn');
+ const selected=Array.from(document.getElementById('ccImageFile').files);
+ let saved=[];try{const raw=cv('ccImage');saved=JSON.parse(raw||'[]');if(!Array.isArray(saved))saved=raw?[raw]:[];}catch{saved=cv('ccImage')?[cv('ccImage')]:[];}
+ const photos=selected.map(file=>URL.createObjectURL(file)).concat(saved);
+ const video=document.getElementById('ccVideoFile').files[0];
+ const videoUrl=video?URL.createObjectURL(video):cv('ccExtra');
+ let media='';
+ if(video){media='<video controls playsinline style="width:100%;max-width:680px;max-height:380px;background:#000;border-radius:10px" src="'+escapeText(videoUrl)+'"></video>';}
+ else if(videoUrl&&/^https:\/\//i.test(videoUrl)&&/\.(mp4|webm|mov|m4v)(\?|$)/i.test(videoUrl)){media='<video controls playsinline style="width:100%;max-width:680px;max-height:380px;background:#000;border-radius:10px" src="'+escapeText(videoUrl)+'"></video>';}
+ else if(videoUrl&&/^https:\/\//i.test(videoUrl)){media='<p>لینک ویدیو: <a href="'+escapeText(videoUrl)+'" target="_blank" rel="noopener noreferrer">مشاهده ویدیو</a></p>';}
+ const imageHtml=photos.map(src=>'<img src="'+escapeText(src)+'" style="width:130px;height:100px;object-fit:cover;border-radius:8px" alt="">').join('');
+ host.innerHTML='<article class="feature-card" style="padding:16px"><div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">'+imageHtml+'</div>'+media+'<p class="hint">'+escapeText(cv('ccDate'))+' · '+escapeText(cv('ccVenue'))+'</p><h3>'+escapeText(title||'عنوان به دری')+'</h3><p>'+escapeText(body||'توضیحات به دری')+'</p><hr><h3>'+escapeText(titleEn||'English title')+'</h3><p>'+escapeText(bodyEn||'English description')+'</p><p class="hint">این فقط پیش‌نمایش است؛ تا زمانی که دکمه ذخیره را نزنید، تغییری در سایت منتشر نمی‌شود.</p></article>';
+ panel.hidden=false;panel.scrollIntoView({behavior:'smooth',block:'start'});
+});
+document.getElementById('ccPreviewClose').addEventListener('click',()=>{document.getElementById('ccPreviewPanel').hidden=true;});
 ccType.addEventListener('change',updateClubFields);updateClubFields();
 document.getElementById('coverageSectionButton').addEventListener('click',()=>{ccType.value='gallery';updateClubFields();});
 const ccTypes={history:'تاریخچه',staff:'مسئول/کادر',coach:'مربی',team:'تیم',match:'مسابقه',achievement:'افتخار',news:'خبر',gallery:'گالری'};
