@@ -273,7 +273,7 @@ document.getElementById('visitorContactForm').addEventListener('submit',async e=
    const body=en?(x.bodyEn||'Details not provided in English.'):(x.body||'');if(body){const p=document.createElement('p');p.textContent=body;card.append(p);}
    if(x.type==='match'){
     const score=document.createElement('div');score.className='match-score';
-    if(matchDetails&&matchDetails.scoreAria!==''&&matchDetails.scoreOpponent!==''){score.textContent=(en?'Aria ':'آریا ')+matchDetails.scoreAria+' - '+matchDetails.scoreOpponent+(en?' Opponent':' حریف');}
+    if(matchDetails&&matchDetails.scoreAria!==''&&matchDetails.scoreOpponent!==''&&matchDetails.scoreAria!=null&&matchDetails.scoreOpponent!=null){const aria=Number(matchDetails.scoreAria),opponent=Number(matchDetails.scoreOpponent);const result=aria>opponent?(en?' · WIN':' · برد آریا'):aria<opponent?(en?' · LOSS':' · باخت آریا'):(en?' · DRAW':' · مساوی');score.textContent=(en?'Aria ':'آریا ')+aria+' - '+opponent+(en?' Opponent':' حریف')+result;}
     else {score.textContent=en?(x.extraEn||'Result details not provided'):(matchDetails?'نتیجه ثبت نشده':'جزئیات نتیجه ثبت نشده');}
     score.style.cssText='font-weight:800;font-size:1.2rem;color:var(--gold,#c69a43);margin:12px 0';card.append(score);
     if(matchDetails){
