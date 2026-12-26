@@ -37,6 +37,14 @@ async function passwordHash(password,salt){const key=await crypto.subtle.importK
 function cookieValue(request,name){const raw=request.headers.get("Cookie")||"";const part=raw.split(";").map(x=>x.trim()).find(x=>x.startsWith(name+"="));return part?decodeURIComponent(part.slice(name.length+1)):"";}
 function sameOrigin(request){const origin=request.headers.get("Origin");if(!origin)return request.method==="GET";try{return new URL(origin).host===new URL(request.url).host;}catch{return false;}}
 async function sessionUser(request,env){const token=cookieValue(request,"aria_admin_session");if(!token)return null;const hash=await digest(token);const row=await env.DB.prepare("SELECT u.id,u.email,u.role,u.active FROM admin_sessions s JOIN admin_users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>CURRENT_TIMESTAMP AND u.active=1").bind(hash).first();return row||null;}
+async function writeAudit(request,env,action,entityType,entityId,summary){
+ try{
+  const user=await sessionUser(request,env);if(!user)return;
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_activity_log (id TEXT PRIMARY KEY, user_id TEXT, user_email TEXT NOT NULL, user_role TEXT NOT NULL, action TEXT NOT NULL, entity_type TEXT NOT NULL, entity_id TEXT, summary TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+  await env.DB.prepare("INSERT INTO admin_activity_log(id,user_id,user_email,user_role,action,entity_type,entity_id,summary) VALUES(?,?,?,?,?,?,?,?)")
+   .bind(crypto.randomUUID(),user.id,user.email,user.role,action,entityType,entityId||"",String(summary||"").slice(0,220)).run();
+ }catch(error){console.error("Audit log write failed",String(error?.message||error));}
+}
 async function authorized(request,env){const user=await sessionUser(request,env);if(user)return user;const owner=await env.DB.prepare("SELECT id FROM admin_users WHERE role='owner' LIMIT 1").first();if(!owner&&env.ADMIN_API_KEY&&request.headers.get("x-admin-key")===env.ADMIN_API_KEY)return {id:"legacy",email:OWNER_EMAIL,role:"owner",legacy:true};return null;}
 function sessionCookie(token){return "aria_admin_session="+encodeURIComponent(token)+"; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age="+(SESSION_HOURS*3600);}
 export default {
@@ -119,6 +127,7 @@ export default {
     if(typeof d.password!=="string"||d.password.length<12)return json({error:"رمز عبور باید حداقل ۱۲ حرف داشته باشد."},400);
     const salt=randomToken(16),hash=await passwordHash(d.password,salt);
     try{await env.DB.prepare("INSERT INTO admin_users(id,email,password_hash,password_salt,role,active) VALUES(?,?,?,?,'editor',1)").bind(crypto.randomUUID(),email,hash,salt).run();}catch{return json({error:"این ایمیل قبلاً ثبت شده یا ذخیره ناموفق بود."},409);}
+    await writeAudit(request,env,"create","editor",null,"حساب ویرایشگر ساخته شد: "+email);
     return json({ok:true});
    }
    if(url.pathname.startsWith("/api/auth/users/") && request.method==="DELETE"){
@@ -127,7 +136,8 @@ export default {
     const id=decodeURIComponent(url.pathname.split("/").pop());
     await env.DB.prepare("DELETE FROM admin_sessions WHERE user_id=?").bind(id).run();
     const result=await env.DB.prepare("DELETE FROM admin_users WHERE id=? AND role='editor'").bind(id).run();
-    if(!result.meta.changes)return json({error:"حساب ویرایشگر پیدا نشد."},404);return json({ok:true});
+    if(!result.meta.changes)return json({error:"حساب ویرایشگر پیدا نشد."},404);
+    await writeAudit(request,env,"delete","editor",id,"حساب ویرایشگر حذف شد.");return json({ok:true});
    }
 
    if(request.method==="OPTIONS") return new Response(null,{headers:{"access-control-allow-origin":"*","access-control-allow-methods":"GET,POST,PUT,DELETE,OPTIONS","access-control-allow-headers":"content-type,x-admin-key"}});
@@ -204,6 +214,7 @@ export default {
     } else {
       await env.DB.prepare("UPDATE players SET name=?,name_en=?,category=?,position=?,position_en=?,jersey_number=?,dob=?,height=?,basketball_start=?,joining_year=?,status=?,national_team_verified=?,national_team_details=?,national_team_details_en=?,previous_clubs=?,previous_clubs_en=?,awards=?,awards_en=?,bio=?,bio_en=?,photo_url=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(...vals,id).run();
     }
+    await writeAudit(request,env,request.method==="POST"?"create":"update","player",id,(request.method==="POST"?"بازیکن جدید ثبت شد: ":"مشخصات بازیکن ویرایش شد: ")+clean(data.name));
     return json({ok:true,id});
    }
    if(url.pathname.startsWith("/api/players/") && request.method==="GET") {
@@ -217,6 +228,7 @@ export default {
     const id=decodeURIComponent(url.pathname.split("/").pop());
     const result=await env.DB.prepare("DELETE FROM players WHERE id=?").bind(id).run();
     if(!(result.meta?.changes||0)) return json({error:"بازیکن پیدا نشد."},404);
+    await writeAudit(request,env,"delete","player",id,"بازیکن حذف شد.");
     return json({ok:true,deleted:result.meta.changes});
    }
 
@@ -235,6 +247,7 @@ export default {
     const id=decodeURIComponent(url.pathname.split("/").pop());
     const result=await env.DB.prepare("DELETE FROM tournament_announcements WHERE id=?").bind(id).run();
     if(!(result.meta?.changes||0)) return json({error:"اعلان پیدا نشد."},404);
+    await writeAudit(request,env,"delete","announcement",id,"اعلان حذف شد.");
     return json({ok:true,deleted:result.meta.changes});
    }
    if((url.pathname==="/api/admin/tournament-announcements" || url.pathname.startsWith("/api/admin/tournament-announcements/")) && ["POST","PUT"].includes(request.method)) {
@@ -246,7 +259,16 @@ export default {
     const values=[clean(d.title),clean(d.titleEn),clean(d.roundName),clean(d.roundNameEn),clean(d.description),clean(d.descriptionEn),clean(d.eventDate),clean(d.eventTime),clean(d.venue),clean(d.venueEn),clean(d.teams),clean(d.teamsEn),clean(d.registrationDeadline),clean(d.contact),clean(d.contactEn),cleanPhoto(JSON.stringify((Array.isArray(d.posterUrls)?d.posterUrls:(d.posterUrl?[d.posterUrl]:[])).filter(x=>typeof x==="string"&&x.trim()).slice(0,20))),clean(d.status)];
     if(request.method==="POST") await env.DB.prepare("INSERT INTO tournament_announcements (id,title,title_en,round_name,round_name_en,description,description_en,event_date,event_time,venue,venue_en,teams,teams_en,registration_deadline,contact,contact_en,poster_url,status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,...values).run();
     else await env.DB.prepare("UPDATE tournament_announcements SET title=?,title_en=?,round_name=?,round_name_en=?,description=?,description_en=?,event_date=?,event_time=?,venue=?,venue_en=?,teams=?,teams_en=?,registration_deadline=?,contact=?,contact_en=?,poster_url=?,status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(...values,id).run();
+    await writeAudit(request,env,request.method==="POST"?"create":"update","announcement",id,(request.method==="POST"?"اعلان جدید ثبت شد: ":"اعلان ویرایش شد: ")+clean(d.title));
     return json({ok:true,id});
+   }
+
+   if(url.pathname==="/api/admin/activity-log" && request.method==="GET"){
+    const user=await sessionUser(request,env);
+    if(!user||user.role!=="owner")return json({error:"مشاهده تاریخچه فقط برای مدیر اصلی مجاز است."},403);
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_activity_log (id TEXT PRIMARY KEY, user_id TEXT, user_email TEXT NOT NULL, user_role TEXT NOT NULL, action TEXT NOT NULL, entity_type TEXT NOT NULL, entity_id TEXT, summary TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+    const {results=[]}=await env.DB.prepare("SELECT id,user_email,user_role,action,entity_type,entity_id,summary,created_at FROM admin_activity_log ORDER BY created_at DESC LIMIT 500").all();
+    return json(results);
    }
 
    if(url.pathname==="/api/admin/backup" && request.method==="GET"){
@@ -308,6 +330,7 @@ export default {
     const keys=["aboutTitleFa","aboutTitleEn","aboutLeadFa","aboutLeadEn","aboutBodyFa","aboutBodyEn","value1Fa","value1En","value2Fa","value2En","value3Fa","value3En","addressFa","addressEn","contactFa","contactEn","ctaTitleFa","ctaTitleEn","ctaBodyFa","ctaBodyEn","footerFa","footerEn","facebookUrl","instagramUrl","youtubeUrl","tiktokUrl"];
     const content={};for(const k of keys){content[k]=clean(d[k]);if(!["facebookUrl","instagramUrl","youtubeUrl","tiktokUrl"].includes(k)&&!content[k])return json({error:"تمام خانه‌های دری و انگلیسی باید تکمیل شوند."},400);if(["facebookUrl","instagramUrl","youtubeUrl","tiktokUrl"].includes(k)&&content[k]){try{const u=new URL(content[k]);if(u.protocol!=="https:"&&u.protocol!=="http:")throw new Error();}catch{return json({error:"لینک شبکه‌های اجتماعی باید آدرس معتبر با https:// باشد."},400);}}}
     await env.DB.prepare("INSERT INTO site_settings(setting_key,value_json,updated_at) VALUES('site_content',?,CURRENT_TIMESTAMP) ON CONFLICT(setting_key) DO UPDATE SET value_json=excluded.value_json,updated_at=CURRENT_TIMESTAMP").bind(JSON.stringify(content)).run();
+    await writeAudit(request,env,"update","site_settings","site_content","متن‌های عمومی سایت تغییر کرد.");
     return json({ok:true,content});
    }
 
@@ -329,6 +352,7 @@ export default {
      for(const field of ["logoUrl","heroImageUrl"]){if(settings[field]){try{const u=new URL(settings[field]);if(!["https:","http:"].includes(u.protocol))throw new Error();}catch{return json({error:"آدرس تصویر معتبر نیست."},400);}}}
     if(!settings.titleFa||!settings.titleEn||!settings.descriptionFa||!settings.descriptionEn) return json({error:"هر چهار متن دری و انگلیسی باید تکمیل شود."},400);
     await env.DB.prepare("INSERT INTO site_settings(setting_key,value_json,updated_at) VALUES('homepage_hero',?,CURRENT_TIMESTAMP) ON CONFLICT(setting_key) DO UPDATE SET value_json=excluded.value_json,updated_at=CURRENT_TIMESTAMP").bind(JSON.stringify(settings)).run();
+    await writeAudit(request,env,"update","site_settings","homepage_hero","تنظیمات صفحه اصلی تغییر کرد.");
     return json({ok:true,settings});
    }
 
@@ -345,6 +369,7 @@ export default {
     if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
     const id=decodeURIComponent(url.pathname.split("/").pop());
     const result=await env.DB.prepare("DELETE FROM club_content WHERE id=?").bind(id).run();
+    if(result.meta?.changes)await writeAudit(request,env,"delete","club_content",id,"محتوای کلپ حذف شد.");
     return json({ok:true,deleted:result.meta?.changes||0});
    }
    if((url.pathname==="/api/admin/club-content" || url.pathname.startsWith("/api/admin/club-content/")) && ["POST","PUT"].includes(request.method)) {
@@ -357,6 +382,7 @@ export default {
     const vals=[clean(d.type),clean(d.title),clean(d.titleEn),clean(d.subtitle),clean(d.subtitleEn),clean(d.body),clean(d.bodyEn),clean(d.eventDate),clean(d.venue),clean(d.venueEn),cleanPhoto(JSON.stringify(photos)),clean(d.extra),clean(d.extraEn),clean(d.status)];
     if(request.method==="POST") await env.DB.prepare("INSERT INTO club_content (id,type,title,title_en,subtitle,subtitle_en,body,body_en,event_date,venue,venue_en,image_url,extra,extra_en,status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,...vals).run();
     else await env.DB.prepare("UPDATE club_content SET type=?,title=?,title_en=?,subtitle=?,subtitle_en=?,body=?,body_en=?,event_date=?,venue=?,venue_en=?,image_url=?,extra=?,extra_en=?,status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(...vals,id).run();
+    await writeAudit(request,env,request.method==="POST"?"create":"update","club_content",id,(request.method==="POST"?"محتوای جدید ثبت شد: ":"محتوای کلپ ویرایش شد: ")+clean(d.title)+" ("+clean(d.type)+")");
     return json({ok:true,id});
    }
    return json({error:"Not found"},404);
