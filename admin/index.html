@@ -66,7 +66,7 @@ footer{padding:32px}
 @media(max-width:800px){.wrap{margin:22px auto;padding:0 14px}.panel{padding:18px}.stats{gap:10px}.stat{padding:16px}.stat strong{font-size:25px}}
 @media(max-width:520px){#authPanel{margin:28px auto!important;padding:25px 19px!important;border-radius:14px!important}.header{padding:13px 15px}.brand small{font-size:9px}.header a{font-size:11px;padding:9px}.intro{margin-bottom:18px}.panel{padding:16px}.stats{grid-template-columns:1fr 1fr}.stats .stat:last-child{grid-column:1/-1}}
 
-</style>
+.admin-section-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:18px}.admin-section-button{appearance:none;text-align:right;border:1px solid var(--line);border-radius:13px;padding:17px;background:#fff;color:var(--ink);cursor:pointer;min-height:90px;display:flex;flex-direction:column;gap:7px;transition:.15s}.admin-section-button strong{font-size:16px;color:var(--navy)}.admin-section-button span{font-size:12px;color:var(--muted);line-height:1.8}.admin-section-button:hover,.admin-section-button.active{border-color:var(--gold);background:#fffaf0;box-shadow:0 3px 12px #17253a12}.admin-section-button.active{outline:2px solid #d5a94a33}@media(max-width:520px){.admin-section-grid{grid-template-columns:1fr 1fr}.admin-section-button{padding:13px;min-height:100px}.admin-section-button strong{font-size:14px}}</style>
 </head>
 <body>
 <div class="top"></div>
@@ -97,9 +97,17 @@ footer{padding:32px}
 <input id="adminKey" type="hidden" value="">
 <div id="adminApp" hidden>
 <div class="notice" id="roleNotice">شما با حساب مدیریت وارد شده‌اید.</div>
-<section class="stats"><div class="stat"><small>تمام بازیکنان / Total players</small><strong id="totalCount">۰</strong></div><div class="stat"><small>بازیکنان فعلی / Current</small><strong id="currentCount">۰</strong></div><div class="stat"><small>بازیکنان سابق / Former</small><strong id="formerCount">۰</strong></div><div class="stat"><small>اعلانات / Announcements</small><strong id="dashAnnouncements">۰</strong></div><div class="stat"><small>مربیان / Coaches</small><strong id="dashCoaches">۰</strong></div><div class="stat"><small>تیم‌ها / Teams</small><strong id="dashTeams">۰</strong></div><div class="stat"><small>مسابقات / Matches</small><strong id="dashMatches">۰</strong></div><div class="stat"><small>افتخارات / Achievements</small><strong id="dashAchievements">۰</strong></div><div class="stat"><small>خبرها / News</small><strong id="dashNews">۰</strong></div><div class="stat"><small>گالری / Gallery</small><strong id="dashGallery">۰</strong></div></section><nav class="dashboard-links" aria-label="دسترسی سریع">
-<a href="#player-list">بازیکنان</a><a href="#announcementsPanel">اعلانات فدراسیون و رویدادها</a><a href="#clubContentPanel">مربیان، تیم‌ها و اخبار</a><a href="#userManagement">مدیریت حساب‌ها</a><a href="#homepageSettingsPanel">تنظیمات صفحه اصلی</a><a href="#siteContentSettingsPanel">متن‌های عمومی سایت</a>
-</nav>
+<section class="stats" data-admin-section="dashboard"><div class="stat"><small>تمام بازیکنان / Total players</small><strong id="totalCount">۰</strong></div><div class="stat"><small>بازیکنان فعلی / Current</small><strong id="currentCount">۰</strong></div><div class="stat"><small>بازیکنان سابق / Former</small><strong id="formerCount">۰</strong></div><div class="stat"><small>اعلانات / Announcements</small><strong id="dashAnnouncements">۰</strong></div><div class="stat"><small>مربیان / Coaches</small><strong id="dashCoaches">۰</strong></div><div class="stat"><small>تیم‌ها / Teams</small><strong id="dashTeams">۰</strong></div><div class="stat"><small>مسابقات / Matches</small><strong id="dashMatches">۰</strong></div><div class="stat"><small>افتخارات / Achievements</small><strong id="dashAchievements">۰</strong></div><div class="stat"><small>خبرها / News</small><strong id="dashNews">۰</strong></div><div class="stat"><small>گالری / Gallery</small><strong id="dashGallery">۰</strong></div></section><section class="panel" id="adminSectionMenu" style="margin-top:18px">
+<h2>بخش‌های مدیریت سایت</h2><p class="hint">روی بخش مورد نظر کلید کنید؛ فقط همان بخش نمایش داده می‌شود.</p>
+<div class="admin-section-grid">
+<button type="button" class="admin-section-button active" data-open-section="dashboard"><strong>داشبورد</strong><span>آمار و خلاصه فعالیت‌ها</span></button>
+<button type="button" class="admin-section-button" data-open-section="players"><strong>بازیکنان</strong><span>ثبت، ویرایش و آرشیف</span></button>
+<button type="button" class="admin-section-button" data-open-section="announcements"><strong>اعلانات و رویدادها</strong><span>اعلان‌های فدراسیون و مسابقات</span></button>
+<button type="button" class="admin-section-button" data-open-section="clubcontent"><strong>محتوای کلپ</strong><span>مربیان، تیم‌ها، مسابقات، افتخارات، خبرها و گالری</span></button>
+<button type="button" class="admin-section-button" data-open-section="homepage"><strong>تنظیمات صفحه اصلی</strong><span>عنوان و توضیحات صفحه نخست</span></button>
+<button type="button" class="admin-section-button" data-open-section="sitecontent"><strong>متن‌های عمومی سایت</strong><span>معرفی، ارزش‌ها، تماس و فوتر</span></button>
+<button type="button" class="admin-section-button" data-open-section="users" id="usersSectionButton"><strong>مدیریت حساب‌ها</strong><span>مدیریت ویرایشگرها</span></button>
+</div></section>
 <section class="panel" id="homepageSettingsPanel" style="margin-top:22px">
  <h2>تنظیمات متن صفحه اصلی وب‌سایت</h2>
  <p class="hint">متن دری و انگلیسی بخش نخست صفحه اصلی را اینجا تغییر بدهید. پس از ذخیره، متن جدید در صفحه عمومی سایت نمایش داده می‌شود.</p>
@@ -131,7 +139,7 @@ footer{padding:32px}
  <p class="hint" id="siteContentSettingsMessage" aria-live="polite"></p>
 </section>
 
-<div class="layout">
+<div class="layout" data-admin-section="players">
 <section class="panel"><h2>فورم ثبت بازیکن / Add player</h2>
 <form id="playerForm">
 <div class="fields">
@@ -222,6 +230,12 @@ footer{padding:32px}
 </div></main><footer>Aria Basketball Club · Herat, Afghanistan</footer>
 <script>
 
+function openAdminSection(name){
+ document.querySelectorAll('[data-admin-section]').forEach(el=>{el.hidden=el.dataset.adminSection!==name;});
+ document.querySelectorAll('[data-open-section]').forEach(btn=>btn.classList.toggle('active',btn.dataset.openSection===name));
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+document.querySelectorAll('[data-open-section]').forEach(btn=>btn.addEventListener('click',()=>openAdminSection(btn.dataset.openSection)));
 const authPanel=document.getElementById('authPanel'),adminApp=document.getElementById('adminApp'),loginForm=document.getElementById('loginForm');
 let authMode='login',currentUser=null;
 function showAuth(mode){authMode=mode;authPanel.hidden=false;adminApp.hidden=true;document.getElementById('showRecovery').hidden=mode!=='login';document.getElementById('recoveryPanel').hidden=true;document.getElementById('authTitle').textContent=mode==='setup'?'ساخت حساب مدیر اصلی':'ورود به پنل مدیریت';document.getElementById('authHelp').textContent=mode==='setup'?'برای فعال‌سازی اولیه، ایمیل مالک و کلید فعلی Cloudflare را وارد کنید.':'با ایمیل و رمز عبور وارد شوید.';document.getElementById('bootstrapField').hidden=mode!=='setup';document.getElementById('authSubmit').textContent=mode==='setup'?'فعال‌سازی حساب مدیر اصلی':'ورود';document.getElementById('authPassword').autocomplete=mode==='setup'?'new-password':'current-password';}
@@ -240,7 +254,7 @@ document.getElementById('recoveryForm').addEventListener('submit',async e=>{
   alert('رمز عبور تغییر کرد. اکنون وارد پنل مدیریت می‌شوید.');enterAdmin(d.user);
  }catch(err){alert(err.message||'ارتباط با سرور برقرار نشد.');}
 });
-function enterAdmin(user){currentUser=user;authPanel.hidden=true;adminApp.hidden=false;document.getElementById('adminKey').value='session';document.getElementById('roleNotice').textContent=user.role==='owner'?'مدیر اصلی: دسترسی کامل و مدیریت حساب‌های ویرایشگر فعال است.':'ویرایشگر: دسترسی مدیریت محتوا فعال است.';document.getElementById('userManagement').hidden=user.role!=='owner';document.getElementById('adminKey').dispatchEvent(new Event('change'));loadSiteContentSettings().catch(e=>console.warn(e));loadDashboardStats().catch(e=>console.warn(e));if(user.role==='owner')loadUsers().catch(e=>alert(e.message));}
+function enterAdmin(user){openAdminSection('dashboard');currentUser=user;authPanel.hidden=true;adminApp.hidden=false;document.getElementById('adminKey').value='session';document.getElementById('roleNotice').textContent=user.role==='owner'?'مدیر اصلی: دسترسی کامل و مدیریت حساب‌های ویرایشگر فعال است.':'ویرایشگر: دسترسی مدیریت محتوا فعال است.';document.getElementById('userManagement').hidden=user.role!=='owner';document.getElementById('adminKey').dispatchEvent(new Event('change'));loadSiteContentSettings().catch(e=>console.warn(e));loadDashboardStats().catch(e=>console.warn(e));if(user.role==='owner')loadUsers().catch(e=>alert(e.message));}
  loginForm.addEventListener('submit',async e=>{e.preventDefault();const email=document.getElementById('authEmail').value.trim();const password=document.getElementById('authPassword').value;if(email.indexOf('@')<1||email.lastIndexOf('.')<email.indexOf('@')+2||email.endsWith('.')){alert('ایمیل را به شکل درست وارد کنید؛ مانند name@example.com');return;}if(password.length<12){alert('رمز عبور باید حداقل ۱۲ حرف داشته باشد.');return;}const data={email,password};let endpoint='../api/auth/login';try{if(authMode==='setup'){endpoint='../api/auth/setup';const bootstrapKey=document.getElementById('bootstrapKey').value.trim();if(!bootstrapKey){alert('کلید مدیریتی را دوباره وارد کنید.');return;}data.bootstrapKey=bootstrapKey;}const r=await fetch(endpoint,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});const d=await r.json();if(!r.ok)throw new Error(d.error||'ورود انجام نشد.');document.getElementById('authPassword').value='';document.getElementById('bootstrapKey').value='';enterAdmin(d.user);}catch(err){alert(err.message||'ارتباط با سرور برقرار نشد.');}});
 document.getElementById('logoutButton').addEventListener('click',async()=>{await fetch('../api/auth/logout',{method:'POST'});currentUser=null;document.getElementById('adminKey').value='';showAuth('login');});
 async function loadUsers(){const r=await fetch('../api/auth/users');if(!r.ok)throw new Error('فهرست حساب‌ها بارگیری نشد.');const users=await r.json();document.getElementById('userRows').innerHTML=users.map(u=>'<tr><td>'+escapeText(u.email)+'</td><td>'+(u.role==='owner'?'مدیر اصلی':'ویرایشگر')+'</td><td>'+(u.role==='editor'?'<button class="btn secondary" data-user-delete="'+escapeText(u.id)+'" type="button">حذف حساب</button>':'—')+'</td></tr>').join('');}
