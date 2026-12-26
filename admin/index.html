@@ -35,7 +35,7 @@
 <div class="field full"><label for="nationalDetails">توضیحات عضویت تیم ملی</label><input id="nationalDetails" placeholder="تیم ملی، کتگوری و سال عضویت"></div><div class="field full"><label for="clubs">باشگاه‌های قبلی / Previous clubs</label><input id="clubs" placeholder="نام باشگاه‌ها را با کامه جدا کنید"></div>
 <div class="field full"><label for="awards">افتخارات و جوایز / Awards</label><textarea id="awards" placeholder="افتخارات، مسابقات و دستاوردها"></textarea></div>
 <div class="field full"><label for="bio">شرح کوتاه / Biography</label><textarea id="bio" placeholder="معرفی و سابقه ورزشی بازیکن"></textarea></div>
-<div class="field full"><label for="photo">عکس بازیکن / Player photo</label><input id="photoFile" type="file" accept="image/*"><input id="photo" type="hidden"><span class="hint">عکس را از گالری انتخاب کنید؛ سیستم آن را خودکار کوچک و به JPG تبدیل می‌کند تا در دیتابیس رایگان ذخیره شود.</span><img id="photoPreview" alt="پیش‌نمایش عکس" style="display:none;max-width:130px;max-height:130px;object-fit:cover;border-radius:10px"></div>
+<div class="field full"><label for="photo">عکس بازیکن / Player photo</label><input id="photoFile" type="file" accept="image/*"><input id="photo" type="hidden"><span class="hint">عکس را از گالری انتخاب کنید؛ عکس کوچک‌سازی شده و در فضای ابری Get Pronto ذخیره می‌شود.</span><img id="photoPreview" alt="پیش‌نمایش عکس" style="display:none;max-width:130px;max-height:130px;object-fit:cover;border-radius:10px"></div>
 </div>
 <div class="actions"><button class="btn primary" type="submit">ذخیره بازیکن در دیتابیس</button><button class="btn secondary" type="reset">پاک‌کردن فورم</button></div>
 </form></section>
@@ -61,8 +61,14 @@ form.addEventListener('submit',async e=>{
  let photoUrl=val('photo');
  const photoFile=document.getElementById('photoFile').files[0];
  if(photoFile){
-  try { photoUrl=await compressPhoto(photoFile); }
-  catch(err){ alert('آماده‌سازی عکس انجام نشد. لطفاً عکس دیگری انتخاب کنید.'); return; }
+  try {
+   const compressed=await compressPhoto(photoFile);
+   const uploadForm=new FormData(); uploadForm.append('photo',compressed,'aria-player.jpg');
+   const uploadResponse=await fetch('../api/uploads',{method:'POST',headers:{'x-admin-key':key},body:uploadForm});
+   const uploadData=await uploadResponse.json();
+   if(!uploadResponse.ok) throw new Error(uploadData.error||'آپلود عکس ناموفق بود.');
+   photoUrl=uploadData.url;
+  } catch(err){ alert(err.message||'آپلود عکس انجام نشد. لطفاً دوباره تلاش کنید.'); return; }
  }
  const item={name:val('name'),category:val('category'),position:val('position'),jerseyNumber:val('number'),dob:val('dob'),height:val('height'),basketballStart:val('start'),joiningYear:val('join'),status:val('status').includes('Former')?'former':'current',nationalTeamVerified:val('national')==='1',nationalTeamDetails:val('nationalDetails'),previousClubs:val('clubs'),awards:val('awards'),bio:val('bio'),photo:photoUrl};
  const r=await fetch(editingId?'../api/players/'+encodeURIComponent(editingId):'../api/players',{method:editingId?'PUT':'POST',headers:{'content-type':'application/json','x-admin-key':key},body:JSON.stringify(item)});
@@ -77,16 +83,19 @@ body.addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(!b)
 document.getElementById('photoFile').addEventListener('change',e=>{const f=e.target.files[0],p=document.getElementById('photoPreview');if(f){p.src=URL.createObjectURL(f);p.style.display='block';}});
 form.addEventListener('reset',()=>{document.getElementById('photoFile').value='';document.getElementById('photoPreview').style.display='none';editingId=null;form.querySelector('button[type=submit]').textContent='ذخیره بازیکن در دیتابیس';});
 async function compressPhoto(file){
- if(file.size>15*1024*1024) throw new Error('file too large');
+ if(file.size>15*1024*1024) throw new Error('حجم عکس اصلی باید کمتر از ۱۵ مگابایت باشد.');
  const bitmap=await createImageBitmap(file);
- const max=900,scale=Math.min(1,max/Math.max(bitmap.width,bitmap.height));
+ const max=1400,scale=Math.min(1,max/Math.max(bitmap.width,bitmap.height));
  const canvas=document.createElement('canvas');
  canvas.width=Math.max(1,Math.round(bitmap.width*scale));
  canvas.height=Math.max(1,Math.round(bitmap.height*scale));
  const ctx=canvas.getContext('2d');
  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);
  ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();
- return canvas.toDataURL('image/jpeg',0.72);
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.82));
+ if(!blob) throw new Error('تبدیل عکس انجام نشد.');
+ if(blob.size>10*1024*1024) throw new Error('حجم عکس پس از فشرده‌سازی هنوز زیاد است.');
+ return blob;
 }
 function escapeText(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 document.getElementById('search').addEventListener('input',render);document.getElementById('filter').addEventListener('change',render);document.getElementById('adminKey').addEventListener('change',()=>loadPlayers().catch(e=>alert(e.message)));
