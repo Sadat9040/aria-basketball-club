@@ -10,7 +10,7 @@
     ]
   },
   "main": "worker.js",
-  "d1_databases": [
+  "r2_buckets": [\n    {\n      "binding": "PHOTOS",\n      "bucket_name": "aria-player-photos"\n    }\n  ],\n  "d1_databases": [
     {
       "binding": "DB",
       "database_name": "aria-basketball-db",
