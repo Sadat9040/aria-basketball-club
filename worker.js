@@ -21,7 +21,7 @@ const SESSION_HOURS = 12;
 const bytesToHex = b => Array.from(new Uint8Array(b), x => x.toString(16).padStart(2,"0")).join("");
 const randomToken = n => bytesToHex(crypto.getRandomValues(new Uint8Array(n)));
 async function digest(value){return bytesToHex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)));}
-async function passwordHash(password,salt){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:new TextEncoder().encode(salt),iterations:310000,hash:"SHA-256"},key,256);return bytesToHex(bits);}
+async function passwordHash(password,salt){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:new TextEncoder().encode(salt),iterations:100000,hash:"SHA-256"},key,256);return bytesToHex(bits);}
 function cookieValue(request,name){const raw=request.headers.get("Cookie")||"";const part=raw.split(";").map(x=>x.trim()).find(x=>x.startsWith(name+"="));return part?decodeURIComponent(part.slice(name.length+1)):"";}
 function sameOrigin(request){const origin=request.headers.get("Origin");if(!origin)return request.method==="GET";try{return new URL(origin).host===new URL(request.url).host;}catch{return false;}}
 async function sessionUser(request,env){const token=cookieValue(request,"aria_admin_session");if(!token)return null;const hash=await digest(token);const row=await env.DB.prepare("SELECT u.id,u.email,u.role,u.active FROM admin_sessions s JOIN admin_users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>CURRENT_TIMESTAMP AND u.active=1").bind(hash).first();return row||null;}
