@@ -15,6 +15,30 @@ export default {
   const url=new URL(request.url);
   if(url.pathname.startsWith("/api/")) {
    if(request.method==="OPTIONS") return new Response(null,{headers:{"access-control-allow-origin":"*","access-control-allow-methods":"GET,POST,PUT,OPTIONS","access-control-allow-headers":"content-type,x-admin-key"}});
+   if(url.pathname==="/api/uploads" && request.method==="POST") {
+    if(!env.ADMIN_API_KEY || request.headers.get("x-admin-key")!==env.ADMIN_API_KEY) return json({error:"دسترسی مدیر تأیید نشد."},401);
+    if(!env.GETPRONTO_API_KEY) return json({error:"کلید Get Pronto در Cloudflare تنظیم نشده است."},503);
+    let form;
+    try { form=await request.formData(); } catch { return json({error:"فایل عکس دریافت نشد."},400); }
+    const file=form.get("photo");
+    if(!file || typeof file.arrayBuffer!=="function") return json({error:"لطفاً یک عکس انتخاب کنید."},400);
+    if(!String(file.type||"").startsWith("image/")) return json({error:"فقط فایل عکس قابل قبول است."},400);
+    if(file.size>10*1024*1024) return json({error:"حجم عکس باید کمتر از ۱۰ مگابایت باشد."},400);
+    const auth={"Authorization":"ApiKey "+env.GETPRONTO_API_KEY,"Content-Type":"application/json"};
+    try {
+      const presign=await fetch("https://api.getpronto.io/v1/upload/presign",{method:"POST",headers:auth,body:JSON.stringify({filename:file.name||"aria-player.jpg",mimetype:file.type||"image/jpeg",size:file.size,folderName:"aria-players"})});
+      const p=await presign.json();
+      if(!presign.ok || !p.uploadUrl || !p.pendingUploadId) return json({error:p.message||p.error||"گرفتن آدرس آپلود از Get Pronto ناموفق بود."},502);
+      const sent=await fetch(p.uploadUrl,{method:"PUT",headers:{"Content-Type":file.type||"application/octet-stream"},body:file});
+      if(!sent.ok) return json({error:"ارسال عکس به فضای ابری ناموفق بود."},502);
+      const confirmed=await fetch("https://api.getpronto.io/v1/upload/confirm",{method:"POST",headers:auth,body:JSON.stringify({pendingUploadId:p.pendingUploadId})});
+      const c=await confirmed.json();
+      if(!confirmed.ok || !c.file) return json({error:c.message||c.error||"تأیید ذخیره عکس ناموفق بود."},502);
+      return json({ok:true,url:c.file.rawUrl||c.file.secureUrl||c.file.secureThumbnailUrl,fileId:c.file.id});
+    } catch(e) {
+      return json({error:"ارتباط با Get Pronto برقرار نشد. لطفاً دوباره تلاش کنید."},502);
+    }
+   }
    if(!env.DB) return json({error:"D1 binding is not configured"},503);
    if(url.pathname==="/api/national-players" && request.method==="GET") {
     const {results=[]}=await env.DB.prepare("SELECT * FROM players WHERE national_team_verified=1 AND status='current' ORDER BY category,name").all();
