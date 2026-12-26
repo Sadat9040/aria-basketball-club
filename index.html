@@ -257,8 +257,12 @@ document.getElementById('visitorContactForm').addEventListener('submit',async e=
   const map={history:'content-history',staff:'content-staff',coach:'content-coaches',team:'content-teams',match:'content-matches',achievement:'content-achievements',news:'content-news',gallery:'content-gallery'};
   Object.values(map).forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML='';});
   const empty={history:en?'Club history will be published after verification.':'تاریخچه کلپ پس از تأیید ثبت می‌شود.',staff:en?'No club staff have been published yet.':'هنوز مسئول یا عضو کادر ثبت نشده است.',coach:en?'No coaches have been published yet.':'هنوز مربی ثبت نشده است.',team:en?'No teams have been published yet.':'هنوز تیمی ثبت نشده است.',match:en?'No matches have been published yet.':'هنوز مسابقه‌ای ثبت نشده است.',achievement:en?'No achievements have been published yet.':'هنوز افتخاری ثبت نشده است.',news:en?'No news has been published yet.':'هنوز خبری نشر نشده است.',gallery:en?'No photographs have been published yet.':'هنوز عکسی در گالری نشر نشده است.'};
+  const matchCompetitionGroups={};
+  function getMatchDetails(value){try{const d=JSON.parse(value||'{}');return d&&d.kind==='aria_match_v1'?d:null;}catch{return null;}}
   Object.entries(map).forEach(([type,id])=>{const host=document.getElementById(id);if(host&&!items.some(x=>x.type===type)){const p=document.createElement('p');p.className='national-empty';p.textContent=empty[type];host.append(p);}});
-  (items||[]).forEach(x=>{const host=document.getElementById(map[x.type]);if(!host)return;const card=document.createElement('article');card.className='feature-card';
+  (items||[]).forEach(x=>{let host=document.getElementById(map[x.type]);if(!host)return;const matchDetails=x.type==='match'?getMatchDetails(x.extra):null;
+   if(x.type==='match'){const competition=(matchDetails&&(matchDetails.tournamentFa||matchDetails.tournamentEn))?(en?(matchDetails.tournamentEn||matchDetails.tournamentFa):(matchDetails.tournamentFa||matchDetails.tournamentEn)):(en?'Other matches':'سایر مسابقات');const groupKey=competition.toLocaleLowerCase();if(!matchCompetitionGroups[groupKey]){const group=document.createElement('section');group.className='match-competition-group';group.style.cssText='margin:18px 0 28px';const heading=document.createElement('h3');heading.textContent=competition;heading.style.cssText='color:var(--gold,#c69a43);font-size:1.2rem;margin:8px 0 14px';group.append(heading);host.append(group);matchCompetitionGroups[groupKey]=group;}host=matchCompetitionGroups[groupKey];}
+   const card=document.createElement('article');card.className='feature-card';
    const videoLink=x.type==='gallery'?(x.extra||''):'';let embedUrl='';
    if(videoLink){try{const u=new URL(videoLink);if(['youtube.com','www.youtube.com','m.youtube.com','youtu.be','www.youtu.be','youtube-nocookie.com','www.youtube-nocookie.com'].includes(u.hostname)){let id=u.hostname.includes('youtu.be')?u.pathname.split('/').filter(Boolean)[0]:(u.searchParams.get('v')||u.pathname.split('/').filter(Boolean).pop());if(id&&/^[A-Za-z0-9_-]{6,20}$/.test(id))embedUrl='https://www.youtube-nocookie.com/embed/'+id;}else if(['vimeo.com','www.vimeo.com','player.vimeo.com'].includes(u.hostname)){const id=u.pathname.split('/').filter(Boolean).pop();if(id&&/^\d+$/.test(id))embedUrl='https://player.vimeo.com/video/'+id;}}catch{}}
    if(embedUrl){const frame=document.createElement('iframe');frame.src=embedUrl;frame.title=en?'Training or match video':'ویدیوی تمرین یا مسابقه';frame.loading='lazy';frame.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';frame.style.cssText='width:100%;aspect-ratio:16/9;border:0;border-radius:10px;margin-bottom:12px';card.append(frame);}
@@ -267,7 +271,26 @@ document.getElementById('visitorContactForm').addEventListener('submit',async e=
    const h=document.createElement('h3');h.textContent=en?(x.titleEn||'English title not provided'):(x.title||'');card.append(h);
    const sub=en?(x.subtitleEn||''):(x.subtitle||'');if(sub){const p=document.createElement('p');p.className='feature-subtitle';p.textContent=sub;card.append(p);}
    const body=en?(x.bodyEn||'Details not provided in English.'):(x.body||'');if(body){const p=document.createElement('p');p.textContent=body;card.append(p);}
-   if(x.type==='match' && (x.extra||x.extraEn)){const score=document.createElement('div');score.className='match-score';score.textContent=en?(x.extraEn||'Result details not provided in English'):(x.extra||'جزئیات نتیجه ثبت نشده');score.style.cssText='font-weight:800;font-size:1.15rem;color:var(--gold,#c69a43);margin:12px 0';card.append(score);}
+   if(x.type==='match'){
+    const score=document.createElement('div');score.className='match-score';
+    if(matchDetails&&matchDetails.scoreAria!==''&&matchDetails.scoreOpponent!==''){score.textContent=(en?'Aria ':'آریا ')+matchDetails.scoreAria+' - '+matchDetails.scoreOpponent+(en?' Opponent':' حریف');}
+    else {score.textContent=en?(x.extraEn||'Result details not provided'):(matchDetails?'نتیجه ثبت نشده':'جزئیات نتیجه ثبت نشده');}
+    score.style.cssText='font-weight:800;font-size:1.2rem;color:var(--gold,#c69a43);margin:12px 0';card.append(score);
+    if(matchDetails){
+     const details=[];
+     const stage=en?(matchDetails.stageEn||matchDetails.stageFa):(matchDetails.stageFa||matchDetails.stageEn);
+     if(stage)details.push((en?'Stage: ':'مرحله: ')+stage);
+     if(matchDetails.mvp)details.push((en?'MVP: ':'بهترین بازیکن: ')+matchDetails.mvp+(matchDetails.mvpNumber?' (#'+matchDetails.mvpNumber+')':''));
+     if(details.length){const p=document.createElement('p');p.className='feature-meta';p.textContent=details.join(' · ');card.append(p);}
+     const players=Array.isArray(matchDetails.players)?matchDetails.players.filter(p=>p.name||p.number):[];
+     if(players.length){const heading=document.createElement('h4');heading.textContent=en?'Player statistics':'آمار بازیکنان';heading.style.margin='12px 0 6px';card.append(heading);
+      const wrap=document.createElement('div');wrap.style.cssText='overflow-x:auto;width:100%';const table=document.createElement('table');table.style.cssText='width:100%;border-collapse:collapse;font-size:.9rem';const thead=document.createElement('thead'),hr=document.createElement('tr');
+      const labels=en?['#','Player','PTS','REB','AST','STL','BLK']:['شماره','بازیکن','امتیاز','ریباند','پاس گل','توپ‌ربایی','بلاک'];
+      labels.forEach(label=>{const th=document.createElement('th');th.textContent=label;th.style.cssText='padding:7px 5px;text-align:start;border-bottom:1px solid rgba(198,154,67,.45)';hr.append(th);});thead.append(hr);table.append(thead);
+      const tbody=document.createElement('tbody');players.forEach(player=>{const tr=document.createElement('tr');[player.number,player.name,player.points,player.rebounds,player.assists,player.steals,player.blocks].forEach(value=>{const td=document.createElement('td');td.textContent=value??'';td.style.cssText='padding:7px 5px;border-bottom:1px solid rgba(128,128,128,.2)';tr.append(td);});tbody.append(tr);});table.append(tbody);wrap.append(table);card.append(wrap);
+     }
+    }
+   }
    const meta=[x.eventDate?((en?'Date: ':'تاریخ: ')+x.eventDate):'',x.venue?(en?(x.venueEn||'Venue not provided in English'):(x.venue||'')): '',(x.type!=='match'&&x.type!=='gallery')?(en?(x.extraEn||''):(x.extra||'')):''].filter(Boolean).join(' · ');
    if(meta){const p=document.createElement('p');p.className='feature-meta';p.textContent=meta;card.append(p);}
    if(x.type==='team' && x.subtitle){const tag=document.createElement('span');tag.className='team-category';tag.textContent=en?(x.subtitleEn||'Team'):(x.subtitle||'تیم');tag.style.cssText='display:inline-block;margin-top:8px;padding:5px 12px;border:1px solid var(--gold,#c69a43);border-radius:20px;font-size:.85rem';card.append(tag);}
