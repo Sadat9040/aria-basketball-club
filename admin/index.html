@@ -646,4 +646,24 @@ ccForm.addEventListener('reset',()=>{ccEditing=null;setTimeout(()=>{statRowsHost
 loadClubContent().catch(e=>console.warn(e));
 loadPlayers().catch(e=>{console.warn(e);body.innerHTML='<tr><td colspan="5" class="empty">دیتابیس هنوز آماده نشده است. ابتدا جدول‌ها را در D1 ایجاد کنید.</td></tr>';});
 </script>
+<script>
+/* Reliable delegated navigation fallback for the admin menu */
+document.addEventListener('click',function(event){
+ const button=event.target.closest('#adminSectionMenu [data-open-section], .dashboard-return [data-open-section]');
+ if(!button)return;
+ event.preventDefault();
+ const section=button.getAttribute('data-open-section');
+ if(!section)return;
+ if(section==='users' && window.currentUser && window.currentUser.role!=='owner')return;
+ document.querySelectorAll('[data-admin-section]').forEach(function(panel){
+  panel.hidden=panel.getAttribute('data-admin-section')!==section;
+ });
+ document.querySelectorAll('[data-open-section]').forEach(function(item){
+  item.classList.toggle('active',item.getAttribute('data-open-section')===section);
+ });
+ if(section==='standings' && typeof window.loadStandingsAdmin==='function'){
+  window.loadStandingsAdmin().catch(function(error){alert(error.message);});
+ }
+});
+</script>
 </body></html>
