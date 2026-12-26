@@ -132,6 +132,7 @@ body[dir="ltr"] .eyebrow:before{display:none}body[dir="ltr"] .eyebrow:after{cont
  function setLanguage(next){
   language=next;window.ariaLanguage=next;document.documentElement.lang=next;document.body.dir=next==='fa'?'rtl':'ltr';
    if(window.renderAriaNationalPlayers&&window.ariaNationalPlayers)window.renderAriaNationalPlayers(window.ariaNationalPlayers);
+   if(window.renderAriaClubPlayers&&window.ariaClubPlayers)window.renderAriaClubPlayers(window.ariaClubPlayers);
    if(window.renderTournamentAnnouncements&&window.ariaTournamentAnnouncements)window.renderTournamentAnnouncements(window.ariaTournamentAnnouncements);
    if(window.renderClubContent&&window.ariaClubContent)window.renderClubContent(window.ariaClubContent);
   document.querySelectorAll('[data-fa][data-en]').forEach(el=>{el.innerHTML=el.getAttribute('data-'+next)});
