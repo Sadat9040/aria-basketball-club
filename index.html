@@ -37,6 +37,8 @@ body[dir="ltr"] .eyebrow:before{display:none}body[dir="ltr"] .eyebrow:after{cont
 html,body{width:100%;max-width:100%;min-width:0;overflow-x:hidden!important}
 body{margin:0;position:relative}
 #site-header,header.site-header,main,footer{width:100%;max-width:100%;min-width:0;overflow-x:hidden}
+/* Keep the mobile dropdown visible outside the sticky header box. */
+@media(max-width:720px){header.site-header{overflow:visible!important}.nav-wrap{position:relative}.nav-links{z-index:9999}}
 img,video,iframe,svg,canvas{max-width:100%;height:auto}
 main,section,header,footer,nav,article,aside,.container,.nav-wrap,.hero-inner,.cta-inner,.footer-inner{min-width:0;max-width:100%}
 .grid,.about-grid,.contact-grid,.value-grid,.team-grid,.feature-grid{min-width:0}
