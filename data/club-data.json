@@ -1,0 +1,25 @@
+{
+  "club": {
+    "name_en": "Aria Basketball Club",
+    "name_dari": "کلپ بسکتبال آریا",
+    "city": "Herat",
+    "country": "Afghanistan",
+    "website_language": ["fa-AF", "en"]
+  },
+  "categories": {
+    "player": ["Senior", "Youth", "Junior", "Former Players"],
+    "coach_status": ["Current", "Former"],
+    "team": ["Senior", "Youth", "Junior"]
+  },
+  "players": [],
+  "coaches": [],
+  "teams": [],
+  "matches": [],
+  "achievements": [],
+  "news": [],
+  "gallery": [],
+  "administrators": {
+    "roles": ["owner", "editor"],
+    "accounts": []
+  }
+}
