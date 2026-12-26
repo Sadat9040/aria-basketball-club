@@ -162,20 +162,26 @@ export default {
     let form;
     try { form=await request.formData(); } catch { return json({error:"فایل عکس دریافت نشد."},400); }
     const file=form.get("photo");
-    if(!file || typeof file.arrayBuffer!=="function") return json({error:"لطفاً یک عکس انتخاب کنید."},400);
-    if(!String(file.type||"").startsWith("image/")) return json({error:"فقط فایل عکس قابل قبول است."},400);
-    if(file.size>10*1024*1024) return json({error:"حجم عکس باید کمتر از ۱۰ مگابایت باشد."},400);
+    if(!file || typeof file.arrayBuffer!=="function") return json({error:"لطفاً یک فایل انتخاب کنید."},400);
+    const mime=String(file.type||"").toLowerCase();
+    const isImage=mime.startsWith("image/");
+    const allowedVideos=["video/mp4","video/webm","video/quicktime","video/ogg","video/x-matroska","video/3gpp","video/x-msvideo","video/x-ms-wmv","video/mpeg"];
+    const isVideo=allowedVideos.includes(mime);
+    if(!isImage && !isVideo) return json({error:"فرمت فایل پشتیبانی نمی‌شود. برای ویدیو MP4، MOV یا WebM انتخاب کنید."},400);
+    const maxBytes=isVideo?100*1024*1024:10*1024*1024;
+    if(file.size>maxBytes) return json({error:isVideo?"حجم ویدیو باید کمتر از ۱۰۰ مگابایت باشد.":"حجم عکس باید کمتر از ۱۰ مگابایت باشد."},400);
+    const safeName=String(file.name|| (isVideo?"aria-club-video.mp4":"aria-player.jpg")).replace(/[^a-zA-Z0-9._-]/g,"-").slice(-100);
     const auth={"Authorization":"ApiKey "+env.GETPRONTO_API_KEY,"Content-Type":"application/json"};
     try {
       const presign=await fetch("https://api.getpronto.io/v1/upload/presign",{
         method:"POST",
         headers:auth,
         body:JSON.stringify({
-          filename:file.name||"aria-player.jpg",
-          mimetype:file.type||"image/jpeg",
+          filename:safeName,
+          mimetype:mime,
           size:file.size,
-          customFilename:"aria-player-"+Date.now()+".jpg",
-          folderName:"aria-players"
+          customFilename:"aria-"+(isVideo?"video-":"image-")+Date.now()+"-"+safeName,
+          folderName:isVideo?"aria-videos":"aria-players"
         })
       });
       const p=await presign.json();
@@ -188,7 +194,7 @@ export default {
         headers:{"Content-Type":file.type||"application/octet-stream"},
         body:file
       });
-      if(!sent.ok) return json({error:"ارسال عکس به فضای ابری ناموفق بود."},502);
+      if(!sent.ok) return json({error:"ارسال فایل به فضای ابری ناموفق بود."},502);
       const confirmed=await fetch("https://api.getpronto.io/v1/upload/confirm",{
         method:"POST",
         headers:auth,
@@ -196,7 +202,7 @@ export default {
       });
       const c=await confirmed.json();
       if(!confirmed.ok || !c.file) {
-        const message=c.message||c.error||"تأیید ذخیره عکس ناموفق بود.";
+        const message=c.message||c.error||"تأیید ذخیره فایل ناموفق بود.";
         return json({error:message},confirmed.status===401||confirmed.status===403?confirmed.status:502);
       }
       return json({ok:true,url:c.file.rawUrl||c.file.secureUrl||c.file.secureThumbnailUrl,fileId:c.file.id});
