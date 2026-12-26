@@ -20,6 +20,7 @@ export default {
     return json(results.map(toPublic));
    }
    if(url.pathname==="/api/players" && request.method==="GET") {
+    if(!env.ADMIN_API_KEY || request.headers.get("x-admin-key")!==env.ADMIN_API_KEY) return json({error:"دسترسی مدیر تأیید نشد."},401);
     const {results=[]}=await env.DB.prepare("SELECT * FROM players ORDER BY name").all();
     return json(results.map(toPublic));
    }
