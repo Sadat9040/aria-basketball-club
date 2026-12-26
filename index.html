@@ -105,7 +105,8 @@ body[dir="ltr"] .eyebrow:before{display:none}body[dir="ltr"] .eyebrow:after{cont
  let language='fa';
  const btn=document.getElementById('langBtn');
  function setLanguage(next){
-  language=next;document.documentElement.lang=next;document.body.dir=next==='fa'?'rtl':'ltr';
+  language=next;window.ariaLanguage=next;document.documentElement.lang=next;document.body.dir=next==='fa'?'rtl':'ltr';
+   if(window.renderAriaNationalPlayers&&window.ariaNationalPlayers)window.renderAriaNationalPlayers(window.ariaNationalPlayers);
   document.querySelectorAll('[data-fa][data-en]').forEach(el=>{el.innerHTML=el.getAttribute('data-'+next)});
   btn.textContent=next==='fa'?'ENGLISH':'دری';
   document.title=next==='fa'?'کلپ بسکتبال آریا | Aria Basketball Club':'Aria Basketball Club | Herat, Afghanistan';
@@ -140,7 +141,7 @@ body[dir="ltr"] .eyebrow:before{display:none}body[dir="ltr"] .eyebrow:after{cont
  };
  function openNationalProfile(p){
   const modal=document.getElementById('nationalProfileModal'),photo=document.getElementById('nationalProfilePhoto');
-  document.getElementById('nationalProfileName').textContent=p.name||'';
+  document.getElementById('nationalProfileName').textContent=window.ariaLanguage==='en'?(p.nameEn||p.name):(p.name||p.nameEn||'');
   photo.hidden=!p.photo;if(p.photo)photo.src=p.photo;
   const fields=[['کتگوری',p.category],['پُست بازی',p.position],['شماره پیراهن',p.jerseyNumber],['قد',p.height],['تاریخ تولد',p.dob],['شروع بسکتبال',p.basketballStart],['سال پیوستن به آریا',p.joiningYear],['تجربه تیم ملی',p.nationalTeamDetails],['باشگاه‌های قبلی',p.previousClubs],['افتخارات',p.awards],['معلومات',p.bio]];
   const details=document.getElementById('nationalProfileDetails');details.innerHTML='';
