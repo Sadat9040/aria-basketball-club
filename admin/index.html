@@ -48,6 +48,31 @@
 <aside class="panel"><h2>راهنمای ثبت اطلاعات</h2><ul class="side-list"><li><b>۱. معلومات اصلی</b>نام کامل و دسته‌بندی بازیکن را دقیق وارد کنید.</li><li><b>۲. مشخصات ورزشی</b>پُست بازی، شماره پیراهن و قد را ثبت کنید.</li><li><b>۳. سوابق</b>سال آغاز بسکتبال، سال پیوستن به آریا و باشگاه‌های قبلی را اضافه کنید.</li><li><b>۴. آرشیف بازیکنان سابق</b>بازیکنان سابق حذف نمی‌شوند؛ وضعیت‌شان به «سابق» تغییر می‌کند.</li><li><b>۵. تأیید معلومات</b>پیش از انتشار، صحت معلومات و اجازه نشر عکس بررسی شود.</li></ul></aside>
 </div>
 <section class="panel" style="margin-top:20px"><h2>فهرست بازیکنان / Player list</h2><div class="toolbar"><input id="search" placeholder="جستجو بر اساس نام..."><select id="filter"><option value="">همه دسته‌ها</option><option value="senior">بزرگسالان / Senior</option><option value="youth">جوانان / Youth</option><option value="junior">نوجوانان / Junior</option><option value="former">بازیکنان سابق / Former</option></select></div><div class="table-wrap"><table><thead><tr><th>نام</th><th>دسته‌بندی</th><th>پُست</th><th>شماره</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="players"><tr><td colspan="5" class="empty"><strong>هنوز بازیکنی ثبت نشده است</strong>پس از فعال شدن دیتابیس، فهرست اصلی بازیکنان اینجا نمایش داده می‌شود.</td></tr></tbody></table></div></section>
+
+<section class="panel" style="margin-top:22px">
+ <h2>اعلان دور مسابقات / Tournament announcements</h2>
+ <p class="hint">برای جلوگیری از مشکل زبان، عنوان، نام دور، محل و توضیحات را در هر دو زبان جداگانه وارد کنید. اعلان فقط با وضعیت «انتشار» در سایت دیده می‌شود.</p>
+ <form id="announcementForm"><div class="fields">
+  <div class="field"><label>عنوان اعلان به دری *</label><input id="taTitle" required></div>
+  <div class="field"><label>Announcement title in English *</label><input id="taTitleEn" required></div>
+  <div class="field"><label>نام دور مسابقات به دری *</label><input id="taRound" required placeholder="مثلاً دور مقدماتی"></div>
+  <div class="field"><label>Tournament round in English *</label><input id="taRoundEn" required placeholder="e.g. Preliminary Round"></div>
+  <div class="field"><label>تاریخ برگزاری *</label><input id="taDate" type="date" required></div>
+  <div class="field"><label>ساعت برگزاری</label><input id="taTime" type="time"></div>
+  <div class="field"><label>محل برگزاری به دری *</label><input id="taVenue" required></div>
+  <div class="field"><label>Venue in English *</label><input id="taVenueEn" required></div>
+  <div class="field full"><label>توضیحات اعلان به دری</label><textarea id="taDescription"></textarea></div>
+  <div class="field full"><label>Announcement details in English</label><textarea id="taDescriptionEn"></textarea></div>
+  <div class="field"><label>تیم‌های اشتراک‌کننده به دری</label><input id="taTeams"></div>
+  <div class="field"><label>Participating teams in English</label><input id="taTeamsEn"></div>
+  <div class="field"><label>آخرین مهلت ثبت‌نام</label><input id="taDeadline" type="date"></div>
+  <div class="field"><label>لینک پوستر اعلان (اختیاری)</label><input id="taPoster" type="url" placeholder="https://..."></div>
+  <div class="field"><label>معلومات تماس به دری</label><input id="taContact"></div>
+  <div class="field"><label>Contact information in English</label><input id="taContactEn"></div>
+  <div class="field"><label>وضعیت اعلان</label><select id="taStatus"><option value="draft">پیش‌نویس / Draft</option><option value="published">انتشار / Published</option><option value="archived">آرشیف / Archived</option></select></div>
+ </div><div class="actions"><button class="btn primary" type="submit">ذخیره اعلان</button><button class="btn secondary" type="reset">اعلان جدید</button></div></form>
+ <div class="table-wrap" style="margin-top:18px"><table><thead><tr><th>عنوان اعلان</th><th>تاریخ</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="announcementsAdmin"><tr><td colspan="4">برای بارگیری، کلید مدیریتی را وارد کنید.</td></tr></tbody></table></div>
+</section>
 </main><footer>Aria Basketball Club · Herat, Afghanistan</footer>
 <script>
 const form=document.getElementById('playerForm'),body=document.getElementById('players');
@@ -105,6 +130,28 @@ async function compressPhoto(file){
 }
 function escapeText(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 document.getElementById('search').addEventListener('input',render);document.getElementById('filter').addEventListener('change',render);document.getElementById('adminKey').addEventListener('change',()=>loadPlayers().catch(e=>alert(e.message)));
+
+const announcementForm=document.getElementById('announcementForm'),announcementRows=document.getElementById('announcementsAdmin');
+let announcementRecords=[],editingAnnouncement=null;
+const av=id=>document.getElementById(id).value.trim();
+async function loadAnnouncements(){
+ const key=val('adminKey'); if(!key)return;
+ const r=await fetch('../api/admin/tournament-announcements',{headers:{'x-admin-key':key}});
+ if(!r.ok)throw new Error('بارگیری اعلان‌ها ناموفق بود؛ کلید یا جدول اعلان‌ها را بررسی کنید.');
+ announcementRecords=await r.json();
+ announcementRows.innerHTML=announcementRecords.length?announcementRecords.map(x=>'<tr><td>'+escapeText(x.title)+' / '+escapeText(x.titleEn)+'</td><td>'+escapeText(x.eventDate)+'</td><td>'+escapeText(x.status)+'</td><td><button class="btn secondary" type="button" data-ann-edit="'+escapeText(x.id)+'">ویرایش</button></td></tr>').join(''):'<tr><td colspan="4">هنوز اعلانی ثبت نشده است.</td></tr>';
+}
+announcementForm.addEventListener('submit',async e=>{
+ e.preventDefault();const key=val('adminKey');if(!key){alert('ابتدا کلید مدیریتی را وارد کنید.');return;}
+ const item={title:av('taTitle'),titleEn:av('taTitleEn'),roundName:av('taRound'),roundNameEn:av('taRoundEn'),eventDate:av('taDate'),eventTime:av('taTime'),venue:av('taVenue'),venueEn:av('taVenueEn'),description:av('taDescription'),descriptionEn:av('taDescriptionEn'),teams:av('taTeams'),teamsEn:av('taTeamsEn'),registrationDeadline:av('taDeadline'),posterUrl:av('taPoster'),contact:av('taContact'),contactEn:av('taContactEn'),status:av('taStatus')};
+ const r=await fetch(editingAnnouncement?'../api/admin/tournament-announcements/'+encodeURIComponent(editingAnnouncement):'../api/admin/tournament-announcements',{method:editingAnnouncement?'PUT':'POST',headers:{'content-type':'application/json','x-admin-key':key},body:JSON.stringify(item)});
+ const data=await r.json();if(!r.ok){alert(data.error||'ذخیره اعلان ناموفق بود.');return;}
+ alert('اعلان ذخیره شد.');editingAnnouncement=null;announcementForm.reset();await loadAnnouncements();
+});
+announcementRows.addEventListener('click',e=>{const b=e.target.closest('[data-ann-edit]');if(!b)return;const x=announcementRecords.find(v=>v.id===b.dataset.annEdit);if(!x)return;editingAnnouncement=x.id;const map={taTitle:'title',taTitleEn:'titleEn',taRound:'roundName',taRoundEn:'roundNameEn',taDate:'eventDate',taTime:'eventTime',taVenue:'venue',taVenueEn:'venueEn',taDescription:'description',taDescriptionEn:'descriptionEn',taTeams:'teams',taTeamsEn:'teamsEn',taDeadline:'registrationDeadline',taPoster:'posterUrl',taContact:'contact',taContactEn:'contactEn',taStatus:'status'};Object.entries(map).forEach(([id,k])=>document.getElementById(id).value=x[k]||'');announcementForm.scrollIntoView({behavior:'smooth'});});
+announcementForm.addEventListener('reset',()=>editingAnnouncement=null);
+
+loadAnnouncements().catch(e=>console.warn(e));
 loadPlayers().catch(e=>{console.warn(e);body.innerHTML='<tr><td colspan="5" class="empty">دیتابیس هنوز آماده نشده است. ابتدا جدول‌ها را در D1 ایجاد کنید.</td></tr>';});
 </script>
 </body></html>
