@@ -118,6 +118,10 @@ body[dir="ltr"] .eyebrow:before{display:none}body[dir="ltr"] .eyebrow:after{cont
  setLanguage('fa');
 })();
 
+ // Load verified national-team members from the shared player database.
+ fetch('/api/national-players').then(r=>{if(!r.ok)throw new Error('API unavailable');return r.json();})
+  .then(players=>window.renderAriaNationalPlayers(players))
+  .catch(()=>console.warn('National player directory will appear after the database is initialized.'));
  // National player cards are rendered from the same player-profile records once the database is connected.
  // Expected profile fields: id, name, photo, category, position, jerseyNumber, bio, height, dob,
  // basketballStart, joiningYear, previousClubs, nationalTeamDetails, awards, experience.
