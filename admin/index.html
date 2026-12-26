@@ -98,8 +98,20 @@ footer{padding:32px}
 <div id="adminApp" hidden>
 <div class="notice" id="roleNotice">شما با حساب مدیریت وارد شده‌اید.</div>
 <section class="stats"><div class="stat"><small>تمام بازیکنان / Total players</small><strong id="totalCount">۰</strong></div><div class="stat"><small>بازیکنان فعلی / Current</small><strong id="currentCount">۰</strong></div><div class="stat"><small>بازیکنان سابق / Former</small><strong id="formerCount">۰</strong></div></section><nav class="dashboard-links" aria-label="دسترسی سریع">
-<a href="#player-list">بازیکنان</a><a href="#announcementsPanel">اعلانات فدراسیون و رویدادها</a><a href="#clubContentPanel">مربیان، تیم‌ها و اخبار</a><a href="#userManagement">مدیریت حساب‌ها</a>
+<a href="#player-list">بازیکنان</a><a href="#announcementsPanel">اعلانات فدراسیون و رویدادها</a><a href="#clubContentPanel">مربیان، تیم‌ها و اخبار</a><a href="#userManagement">مدیریت حساب‌ها</a><a href="#homepageSettingsPanel">تنظیمات صفحه اصلی</a>
 </nav>
+<section class="panel" id="homepageSettingsPanel" style="margin-top:22px">
+ <h2>تنظیمات متن صفحه اصلی وب‌سایت</h2>
+ <p class="hint">متن دری و انگلیسی بخش نخست صفحه اصلی را اینجا تغییر بدهید. پس از ذخیره، متن جدید در صفحه عمومی سایت نمایش داده می‌شود.</p>
+ <form id="homepageSettingsForm"><div class="fields">
+  <div class="field full"><label for="homeTitleFa">عنوان اصلی به دری *</label><input id="homeTitleFa" required maxlength="180"></div>
+  <div class="field full"><label for="homeTitleEn">Main heading in English *</label><input id="homeTitleEn" required maxlength="180"></div>
+  <div class="field full"><label for="homeDescriptionFa">توضیحات به دری *</label><textarea id="homeDescriptionFa" required maxlength="1200"></textarea></div>
+  <div class="field full"><label for="homeDescriptionEn">Description in English *</label><textarea id="homeDescriptionEn" required maxlength="1200"></textarea></div>
+ </div><div class="actions"><button class="btn primary" type="submit">ذخیره متن صفحه اصلی</button><button class="btn secondary" type="reset">بازگردانی متن ثبت‌شده</button></div></form>
+ <p class="hint" id="homepageSettingsMessage" aria-live="polite"></p>
+</section>
+
 <div class="layout">
 <section class="panel"><h2>فورم ثبت بازیکن / Add player</h2>
 <form id="playerForm">
@@ -272,7 +284,27 @@ async function compressPhoto(file){
  return blob;
 }
 function escapeText(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-document.getElementById('search').addEventListener('input',render);document.getElementById('filter').addEventListener('change',render);document.getElementById('adminKey').addEventListener('change',()=>{loadPlayers().catch(e=>alert(e.message));loadAnnouncements().catch(e=>alert(e.message));loadClubContent().catch(e=>alert(e.message));});
+document.getElementById('search').addEventListener('input',render);document.getElementById('filter').addEventListener('change',render);document.getElementById('adminKey').addEventListener('change',()=>{loadPlayers().catch(e=>alert(e.message));loadAnnouncements().catch(e=>alert(e.message));loadClubContent().catch(e=>alert(e.message));loadHomepageSettings().catch(e=>alert(e.message));});
+
+const homepageSettingsForm=document.getElementById('homepageSettingsForm');
+const homepageSettingsFields={homeTitleFa:'titleFa',homeTitleEn:'titleEn',homeDescriptionFa:'descriptionFa',homeDescriptionEn:'descriptionEn'};
+async function loadHomepageSettings(){
+ const key=val('adminKey');if(!key)return;
+ const r=await fetch('../api/admin/site-settings',{headers:{'x-admin-key':key}});
+ if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.error||'تنظیمات صفحه اصلی بارگیری نشد.');}
+ const d=await r.json();
+ const defaults={titleFa:'با هم برای آینده‌ای قوی‌تر',titleEn:'TOGETHER FOR A STRONGER FUTURE',descriptionFa:'کلپ بسکتبال آریا؛ خانه‌ای برای رشد استعدادها، پرورش روحیه تیمی و ساختن نسل آینده بسکتبال.',descriptionEn:'Aria Basketball Club — a home for developing talent, building teamwork and shaping the next generation of basketball.'};
+ Object.entries(homepageSettingsFields).forEach(([id,key])=>{document.getElementById(id).value=d[key]||defaults[key];});
+}
+homepageSettingsForm.addEventListener('submit',async e=>{
+ e.preventDefault();const key=val('adminKey');if(!key){alert('ابتدا وارد پنل مدیریت شوید.');return;}
+ const settings={titleFa:val('homeTitleFa'),titleEn:val('homeTitleEn'),descriptionFa:val('homeDescriptionFa'),descriptionEn:val('homeDescriptionEn')};
+ const r=await fetch('../api/admin/site-settings',{method:'PUT',headers:{'content-type':'application/json','x-admin-key':key},body:JSON.stringify(settings)});
+ const d=await r.json().catch(()=>({}));if(!r.ok){alert(d.error||'ذخیره تنظیمات انجام نشد.');return;}
+ document.getElementById('homepageSettingsMessage').textContent='متن صفحه اصلی با موفقیت ذخیره شد.';
+ alert('متن صفحه اصلی ذخیره شد. برای دیدن تغییرات، وب‌سایت را تازه‌سازی کنید.');
+});
+homepageSettingsForm.addEventListener('reset',()=>{setTimeout(()=>loadHomepageSettings().catch(e=>alert(e.message)),0);});
 
 const announcementForm=document.getElementById('announcementForm'),announcementRows=document.getElementById('announcementsAdmin');
 let announcementRecords=[],editingAnnouncement=null;
