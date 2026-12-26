@@ -16,14 +16,14 @@
 <header class="header"><div class="brand"><div class="crest">ABC</div><div><strong>کلپ بسکتبال آریا</strong><small>ARIA BASKETBALL CLUB</small></div></div><a href="../index.html">بازگشت به وب‌سایت ←</a></header>
 <main class="wrap">
 <section class="intro"><div><div class="eyebrow">CLUB MANAGEMENT · PLAYER RECORDS</div><h1>مدیریت بازیکنان</h1><p>ثبت و تنظیم مشخصات بازیکنان تیم‌های آریا</p></div></section>
-<div class="notice"><b>نسخهٔ ابتدایی / پیش‌نمایش:</b> این صفحه فعلاً طرح ظاهری پنل است. هنوز ورود امن مدیران، ذخیره‌سازی دایمی و اتصال به دیتابیس فعال نشده است. لطفاً فعلاً معلومات واقعی یا حساس را ثبت نکنید.</div>
-<section class="stats"><div class="stat"><small>تمام بازیکنان / Total players</small><strong>۰</strong></div><div class="stat"><small>بازیکنان فعلی / Current</small><strong>۰</strong></div><div class="stat"><small>بازیکنان سابق / Former</small><strong>۰</strong></div></section>
+<div class="notice"><b>مدیریت دیتابیس:</b> برای ثبت معلومات، کلید مدیریتی را که در Cloudflare به‌عنوان ADMIN_API_KEY تنظیم می‌شود وارد کنید. این کلید را با هیچ‌کس شریک نسازید.</div><div class="field" style="max-width:420px;margin-bottom:18px"><label for="adminKey">کلید مدیریتی</label><input id="adminKey" type="password" autocomplete="off" placeholder="ADMIN_API_KEY"></div>
+<section class="stats"><div class="stat"><small>تمام بازیکنان / Total players</small><strong id="totalCount">۰</strong></div><div class="stat"><small>بازیکنان فعلی / Current</small><strong id="currentCount">۰</strong></div><div class="stat"><small>بازیکنان سابق / Former</small><strong id="formerCount">۰</strong></div></section>
 <div class="layout">
 <section class="panel"><h2>فورم ثبت بازیکن / Add player</h2>
 <form id="playerForm">
 <div class="fields">
 <div class="field"><label for="name">نام کامل *</label><input id="name" required placeholder="نام و تخلص بازیکن"></div>
-<div class="field"><label for="category">دسته‌بندی *</label><select id="category" required><option value="">انتخاب کنید</option><option>بزرگسالان / Senior</option><option>جوانان / Youth</option><option>نوجوانان / Junior</option><option>بازیکنان سابق / Former</option></select></div>
+<div class="field"><label for="category">دسته‌بندی *</label><select id="category" required><option value="">انتخاب کنید</option><option value="senior">بزرگ‌سالان / Senior</option><option value="youth">جوانان / Youth</option><option value="junior">نوجوانان / Junior</option><option value="former">بازیکنان سابق / Former</option></select></div>
 <div class="field"><label for="position">پُست بازی / Position</label><select id="position"><option value="">انتخاب کنید</option><option>Point Guard</option><option>Shooting Guard</option><option>Small Forward</option><option>Power Forward</option><option>Center</option></select></div>
 <div class="field"><label for="number">شماره پیراهن / Jersey number</label><input id="number" type="number" min="0" max="99" placeholder="مثلاً ۱۰"></div>
 <div class="field"><label for="dob">تاریخ تولد / Date of birth</label><input id="dob" type="date"></div>
@@ -31,23 +31,43 @@
 <div class="field"><label for="start">سال آغاز بسکتبال</label><input id="start" type="number" min="1950" max="2100" placeholder="سال"></div>
 <div class="field"><label for="join">سال پیوستن به آریا</label><input id="join" type="number" min="1950" max="2100" placeholder="سال"></div>
 <div class="field"><label for="status">وضعیت بازیکن *</label><select id="status" required><option value="فعلی / Current">فعلی / Current</option><option value="سابق / Former">سابق / Former</option></select></div>
-<div class="field"><label for="national">تجربه تیم ملی</label><select id="national"><option>ندارد / No</option><option>دارد / Yes</option></select></div>
-<div class="field full"><label for="clubs">باشگاه‌های قبلی / Previous clubs</label><input id="clubs" placeholder="نام باشگاه‌ها را با کامه جدا کنید"></div>
+<div class="field"><label for="national">تجربه تیم ملی</label><select id="national"><option value="0">ندارد / No</option><option value="1">دارد / Yes</option></select></div>
+<div class="field full"><label for="nationalDetails">توضیحات عضویت تیم ملی</label><input id="nationalDetails" placeholder="تیم ملی، کتگوری و سال عضویت"></div><div class="field full"><label for="clubs">باشگاه‌های قبلی / Previous clubs</label><input id="clubs" placeholder="نام باشگاه‌ها را با کامه جدا کنید"></div>
 <div class="field full"><label for="awards">افتخارات و جوایز / Awards</label><textarea id="awards" placeholder="افتخارات، مسابقات و دستاوردها"></textarea></div>
 <div class="field full"><label for="bio">شرح کوتاه / Biography</label><textarea id="bio" placeholder="معرفی و سابقه ورزشی بازیکن"></textarea></div>
-<div class="field full"><label for="photo">عکس بازیکن / Player photo</label><input id="photo" type="file" accept="image/*"><span class="hint">بارگذاری عکس پس از فعال شدن ذخیره‌سازی امن وصل خواهد شد.</span></div>
+<div class="field full"><label for="photo">عکس بازیکن / Player photo</label><input id="photo" type="url" placeholder="https://..."><span class="hint">فعلاً لینک مستقیم عکس را وارد کنید؛ آپلود فایل عکس در مرحلهٔ بعد وصل می‌شود.</span></div>
 </div>
-<div class="actions"><button class="btn primary" type="submit">ثبت نمونه در همین صفحه</button><button class="btn secondary" type="reset">پاک‌کردن فورم</button></div>
+<div class="actions"><button class="btn primary" type="submit">ذخیره بازیکن در دیتابیس</button><button class="btn secondary" type="reset">پاک‌کردن فورم</button></div>
 </form></section>
 <aside class="panel"><h2>راهنمای ثبت اطلاعات</h2><ul class="side-list"><li><b>۱. معلومات اصلی</b>نام کامل و دسته‌بندی بازیکن را دقیق وارد کنید.</li><li><b>۲. مشخصات ورزشی</b>پُست بازی، شماره پیراهن و قد را ثبت کنید.</li><li><b>۳. سوابق</b>سال آغاز بسکتبال، سال پیوستن به آریا و باشگاه‌های قبلی را اضافه کنید.</li><li><b>۴. آرشیف بازیکنان سابق</b>بازیکنان سابق حذف نمی‌شوند؛ وضعیت‌شان به «سابق» تغییر می‌کند.</li><li><b>۵. تأیید معلومات</b>پیش از انتشار، صحت معلومات و اجازه نشر عکس بررسی شود.</li></ul></aside>
 </div>
 <section class="panel" style="margin-top:20px"><h2>فهرست بازیکنان / Player list</h2><div class="toolbar"><input id="search" placeholder="جستجو بر اساس نام..."><select id="filter"><option value="">همه دسته‌ها</option><option>بزرگسالان / Senior</option><option>جوانان / Youth</option><option>نوجوانان / Junior</option><option>بازیکنان سابق / Former</option></select></div><div class="table-wrap"><table><thead><tr><th>نام</th><th>دسته‌بندی</th><th>پُست</th><th>شماره</th><th>وضعیت</th></tr></thead><tbody id="players"><tr><td colspan="5" class="empty"><strong>هنوز بازیکنی ثبت نشده است</strong>پس از فعال شدن دیتابیس، فهرست اصلی بازیکنان اینجا نمایش داده می‌شود.</td></tr></tbody></table></div></section>
 </main><footer>Aria Basketball Club · Herat, Afghanistan</footer>
 <script>
-const form=document.getElementById('playerForm'),body=document.getElementById('players'),records=[];
-form.addEventListener('submit',e=>{e.preventDefault();const item={name:document.getElementById('name').value.trim(),category:document.getElementById('category').value,position:document.getElementById('position').value,number:document.getElementById('number').value,status:document.getElementById('status').value};records.push(item);render();form.reset();alert('این فقط نمونهٔ موقت در همین صفحه است؛ معلومات پس از بستن صفحه ذخیره نمی‌ماند.');});
-function render(){const q=document.getElementById('search').value.trim().toLowerCase(),f=document.getElementById('filter').value,rows=records.filter(x=>(!f||x.category===f)&&x.name.toLowerCase().includes(q));body.innerHTML=rows.length?rows.map(x=>'<tr><td>'+escapeText(x.name)+'</td><td>'+escapeText(x.category)+'</td><td>'+escapeText(x.position||'—')+'</td><td>'+escapeText(x.number||'—')+'</td><td>'+escapeText(x.status)+'</td></tr>').join(''):'<tr><td colspan="5" class="empty">موردی پیدا نشد.</td></tr>';}
-function escapeText(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+const form=document.getElementById('playerForm'),body=document.getElementById('players');
+let records=[];
+const val=id=>document.getElementById(id).value.trim();
+async function loadPlayers(){
+ const r=await fetch('../api/players'); if(!r.ok) throw new Error('دریافت فهرست بازیکنان ناموفق بود');
+ records=await r.json(); render();
+ document.getElementById('totalCount').textContent=records.length;
+ document.getElementById('currentCount').textContent=records.filter(x=>x.status==='current').length;
+ document.getElementById('formerCount').textContent=records.filter(x=>x.status==='former').length;
+}
+form.addEventListener('submit',async e=>{
+ e.preventDefault();
+ const key=val('adminKey'); if(!key){alert('لطفاً کلید مدیریتی را وارد کنید.');return;}
+ const item={name:val('name'),category:val('category'),position:val('position'),jerseyNumber:val('number'),dob:val('dob'),height:val('height'),basketballStart:val('start'),joiningYear:val('join'),status:val('status').includes('Former')?'former':'current',nationalTeamVerified:val('national')==='1',nationalTeamDetails:val('nationalDetails'),previousClubs:val('clubs'),awards:val('awards'),bio:val('bio'),photo:val('photo')};
+ const r=await fetch('../api/players',{method:'POST',headers:{'content-type':'application/json','x-admin-key':key},body:JSON.stringify(item)});
+ const data=await r.json(); if(!r.ok){alert(data.error||'ذخیره انجام نشد.');return;}
+ alert('معلومات بازیکن ذخیره شد.'); form.reset(); await loadPlayers();
+});
+function render(){
+ const q=document.getElementById('search').value.trim().toLowerCase(),f=document.getElementById('filter').value,rows=records.filter(x=>(!f||x.category===f)&&x.name.toLowerCase().includes(q));
+ body.innerHTML=rows.length?rows.map(x=>'<tr><td>'+escapeText(x.name)+'</td><td>'+escapeText(x.category)+'</td><td>'+escapeText(x.position||'—')+'</td><td>'+escapeText(x.jerseyNumber||'—')+'</td><td>'+escapeText(x.status)+'</td></tr>').join(''):'<tr><td colspan="5" class="empty">موردی پیدا نشد.</td></tr>';
+}
+function escapeText(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 document.getElementById('search').addEventListener('input',render);document.getElementById('filter').addEventListener('change',render);
+loadPlayers().catch(e=>{console.warn(e);body.innerHTML='<tr><td colspan="5" class="empty">دیتابیس هنوز آماده نشده است. ابتدا جدول‌ها را در D1 ایجاد کنید.</td></tr>';});
 </script>
 </body></html>
