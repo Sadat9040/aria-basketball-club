@@ -12,6 +12,21 @@
 body[dir="ltr"] .eyebrow:before{display:none}body[dir="ltr"] .eyebrow:after{content:"";width:35px;height:1px;background:var(--orange)}body[dir="ltr"] .brand-name small{text-align:left}body[dir="ltr"] .team-card .team-no{text-align:left}body[dir="ltr"] .hero-stamp{right:10%;left:auto}
 @media(max-width:900px){.nav-links{gap:12px}.nav-links a{font-size:11px}.hero-stamp{left:5%;width:115px;height:115px}.about-grid{gap:28px}}
 @media(max-width:720px){.nav-wrap{padding:11px 17px}.menu-btn{display:block}.nav-links{display:none;position:absolute;top:72px;right:0;left:0;background:#101b33;padding:18px 24px 23px;flex-direction:column;align-items:stretch;border-top:1px solid #ffffff18}.nav-links a{padding:8px 0;font-size:13px}.nav-actions{margin-inline-start:auto}.hero{min-height:560px}.hero-inner{padding:75px 22px}.hero-stamp{display:none}.about-grid,.contact-grid{grid-template-columns:1fr}.heritage-panel{min-height:270px}.value-grid,.team-grid,.feature-grid{grid-template-columns:1fr}.section{padding:66px 20px}.records{grid-template-columns:repeat(2,1fr)}.cta-inner{align-items:flex-start;flex-direction:column}.footer-inner{align-items:flex-start;flex-direction:column}}
+
+.national-category{margin:34px 0}.national-category>h3{color:var(--navy);font-size:19px;margin:0 0 16px;padding-right:13px;border-right:3px solid var(--gold)}
+.national-player-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:18px}
+.national-empty{grid-column:1/-1;color:var(--muted);font-size:12px;line-height:2;background:#fff;border:1px dashed #d9d2c5;padding:22px;text-align:center}
+.national-player-card{border:1px solid #e9e5dc;background:#fff;padding:10px;text-align:center;cursor:pointer;transition:.2s;color:var(--navy)}
+.national-player-card:hover{transform:translateY(-4px);box-shadow:var(--shadow);border-color:var(--gold)}
+.national-player-card img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;background:#e9e5dc;margin-bottom:10px}
+.national-player-card strong{display:block;font-size:13px;padding:5px 2px}
+.national-profile-modal{position:fixed;inset:0;z-index:100;background:#071225d9;display:grid;place-items:center;padding:18px}
+.national-profile-modal[hidden]{display:none}
+.national-profile-panel{position:relative;background:#fff;width:min(100%,560px);max-height:90vh;overflow:auto;padding:28px;border-top:4px solid var(--gold);text-align:center}
+.national-profile-panel>img{width:150px;height:150px;object-fit:cover;border-radius:3px;margin:12px auto}
+.national-profile-panel h3{color:var(--navy);font-size:22px;margin:12px}
+#nationalProfileDetails{color:var(--muted);font-size:13px;line-height:2;text-align:right}
+.national-modal-close{position:absolute;left:12px;top:8px;border:0;background:transparent;font-size:30px;cursor:pointer;color:var(--navy)}
 </style>
 </head>
 <body>
@@ -57,9 +72,11 @@ body[dir="ltr"] .eyebrow:before{display:none}body[dir="ltr"] .eyebrow:after{cont
  <div class="notice"><strong data-fa="توجه:" data-en="PLEASE NOTE:">توجه:</strong> <span data-fa="هیچ نام یا آمار بازیکنی به‌صورت فرضی درج نشده است؛ معلومات رسمی بعداً اضافه می‌شود." data-en="No player names or statistics have been invented; verified club information will be added later.">هیچ نام یا آمار بازیکنی به‌صورت فرضی درج نشده است؛ معلومات رسمی بعداً اضافه می‌شود.</span></div>
 </div></section>
 <section class="section values" id="national-players"><div class="container">
- <div class="section-head"><div class="kicker" data-fa="نمایندگان آریا در تیم‌های ملی" data-en="REPRESENTING ARIA AT NATIONAL LEVEL">نمایندگان آریا در تیم‌های ملی</div><h2 data-fa="بازیکنان تیم ملی کشور، عضو آریا" data-en="NATIONAL TEAM PLAYERS">بازیکنان تیم ملی کشور، عضو آریا</h2><div class="ornament"></div><p data-fa="فهرست بازیکنان تیم ملی کشور که عضو کلپ آریا هستند، در هر سه کتگوری؛ مشخصات هر بازیکن مستقیماً از پروفایل رسمی او نمایش داده می‌شود." data-en="National-team players across all three categories, with each player's information displayed directly from their official club profile.">فهرست بازیکنان تیم ملی کشور که عضو کلپ آریا هستند، در هر سه کتگوری؛ مشخصات هر بازیکن مستقیماً از پروفایل رسمی او نمایش داده می‌شود.</p></div>
- <div class="feature-grid"><article class="feature-card"><h3 data-fa="بازیکنان بزرگ‌سال تیم ملی کشور" data-en="SENIOR NATIONAL PLAYERS">بازیکنان بزرگ‌سال تیم ملی کشور</h3><p data-fa="بازیکنان تیم بزرگ‌سالان که عضویت یا تجربه تیم ملی‌شان در پروفایل ثبت شده باشد." data-en="Senior players whose national-team membership or experience is recorded in their profiles.">بازیکنان تیم بزرگ‌سالان که عضویت یا تجربه تیم ملی‌شان در پروفایل ثبت شده باشد.</p></article><article class="feature-card"><h3 data-fa="بازیکنان جوانان تیم ملی کشور" data-en="YOUTH NATIONAL PLAYERS">بازیکنان جوانان تیم ملی کشور</h3><p data-fa="بازیکنان تیم جوانان که عضویت یا تجربه تیم ملی‌شان در پروفایل ثبت شده باشد." data-en="Youth players whose national-team membership or experience is recorded in their profiles.">بازیکنان تیم جوانان که عضویت یا تجربه تیم ملی‌شان در پروفایل ثبت شده باشد.</p></article><article class="feature-card"><h3 data-fa="بازیکنان نوجوانان تیم ملی کشور" data-en="JUNIOR NATIONAL PLAYERS">بازیکنان نوجوانان تیم ملی کشور</h3><p data-fa="بازیکنان تیم نوجوانان که عضویت یا تجربه تیم ملی‌شان در پروفایل ثبت شده باشد." data-en="Junior players whose national-team membership or experience is recorded in their profiles.">بازیکنان تیم نوجوانان که عضویت یا تجربه تیم ملی‌شان در پروفایل ثبت شده باشد.</p></article></div>
- <div class="notice"><strong data-fa="نحوه نمایش:" data-en="HOW IT WILL WORK:">نحوه نمایش:</strong> <span data-fa="این بخش برای همه بازدیدکنندگان وب‌سایت قابل مشاهده خواهد بود. هر بازیکن آریا که عضویت در تیم ملی کشورش در پروفایل او ثبت و تأیید شده باشد، همراه با تمام مشخصات، عکس، سوابق و افتخاراتش در کتگوری مربوط نمایش داده می‌شود. نمایش خودکار پس از اتصال دیتابیس فعال خواهد شد." data-en="This list must be connected to the player database and profiles. Any player marked as a national-team player will then appear automatically in the relevant category with their full profile, photo, history and achievements. Automatic data connection is not active yet.">این بخش برای همه بازدیدکنندگان وب‌سایت قابل مشاهده خواهد بود. هر بازیکن آریا که عضویت در تیم ملی کشورش در پروفایل او ثبت و تأیید شده باشد، همراه با تمام مشخصات، عکس، سوابق و افتخاراتش در کتگوری مربوط نمایش داده می‌شود. نمایش خودکار پس از اتصال دیتابیس فعال خواهد شد.</span></div>
+ <div class="section-head"><div class="kicker" data-fa="نمایندگان آریا در تیم‌های ملی" data-en="REPRESENTING ARIA AT NATIONAL LEVEL">نمایندگان آریا در تیم‌های ملی</div><h2 data-fa="بازیکنان تیم ملی کشور، عضو آریا" data-en="NATIONAL TEAM PLAYERS">بازیکنان تیم ملی کشور، عضو آریا</h2><div class="ornament"></div><p data-fa="برای دیدن معلومات هر بازیکن، روی عکس یا نام او کلیک کنید." data-en="Select a player's photo or name to view their profile.">برای دیدن معلومات هر بازیکن، روی عکس یا نام او کلیک کنید.</p></div>
+ <div class="national-category"><h3 data-fa="بزرگ‌سالان" data-en="SENIOR">بزرگ‌سالان</h3><div class="national-player-grid" id="national-senior"><p class="national-empty" data-fa="بازیکنان تأییدشده این کتگوری پس از اتصال پروفایل‌ها نمایش داده می‌شوند." data-en="Verified players in this category will appear here once profiles are connected.">بازیکنان تأییدشده این کتگوری پس از اتصال پروفایل‌ها نمایش داده می‌شوند.</p></div></div>
+ <div class="national-category"><h3 data-fa="جوانان" data-en="YOUTH">جوانان</h3><div class="national-player-grid" id="national-youth"><p class="national-empty" data-fa="بازیکنان تأییدشده این کتگوری پس از اتصال پروفایل‌ها نمایش داده می‌شوند." data-en="Verified players in this category will appear here once profiles are connected.">بازیکنان تأییدشده این کتگوری پس از اتصال پروفایل‌ها نمایش داده می‌شوند.</p></div></div>
+ <div class="national-category"><h3 data-fa="نوجوانان" data-en="JUNIOR">نوجوانان</h3><div class="national-player-grid" id="national-junior"><p class="national-empty" data-fa="بازیکنان تأییدشده این کتگوری پس از اتصال پروفایل‌ها نمایش داده می‌شوند." data-en="Verified players in this category will appear here once profiles are connected.">بازیکنان تأییدشده این کتگوری پس از اتصال پروفایل‌ها نمایش داده می‌شوند.</p></div></div>
+ <div class="national-profile-modal" id="nationalProfileModal" hidden role="dialog" aria-modal="true" aria-labelledby="nationalProfileName"><div class="national-profile-panel"><button type="button" class="national-modal-close" id="nationalModalClose" aria-label="Close">×</button><img id="nationalProfilePhoto" alt="" src="" hidden><h3 id="nationalProfileName"></h3><div id="nationalProfileDetails"></div></div></div>
 </div></section>
 <section class="section values" id="staff"><div class="container">
  <div class="section-head"><div class="kicker" data-fa="رهبری و آموزش" data-en="LEADERSHIP & COACHING">رهبری و آموزش</div><h2 data-fa="مدیریت و کادر فنی" data-en="MANAGEMENT & TECHNICAL STAFF">مدیریت و کادر فنی</h2><div class="ornament"></div><p data-fa="معرفی مسئولان، مربیان و اعضای کادر تخنیکی کلپ." data-en="Meet the club officials, coaches and technical staff.">معرفی مسئولان، مربیان و اعضای کادر تخنیکی کلپ.</p></div>
@@ -100,5 +117,35 @@ body[dir="ltr"] .eyebrow:before{display:none}body[dir="ltr"] .eyebrow:after{cont
  document.getElementById('year').textContent=new Date().getFullYear();
  setLanguage('fa');
 })();
+
+ // National player cards are rendered from the same player-profile records once the database is connected.
+ // Expected profile fields: id, name, photo, category, position, jerseyNumber, bio, height, dob,
+ // basketballStart, joiningYear, previousClubs, nationalTeamDetails, awards, experience.
+ window.renderAriaNationalPlayers = function(players){
+  const groups={senior:document.getElementById('national-senior'),youth:document.getElementById('national-youth'),junior:document.getElementById('national-junior')};
+  Object.values(groups).forEach(g=>{if(g)g.innerHTML='';});
+  (players||[]).filter(p=>p.nationalTeamVerified===true).forEach(p=>{
+   const key=String(p.category||'').toLowerCase();
+   const group=groups[key]; if(!group)return;
+   const card=document.createElement('button');card.type='button';card.className='national-player-card';
+   const photo=document.createElement('img');photo.src=p.photo||'';photo.alt=p.name||'';photo.loading='lazy';
+   const name=document.createElement('strong');name.textContent=p.name||'';
+   card.append(photo,name);card.addEventListener('click',()=>openNationalProfile(p));group.append(card);
+  });
+  Object.entries(groups).forEach(([key,group])=>{if(group&&!group.children.length){const empty=document.createElement('p');empty.className='national-empty';empty.textContent='در حال حاضر بازیکن تأییدشده‌ای در این کتگوری ثبت نشده است.';group.append(empty);}});
+ };
+ function openNationalProfile(p){
+  const modal=document.getElementById('nationalProfileModal'),photo=document.getElementById('nationalProfilePhoto');
+  document.getElementById('nationalProfileName').textContent=p.name||'';
+  photo.hidden=!p.photo;if(p.photo)photo.src=p.photo;
+  const fields=[['کتگوری',p.category],['پُست بازی',p.position],['شماره پیراهن',p.jerseyNumber],['قد',p.height],['تاریخ تولد',p.dob],['شروع بسکتبال',p.basketballStart],['سال پیوستن به آریا',p.joiningYear],['تجربه تیم ملی',p.nationalTeamDetails],['باشگاه‌های قبلی',p.previousClubs],['افتخارات',p.awards],['معلومات',p.bio]];
+  const details=document.getElementById('nationalProfileDetails');details.innerHTML='';
+  fields.forEach(([label,value])=>{if(value){const row=document.createElement('p');const b=document.createElement('strong');b.textContent=label+' : ';row.append(b,document.createTextNode(value));details.append(row);}});
+  modal.hidden=false;
+ }
+ document.getElementById('nationalModalClose').addEventListener('click',()=>document.getElementById('nationalProfileModal').hidden=true);
+ document.getElementById('nationalProfileModal').addEventListener('click',e=>{if(e.target.id==='nationalProfileModal')e.currentTarget.hidden=true;});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('nationalProfileModal').hidden=true;});
+
 </script>
 </body></html>
