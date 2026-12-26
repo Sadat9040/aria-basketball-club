@@ -41,7 +41,7 @@ export default {
     const existing=await env.DB.prepare("SELECT id FROM admin_users WHERE role='owner' LIMIT 1").first();
     if(existing)return json({error:"حساب مدیر اصلی قبلاً ساخته شده است."},409);
     const d=await request.json();
-    const submittedEmail=String(d.email||"").trim().toLowerCase(); if(submittedEmail!==OWNER_EMAIL)return json({error:"ایمیل واردشده با ایمیل مدیر اصلی در تنظیمات سایت برابر نیست. ایمیل باید "+OWNER_EMAIL+" باشد."},401); if(!env.ADMIN_API_KEY || request.headers.get("x-admin-key")!==env.ADMIN_API_KEY)return json({error:"کلید تأیید اولیه با ADMIN_API_KEY در Cloudflare برابر نیست."},401);
+    const submittedEmail=String(d.email||"").trim().toLowerCase(); if(submittedEmail!==OWNER_EMAIL)return json({error:"ایمیل واردشده با ایمیل مدیر اصلی در تنظیمات سایت برابر نیست. ایمیل باید "+OWNER_EMAIL+" باشد."},401); const configuredKey=String(env.ADMIN_API_KEY||"").trim(); const suppliedKey=String(request.headers.get("x-admin-key")||"").trim(); if(!configuredKey)return json({error:"در Worker فعال سایت، Secret با نام ADMIN_API_KEY تنظیم نشده است. آن را در تنظیمات خود Worker اضافه کنید."},500); if(!suppliedKey || suppliedKey!==configuredKey)return json({error:"کلید واردشده با Secret فعال ADMIN_API_KEY در Worker یکسان نیست. مقدار Secret را تغییر ندهید؛ ابتدا مطمئن شوید در همان Worker با نام دقیق ADMIN_API_KEY ثبت شده است."},401);
     if(typeof d.password!=="string"||d.password.length<12)return json({error:"رمز عبور باید حداقل ۱۲ حرف داشته باشد."},400);
     const salt=randomToken(16),hash=await passwordHash(d.password,salt),id=crypto.randomUUID();
     await env.DB.prepare("INSERT INTO admin_users(id,email,password_hash,password_salt,role,active) VALUES(?,?,?,?,'owner',1)").bind(id,OWNER_EMAIL,hash,salt).run();
