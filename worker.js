@@ -238,6 +238,26 @@ export default {
     return json({ok:true,id});
    }
 
+   if(url.pathname==="/api/site-settings" && request.method==="GET"){
+    const row=await env.DB.prepare("SELECT value_json FROM site_settings WHERE setting_key='homepage_hero'").first();
+    let settings={};try{settings=JSON.parse(row?.value_json||"{}");}catch{}
+    return json(settings);
+   }
+   if(url.pathname==="/api/admin/site-settings" && request.method==="GET"){
+    if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
+    const row=await env.DB.prepare("SELECT value_json FROM site_settings WHERE setting_key='homepage_hero'").first();
+    let settings={};try{settings=JSON.parse(row?.value_json||"{}");}catch{}
+    return json(settings);
+   }
+   if(url.pathname==="/api/admin/site-settings" && request.method==="PUT"){
+    if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
+    const d=await request.json();
+    const settings={titleFa:clean(d.titleFa),titleEn:clean(d.titleEn),descriptionFa:clean(d.descriptionFa),descriptionEn:clean(d.descriptionEn)};
+    if(!settings.titleFa||!settings.titleEn||!settings.descriptionFa||!settings.descriptionEn) return json({error:"هر چهار متن دری و انگلیسی باید تکمیل شود."},400);
+    await env.DB.prepare("INSERT INTO site_settings(setting_key,value_json,updated_at) VALUES('homepage_hero',?,CURRENT_TIMESTAMP) ON CONFLICT(setting_key) DO UPDATE SET value_json=excluded.value_json,updated_at=CURRENT_TIMESTAMP").bind(JSON.stringify(settings)).run();
+    return json({ok:true,settings});
+   }
+
    if(url.pathname==="/api/club-content" && request.method==="GET") {
     const {results=[]}=await env.DB.prepare("SELECT * FROM club_content WHERE status='published' ORDER BY event_date DESC, created_at DESC").all();
     return json(results.map(toClubContent));
