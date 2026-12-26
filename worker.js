@@ -401,6 +401,45 @@ export default {
     return json({players:players?.n||0,announcements:announcements?.n||0,coaches:coaches?.n||0,teams:teams?.n||0,matches:matches?.n||0,achievements:achievements?.n||0,news:news?.n||0,gallery:gallery?.n||0,staff:staff?.n||0,history:history?.n||0,unreadMessages:unreadMessages?.n||0});
    }
 
+
+   if(url.pathname==="/api/standings" && request.method==="GET"){
+    const row=await env.DB.prepare("SELECT value_json FROM site_settings WHERE setting_key='competition_standings'").first();
+    let data={competitions:[]};try{data=JSON.parse(row?.value_json||'{"competitions":[]}');}catch{}
+    if(!data||!Array.isArray(data.competitions))data={competitions:[]};
+    return json(data);
+   }
+   if(url.pathname==="/api/admin/standings" && request.method==="GET"){
+    if(!(await authorized(request,env)))return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
+    const row=await env.DB.prepare("SELECT value_json FROM site_settings WHERE setting_key='competition_standings'").first();
+    let data={competitions:[]};try{data=JSON.parse(row?.value_json||'{"competitions":[]}');}catch{}
+    if(!data||!Array.isArray(data.competitions))data={competitions:[]};
+    return json(data);
+   }
+   if(url.pathname==="/api/admin/standings" && request.method==="PUT"){
+    if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
+    if(!(await authorized(request,env)))return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
+    const d=await request.json(),incoming=Array.isArray(d.competitions)?d.competitions:[];
+    if(incoming.length>30)return json({error:"حداکثر ۳۰ رقابت قابل ثبت است."},400);
+    const competitions=[];
+    for(const c of incoming){
+     if(!c||!String(c.titleFa||'').trim()||!String(c.titleEn||'').trim())return json({error:"عنوان هر رقابت باید به دری و انگلیسی تکمیل شود."},400);
+     if(!Array.isArray(c.teams)||c.teams.length>40)return json({error:"برای هر رقابت حداکثر ۴۰ تیم ثبت کنید."},400);
+     const teams=[];
+     for(const t of c.teams){
+      if(!String(t.nameFa||'').trim()||!String(t.nameEn||'').trim())return json({error:"نام هر تیم باید به دری و انگلیسی تکمیل شود."},400);
+      const nums=["played","wins","losses","points"].map(k=>Number(t[k]));
+      if(nums.some(n=>!Number.isInteger(n)||n<0||n>999))return json({error:"آمار تیم‌ها باید عدد صحیح و مثبت باشد."},400);
+      if(nums[1]+nums[2]>nums[0])return json({error:"مجموع برد و باخت نمی‌تواند از تعداد بازی‌ها بیشتر باشد."},400);
+      teams.push({nameFa:clean(t.nameFa),nameEn:clean(t.nameEn),played:nums[0],wins:nums[1],losses:nums[2],points:nums[3],isAria:!!t.isAria});
+     }
+     competitions.push({id:String(c.id||crypto.randomUUID()).slice(0,80),titleFa:clean(c.titleFa),titleEn:clean(c.titleEn),teams});
+    }
+    const data={competitions};
+    await env.DB.prepare("INSERT INTO site_settings(setting_key,value_json,updated_at) VALUES('competition_standings',?,CURRENT_TIMESTAMP) ON CONFLICT(setting_key) DO UPDATE SET value_json=excluded.value_json,updated_at=CURRENT_TIMESTAMP").bind(JSON.stringify(data)).run();
+    await writeAudit(request,env,"update","standings","competition_standings","جدول رده‌بندی رقابت‌ها به‌روزرسانی شد.");
+    return json({ok:true,data});
+   }
+
    if(url.pathname==="/api/site-content" && request.method==="GET"){
     const row=await env.DB.prepare("SELECT value_json FROM site_settings WHERE setting_key='site_content'").first();
     let content=DEFAULT_SITE_CONTENT;try{content={...DEFAULT_SITE_CONTENT,...JSON.parse(row?.value_json||"{}")};}catch{}
