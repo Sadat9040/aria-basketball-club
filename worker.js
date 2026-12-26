@@ -26,7 +26,7 @@ const DEFAULT_SITE_CONTENT={
  contactFa:"شماره تماس، ایمیل و شبکه‌های اجتماعی رسمی پس از تأیید مدیریت در این بخش درج می‌شود.",contactEn:"Official phone number, email and social media links will be published here once confirmed by club management.",
  ctaTitleFa:"یک تیم، یک هدف، یک خانواده",ctaTitleEn:"ONE TEAM. ONE GOAL. ONE FAMILY.",
  ctaBodyFa:"برای آگاهی از فعالیت‌ها و خبرهای کلپ بسکتبال آریا با ما در تماس باشید.",ctaBodyEn:"Get in touch to learn more about Aria Basketball Club and our activities.",
- footerFa:"هرات، افغانستان · انضباط، تلاش، افتخار",footerEn:"HERAT, AFGHANISTAN · DISCIPLINE, EFFORT, PRIDE"
+ footerFa:"هرات، افغانستان · انضباط، تلاش، افتخار",footerEn:"HERAT, AFGHANISTAN · DISCIPLINE, EFFORT, PRIDE",facebookUrl:"",instagramUrl:"",youtubeUrl:"",tiktokUrl:""
 };
 const OWNER_EMAIL = "asdat21@gmail.com";
 const SESSION_HOURS = 12;
@@ -280,8 +280,8 @@ export default {
    if(url.pathname==="/api/admin/site-content" && request.method==="PUT"){
     if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
     const d=await request.json();
-    const keys=["aboutTitleFa","aboutTitleEn","aboutLeadFa","aboutLeadEn","aboutBodyFa","aboutBodyEn","value1Fa","value1En","value2Fa","value2En","value3Fa","value3En","addressFa","addressEn","contactFa","contactEn","ctaTitleFa","ctaTitleEn","ctaBodyFa","ctaBodyEn","footerFa","footerEn"];
-    const content={};for(const k of keys){content[k]=clean(d[k]);if(!content[k])return json({error:"تمام خانه‌های دری و انگلیسی باید تکمیل شوند."},400);}
+    const keys=["aboutTitleFa","aboutTitleEn","aboutLeadFa","aboutLeadEn","aboutBodyFa","aboutBodyEn","value1Fa","value1En","value2Fa","value2En","value3Fa","value3En","addressFa","addressEn","contactFa","contactEn","ctaTitleFa","ctaTitleEn","ctaBodyFa","ctaBodyEn","footerFa","footerEn","facebookUrl","instagramUrl","youtubeUrl","tiktokUrl"];
+    const content={};for(const k of keys){content[k]=clean(d[k]);if(!["facebookUrl","instagramUrl","youtubeUrl","tiktokUrl"].includes(k)&&!content[k])return json({error:"تمام خانه‌های دری و انگلیسی باید تکمیل شوند."},400);if(["facebookUrl","instagramUrl","youtubeUrl","tiktokUrl"].includes(k)&&content[k]){try{const u=new URL(content[k]);if(u.protocol!=="https:"&&u.protocol!=="http:")throw new Error();}catch{return json({error:"لینک شبکه‌های اجتماعی باید آدرس معتبر با https:// باشد."},400);}}}
     await env.DB.prepare("INSERT INTO site_settings(setting_key,value_json,updated_at) VALUES('site_content',?,CURRENT_TIMESTAMP) ON CONFLICT(setting_key) DO UPDATE SET value_json=excluded.value_json,updated_at=CURRENT_TIMESTAMP").bind(JSON.stringify(content)).run();
     return json({ok:true,content});
    }
