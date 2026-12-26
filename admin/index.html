@@ -107,7 +107,15 @@ footer{padding:32px}
 <button type="button" class="admin-section-button" data-open-section="homepage"><strong>تنظیمات صفحه اصلی</strong><span>عنوان و توضیحات صفحه نخست</span></button>
 <button type="button" class="admin-section-button" data-open-section="sitecontent"><strong>متن‌های عمومی سایت</strong><span>معرفی، ارزش‌ها، تماس و فوتر</span></button>
 <button type="button" class="admin-section-button" data-open-section="users" id="usersSectionButton"><strong>مدیریت حساب‌ها</strong><span>مدیریت ویرایشگرها</span></button>
+<button type="button" class="admin-section-button" data-open-section="backup" id="backupSectionButton"><strong>نسخه پشتیبان</strong><span>دانلود امن اطلاعات سایت</span></button>
 </div></section>
+<section class="panel" data-admin-section="backup" id="backupPanel" style="margin-top:22px">
+ <h2>نسخه پشتیبان اطلاعات سایت</h2>
+ <p class="hint">یک فایل JSON شامل اطلاعات بازیکنان، اعلان‌ها، مربیان، تیم‌ها، مسابقات، افتخارات، خبرها، گالری و تنظیمات سایت دانلود می‌شود.</p>
+ <p class="hint">رمزهای عبور، نشست‌های ورود و کلیدهای محرمانه در نسخه پشتیبان قرار نمی‌گیرند. این بخش فقط برای مدیر اصلی فعال است.</p>
+ <div class="actions"><button type="button" class="btn primary" id="downloadBackupButton">دانلود نسخه پشتیبان</button></div>
+ <p class="hint" id="backupMessage" aria-live="polite"></p>
+</section>
 <section class="panel" data-admin-section="homepage" id="homepageSettingsPanel" style="margin-top:22px">
  <h2>تنظیمات متن صفحه اصلی وب‌سایت</h2>
  <p class="hint">متن دری و انگلیسی بخش نخست صفحه اصلی را اینجا تغییر بدهید. پس از ذخیره، متن جدید در صفحه عمومی سایت نمایش داده می‌شود.</p>
@@ -238,6 +246,19 @@ function openAdminSection(name){
  document.querySelectorAll('[data-open-section]').forEach(btn=>btn.classList.toggle('active',btn.dataset.openSection===name));
 }
 document.querySelectorAll('[data-open-section]').forEach(btn=>btn.addEventListener('click',()=>openAdminSection(btn.dataset.openSection)));
+document.getElementById('downloadBackupButton').addEventListener('click',()=>{
+ const button=document.getElementById('downloadBackupButton'),message=document.getElementById('backupMessage');
+ button.disabled=true;button.textContent='در حال آماده‌سازی...';message.textContent='لطفاً چند لحظه صبر کنید.';
+ fetch('../api/admin/backup',{cache:'no-store'}).then(async response=>{
+  if(!response.ok){const d=await response.json().catch(()=>({}));throw new Error(d.error||'دانلود نسخه پشتیبان ناموفق بود.');}
+  const blob=await response.blob(),url=URL.createObjectURL(blob),link=document.createElement('a');
+  const disposition=response.headers.get('content-disposition')||'',match=disposition.match(/filename="([^"]+)"/);
+  link.href=url;link.download=match?match[1]:'aria-basketball-backup.json';document.body.appendChild(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+  message.textContent='نسخه پشتیبان با موفقیت آماده و دانلود شد. فایل را در جای امن نگهداری کنید.';
+ }).catch(error=>{message.textContent=error.message||'خطا در ساخت نسخه پشتیبان.';alert(message.textContent);}).finally(()=>{button.disabled=false;button.textContent='دانلود نسخه پشتیبان';});
+});
+
 const authPanel=document.getElementById('authPanel'),adminApp=document.getElementById('adminApp'),loginForm=document.getElementById('loginForm');
 let authMode='login',currentUser=null;
 function showAuth(mode){authMode=mode;authPanel.hidden=false;adminApp.hidden=true;document.getElementById('showRecovery').hidden=mode!=='login';document.getElementById('recoveryPanel').hidden=true;document.getElementById('authTitle').textContent=mode==='setup'?'ساخت حساب مدیر اصلی':'ورود به پنل مدیریت';document.getElementById('authHelp').textContent=mode==='setup'?'برای فعال‌سازی اولیه، ایمیل مالک و کلید فعلی Cloudflare را وارد کنید.':'با ایمیل و رمز عبور وارد شوید.';document.getElementById('bootstrapField').hidden=mode!=='setup';document.getElementById('authSubmit').textContent=mode==='setup'?'فعال‌سازی حساب مدیر اصلی':'ورود';document.getElementById('authPassword').autocomplete=mode==='setup'?'new-password':'current-password';}
@@ -256,7 +277,7 @@ document.getElementById('recoveryForm').addEventListener('submit',async e=>{
   alert('رمز عبور تغییر کرد. اکنون وارد پنل مدیریت می‌شوید.');enterAdmin(d.user);
  }catch(err){alert(err.message||'ارتباط با سرور برقرار نشد.');}
 });
-function enterAdmin(user){openAdminSection('dashboard');currentUser=user;authPanel.hidden=true;adminApp.hidden=false;document.getElementById('adminKey').value='session';document.getElementById('roleNotice').textContent=user.role==='owner'?'مدیر اصلی: دسترسی کامل و مدیریت حساب‌های ویرایشگر فعال است.':'ویرایشگر: دسترسی مدیریت محتوا فعال است.';document.getElementById('userManagement').hidden=user.role!=='owner';document.getElementById('usersSectionButton').hidden=user.role!=='owner';document.getElementById('adminKey').dispatchEvent(new Event('change'));loadSiteContentSettings().catch(e=>console.warn(e));loadDashboardStats().catch(e=>console.warn(e));if(user.role==='owner')loadUsers().catch(e=>alert(e.message));}
+function enterAdmin(user){openAdminSection('dashboard');currentUser=user;authPanel.hidden=true;adminApp.hidden=false;document.getElementById('adminKey').value='session';document.getElementById('roleNotice').textContent=user.role==='owner'?'مدیر اصلی: دسترسی کامل و مدیریت حساب‌های ویرایشگر فعال است.':'ویرایشگر: دسترسی مدیریت محتوا فعال است.';document.getElementById('userManagement').hidden=user.role!=='owner';document.getElementById('usersSectionButton').hidden=user.role!=='owner';document.getElementById('backupSectionButton').hidden=user.role!=='owner';document.getElementById('adminKey').dispatchEvent(new Event('change'));loadSiteContentSettings().catch(e=>console.warn(e));loadDashboardStats().catch(e=>console.warn(e));if(user.role==='owner')loadUsers().catch(e=>alert(e.message));}
  loginForm.addEventListener('submit',async e=>{e.preventDefault();const email=document.getElementById('authEmail').value.trim();const password=document.getElementById('authPassword').value;if(email.indexOf('@')<1||email.lastIndexOf('.')<email.indexOf('@')+2||email.endsWith('.')){alert('ایمیل را به شکل درست وارد کنید؛ مانند name@example.com');return;}if(password.length<12){alert('رمز عبور باید حداقل ۱۲ حرف داشته باشد.');return;}const data={email,password};let endpoint='../api/auth/login';try{if(authMode==='setup'){endpoint='../api/auth/setup';const bootstrapKey=document.getElementById('bootstrapKey').value.trim();if(!bootstrapKey){alert('کلید مدیریتی را دوباره وارد کنید.');return;}data.bootstrapKey=bootstrapKey;}const r=await fetch(endpoint,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});const d=await r.json();if(!r.ok)throw new Error(d.error||'ورود انجام نشد.');document.getElementById('authPassword').value='';document.getElementById('bootstrapKey').value='';enterAdmin(d.user);}catch(err){alert(err.message||'ارتباط با سرور برقرار نشد.');}});
 document.getElementById('logoutButton').addEventListener('click',async()=>{await fetch('../api/auth/logout',{method:'POST'});currentUser=null;document.getElementById('adminKey').value='';showAuth('login');});
 async function loadUsers(){const r=await fetch('../api/auth/users');if(!r.ok)throw new Error('فهرست حساب‌ها بارگیری نشد.');const users=await r.json();document.getElementById('userRows').innerHTML=users.map(u=>'<tr><td>'+escapeText(u.email)+'</td><td>'+(u.role==='owner'?'مدیر اصلی':'ویرایشگر')+'</td><td>'+(u.role==='editor'?'<button class="btn secondary" data-user-delete="'+escapeText(u.id)+'" type="button">حذف حساب</button>':'—')+'</td></tr>').join('');}
