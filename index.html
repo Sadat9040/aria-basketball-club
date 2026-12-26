@@ -273,9 +273,26 @@ document.getElementById('visitorContactForm').addEventListener('submit',async e=
    const body=en?(x.bodyEn||'Details not provided in English.'):(x.body||'');if(body){const p=document.createElement('p');p.textContent=body;card.append(p);}
    if(x.type==='match'){
     const score=document.createElement('div');score.className='match-score';
-    if(matchDetails&&matchDetails.scoreAria!==''&&matchDetails.scoreOpponent!==''&&matchDetails.scoreAria!=null&&matchDetails.scoreOpponent!=null){const aria=Number(matchDetails.scoreAria),opponent=Number(matchDetails.scoreOpponent);const result=aria>opponent?(en?' · WIN':' · برد آریا'):aria<opponent?(en?' · LOSS':' · باخت آریا'):(en?' · DRAW':' · مساوی');const opponentName=en?(x.subtitleEn||x.subtitle||'Opponent'):(x.subtitle||'حریف');score.textContent=(en?'Aria ':'آریا ')+aria+' - '+opponentName+' '+opponent+result;}
-    else {score.textContent=en?(x.extraEn||'Result details not provided'):(matchDetails?'نتیجه ثبت نشده':'جزئیات نتیجه ثبت نشده');}
-    score.style.cssText='font-weight:800;font-size:1.2rem;color:var(--gold,#c69a43);margin:12px 0';card.append(score);
+    if(matchDetails&&matchDetails.scoreAria!==''&&matchDetails.scoreOpponent!==''&&matchDetails.scoreAria!=null&&matchDetails.scoreOpponent!=null){
+     const aria=Number(matchDetails.scoreAria),opponent=Number(matchDetails.scoreOpponent),ariaWins=aria>opponent,opponentWins=opponent>aria;
+     const opponentName=en?(x.subtitleEn||x.subtitle||'Opponent'):(x.subtitle||'حریف');
+     const board=document.createElement('div');board.className='match-scoreboard';board.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;direction:rtl;padding:18px 12px;margin:14px 0;background:linear-gradient(135deg,rgba(16,27,51,.06),rgba(216,177,94,.12));border:1px solid rgba(198,154,67,.32);border-radius:14px';
+     const club=document.createElement('div');club.style.cssText='display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0';
+     const clubLogo=document.createElement('img');const officialLogo=(window.ariaHomepageHeroSettings&&window.ariaHomepageHeroSettings.logoUrl)||document.getElementById('clubLogoImage')?.src||'';clubLogo.src=officialLogo;clubLogo.alt=en?'Aria Basketball Club logo':'لوگوی کلپ بسکتبال آریا';clubLogo.style.cssText='width:76px;height:76px;object-fit:contain;background:#fff;border-radius:12px;padding:5px;border:1px solid rgba(198,154,67,.35)';if(!officialLogo)clubLogo.hidden=true;club.append(clubLogo);
+     const clubName=document.createElement('strong');clubName.textContent=en?'Aria':'آریا';clubName.style.cssText='font-size:1rem;text-align:center';club.append(clubName);
+     const rival=document.createElement('div');rival.style.cssText='display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0';
+     const rivalLogo=document.createElement('img');rivalLogo.src=matchDetails.opponentLogoUrl||'';rivalLogo.alt=opponentName+' logo';rivalLogo.style.cssText='width:76px;height:76px;object-fit:contain;background:#fff;border-radius:12px;padding:5px;border:1px solid rgba(198,154,67,.35)';rivalLogo.hidden=!matchDetails.opponentLogoUrl;rival.append(rivalLogo);
+     const rivalName=document.createElement('strong');rivalName.textContent=opponentName;rivalName.style.cssText='font-size:1rem;text-align:center;overflow-wrap:anywhere';rival.append(rivalName);
+     const center=document.createElement('div');center.style.cssText='display:flex;flex-direction:column;align-items:center;gap:8px;direction:ltr;min-width:100px';
+     const numbers=document.createElement('div');numbers.style.cssText='display:flex;align-items:center;gap:9px;font-size:clamp(1.7rem,5vw,2.5rem);font-weight:900;white-space:nowrap';
+     const ariaNumber=document.createElement('span');ariaNumber.textContent=String(aria);ariaNumber.style.color=ariaWins?'#16834a':opponentWins?'#8a8f98':'var(--navy,#101b33)';
+     const dash=document.createElement('span');dash.textContent=':';dash.style.color='var(--muted,#7b8492)';
+     const opponentNumber=document.createElement('span');opponentNumber.textContent=String(opponent);opponentNumber.style.color=opponentWins?'#16834a':ariaWins?'#8a8f98':'var(--navy,#101b33)';
+     numbers.append(ariaNumber,dash,opponentNumber);center.append(numbers);
+     const result=document.createElement('strong');result.textContent=ariaWins?(en?'WIN':'برد'):opponentWins?(en?'LOSS':'باخت'):(en?'DRAW':'مساوی');result.style.cssText='font-size:.95rem;color:'+(ariaWins?'#16834a':opponentWins?'#c14b42':'var(--muted,#7b8492)');center.append(result);
+     board.append(club,center,rival);score.append(board);
+    }else {score.textContent=en?(x.extraEn||'Result details not provided'):(matchDetails?'نتیجه ثبت نشده':'جزئیات نتیجه ثبت نشده');}
+    score.style.cssText='font-weight:800;margin:12px 0';card.append(score);
     if(matchDetails){
      const details=[];
      const stage=en?(matchDetails.stageEn||matchDetails.stageFa):(matchDetails.stageFa||matchDetails.stageEn);
