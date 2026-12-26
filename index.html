@@ -356,5 +356,32 @@ fetch('/api/standings',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject(
 
 fetch('/api/club-content').then(r=>{if(!r.ok)throw new Error('no content');return r.json();}).then(items=>{window.ariaClubContent=items;window.renderClubContent(items);}).catch(()=>{});
 
+
+/* Mobile navigation safety handler: works even if the main page script fails. */
+(function(){
+  document.addEventListener('click', function(event){
+    var button = event.target && event.target.closest ? event.target.closest('#menuBtn') : null;
+    if (!button) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    var links = document.getElementById('navLinks');
+    if (!links) return;
+    var isOpen = links.classList.toggle('mobile-open');
+    button.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    button.setAttribute('aria-label', isOpen ? 'Close menu' : 'Open menu');
+  }, true);
+  document.addEventListener('click', function(event){
+    var link = event.target && event.target.closest ? event.target.closest('#navLinks a') : null;
+    if (!link) return;
+    var links = document.getElementById('navLinks');
+    var button = document.getElementById('menuBtn');
+    if (links) links.classList.remove('mobile-open');
+    if (button) {
+      button.setAttribute('aria-expanded', 'false');
+      button.setAttribute('aria-label', 'Open menu');
+    }
+  }, true);
+})();
+
 </script>
 </body></html>
