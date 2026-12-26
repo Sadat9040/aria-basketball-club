@@ -82,6 +82,12 @@ body[dir="ltr"] .eyebrow:before{display:none}body[dir="ltr"] .eyebrow:after{cont
  <div class="section-head"><div class="kicker" data-fa="رهبری و آموزش" data-en="LEADERSHIP & COACHING">رهبری و آموزش</div><h2 data-fa="مدیریت و کادر فنی" data-en="MANAGEMENT & TECHNICAL STAFF">مدیریت و کادر فنی</h2><div class="ornament"></div><p data-fa="معرفی مسئولان، مربیان و اعضای کادر تخنیکی کلپ." data-en="Meet the club officials, coaches and technical staff.">معرفی مسئولان، مربیان و اعضای کادر تخنیکی کلپ.</p></div>
  <div class="feature-grid"><article class="feature-card"><h3 data-fa="مدیریت کلپ" data-en="CLUB MANAGEMENT">مدیریت کلپ</h3><p data-fa="معرفی ساختار رهبری، مسئولیت‌ها و اعضای مدیریت پس از تأیید رسمی." data-en="Leadership structure, responsibilities and management profiles will appear here after confirmation.">معرفی ساختار رهبری، مسئولیت‌ها و اعضای مدیریت پس از تأیید رسمی.</p></article><article class="feature-card"><h3 data-fa="مربیان" data-en="COACHES">مربیان</h3><p data-fa="پروفایل مربیان، تجربه، مدارک آموزشی و سوابق تیمی." data-en="Coach profiles, experience, qualifications and previous team history.">پروفایل مربیان، تجربه، مدارک آموزشی و سوابق تیمی.</p></article><article class="feature-card"><h3 data-fa="کادر تخنیکی" data-en="TECHNICAL STAFF">کادر تخنیکی</h3><p data-fa="معرفی اعضای کادر حمایوی و تخنیکی تیم‌ها." data-en="Profiles of team support and technical personnel.">معرفی اعضای کادر حمایوی و تخنیکی تیم‌ها.</p></article></div>
 </div></section>
+
+<section class="section" id="tournament-announcements"><div class="container">
+ <div class="section-head"><div class="kicker" data-fa="اطلاعیه‌های رسمی" data-en="OFFICIAL NOTICES">اطلاعیه‌های رسمی</div><h2 data-fa="اعلان دور مسابقات" data-en="TOURNAMENT ANNOUNCEMENTS">اعلان دور مسابقات</h2><div class="ornament"></div><p data-fa="اطلاعیه‌های رسمی دورها و برنامه‌های مسابقات کلپ." data-en="Official announcements for tournament rounds and club competitions.">اطلاعیه‌های رسمی دورها و برنامه‌های مسابقات کلپ.</p></div>
+ <div id="tournamentAnnouncementList" class="feature-grid"><p class="national-empty" data-fa="اعلان تازه‌ای نشر نشده است." data-en="No tournament announcements have been published yet.">اعلان تازه‌ای نشر نشده است.</p></div>
+</div></section>
+
 <section class="section dark-section" id="matches"><div class="container">
  <div class="section-head"><div class="kicker" data-fa="در میدان رقابت" data-en="ON THE COURT">در میدان رقابت</div><h2 data-fa="مسابقات و نتایج" data-en="MATCHES & RESULTS">مسابقات و نتایج</h2><div class="ornament"></div><p data-fa="تقویم بازی‌های آینده، نتایج نهایی و گزارش مسابقات کلپ." data-en="Upcoming fixtures, final scores and match reports from the club.">تقویم بازی‌های آینده، نتایج نهایی و گزارش مسابقات کلپ.</p></div>
  <div class="feature-grid"><article class="team-card"><div class="team-no">01 / FIXTURES</div><h3 data-fa="بازی‌های آینده" data-en="UPCOMING FIXTURES">بازی‌های آینده</h3><p data-fa="زمان، مکان، حریف و رقابت‌های پیش‌رو پس از نشر برنامه رسمی." data-en="Dates, venues, opponents and upcoming competitions once the official schedule is released.">زمان، مکان، حریف و رقابت‌های پیش‌رو پس از نشر برنامه رسمی.</p></article><article class="team-card"><div class="team-no">02 / RESULTS</div><h3 data-fa="نتایج و جدول" data-en="RESULTS & TABLES">نتایج و جدول</h3><p data-fa="نتایج تأییدشده، امتیازات و جایگاه تیم در رقابت‌ها." data-en="Verified scores, standings and team positions in competitions.">نتایج تأییدشده، امتیازات و جایگاه تیم در رقابت‌ها.</p></article><article class="team-card"><div class="team-no">03 / REPORTS</div><h3 data-fa="گزارش مسابقات" data-en="MATCH REPORTS">گزارش مسابقات</h3><p data-fa="خلاصه بازی‌ها، تصاویر و نکات برجسته هر مسابقه." data-en="Match summaries, photographs and highlights from each game.">خلاصه بازی‌ها، تصاویر و نکات برجسته هر مسابقه.</p></article></div>
@@ -107,6 +113,7 @@ body[dir="ltr"] .eyebrow:before{display:none}body[dir="ltr"] .eyebrow:after{cont
  function setLanguage(next){
   language=next;window.ariaLanguage=next;document.documentElement.lang=next;document.body.dir=next==='fa'?'rtl':'ltr';
    if(window.renderAriaNationalPlayers&&window.ariaNationalPlayers)window.renderAriaNationalPlayers(window.ariaNationalPlayers);
+   if(window.renderTournamentAnnouncements&&window.ariaTournamentAnnouncements)window.renderTournamentAnnouncements(window.ariaTournamentAnnouncements);
   document.querySelectorAll('[data-fa][data-en]').forEach(el=>{el.innerHTML=el.getAttribute('data-'+next)});
   btn.textContent=next==='fa'?'ENGLISH':'دری';
   document.title=next==='fa'?'کلپ بسکتبال آریا | Aria Basketball Club':'Aria Basketball Club | Herat, Afghanistan';
@@ -157,6 +164,27 @@ body[dir="ltr"] .eyebrow:before{display:none}body[dir="ltr"] .eyebrow:after{cont
  document.getElementById('nationalModalClose').addEventListener('click',()=>document.getElementById('nationalProfileModal').hidden=true);
  document.getElementById('nationalProfileModal').addEventListener('click',e=>{if(e.target.id==='nationalProfileModal')e.currentTarget.hidden=true;});
  document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('nationalProfileModal').hidden=true;});
+
+
+ // Tournament notices use separate Dari and English fields; no cross-language fallback.
+ window.renderTournamentAnnouncements=function(items){
+  const host=document.getElementById('tournamentAnnouncementList');if(!host)return;
+  const en=window.ariaLanguage==='en';host.innerHTML='';
+  if(!items||!items.length){const p=document.createElement('p');p.className='national-empty';p.textContent=en?'No tournament announcements have been published yet.':'اعلان تازه‌ای نشر نشده است.';host.append(p);return;}
+  items.forEach(x=>{
+   const card=document.createElement('article');card.className='feature-card';
+   if(x.posterUrl){const img=document.createElement('img');img.src=x.posterUrl;img.alt=en?(x.titleEn||'Tournament announcement'):(x.title||'اعلان مسابقات');img.loading='lazy';img.style.cssText='width:100%;max-height:230px;object-fit:cover;border-radius:10px;margin-bottom:14px';card.append(img);}
+   const title=document.createElement('h3');title.textContent=en?(x.titleEn||'English title not provided'):(x.title||'');card.append(title);
+   const round=document.createElement('p');round.textContent=(en?'Round: ':'دور مسابقات: ')+(en?(x.roundNameEn||'English round not provided'):(x.roundName||''));card.append(round);
+   const details=document.createElement('p');details.textContent=en?(x.descriptionEn||'Details not provided in English.'):(x.description||'');card.append(details);
+   const meta=document.createElement('p');meta.textContent=(en?'Date: ':'تاریخ: ')+x.eventDate+(x.eventTime?' · '+x.eventTime:'')+' | '+(en?(x.venueEn||'Venue not provided in English'):(x.venue||''));card.append(meta);
+   if(x.teams||x.teamsEn){const teams=document.createElement('p');teams.textContent=(en?'Teams: ':'تیم‌ها: ')+(en?(x.teamsEn||'Not provided in English'):(x.teams||''));card.append(teams);}
+   if(x.registrationDeadline){const deadline=document.createElement('p');deadline.textContent=(en?'Registration deadline: ':'آخرین مهلت ثبت‌نام: ')+x.registrationDeadline;card.append(deadline);}
+   if(x.contact||x.contactEn){const contact=document.createElement('p');contact.textContent=(en?'Contact: ':'تماس: ')+(en?(x.contactEn||'Not provided in English'):(x.contact||''));card.append(contact);}
+   host.append(card);
+  });
+ };
+ fetch('/api/tournament-announcements').then(r=>{if(!r.ok)throw new Error('unavailable');return r.json();}).then(data=>{window.ariaTournamentAnnouncements=data;window.renderTournamentAnnouncements(data);}).catch(()=>{});
 
 </script>
 </body></html>
