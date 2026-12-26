@@ -50,8 +50,8 @@ body[dir="ltr"] .eyebrow:before{display:none}body[dir="ltr"] .eyebrow:after{cont
 <main>
 <section class="hero" id="home"><div class="hero-inner">
  <div class="eyebrow" data-fa="هرات · افغانستان" data-en="HERAT · AFGHANISTAN">هرات · افغانستان</div>
- <h1 data-fa="با هم برای <span>آینده‌ای</span> قوی‌تر" data-en="TOGETHER FOR A <span>STRONGER</span> FUTURE">با هم برای <span>آینده‌ای</span> قوی‌تر</h1>
- <p data-fa="کلپ بسکتبال آریا؛ خانه‌ای برای رشد استعدادها، پرورش روحیه تیمی و ساختن نسل آینده بسکتبال." data-en="Aria Basketball Club — a home for developing talent, building teamwork and shaping the next generation of basketball.">کلپ بسکتبال آریا؛ خانه‌ای برای رشد استعدادها، پرورش روحیه تیمی و ساختن نسل آینده بسکتبال.</p>
+ <h1 id="heroTitle" data-fa="با هم برای <span>آینده‌ای</span> قوی‌تر" data-en="TOGETHER FOR A <span>STRONGER</span> FUTURE">با هم برای <span>آینده‌ای</span> قوی‌تر</h1>
+ <p id="heroDescription" data-fa="کلپ بسکتبال آریا؛ خانه‌ای برای رشد استعدادها، پرورش روحیه تیمی و ساختن نسل آینده بسکتبال." data-en="Aria Basketball Club — a home for developing talent, building teamwork and shaping the next generation of basketball.">کلپ بسکتبال آریا؛ خانه‌ای برای رشد استعدادها، پرورش روحیه تیمی و ساختن نسل آینده بسکتبال.</p>
  <div class="hero-actions"><a class="btn btn-gold" href="#about" data-fa="آشنایی با کلپ" data-en="DISCOVER OUR CLUB">آشنایی با کلپ</a><a class="btn btn-outline" href="#teams" data-fa="تیم‌های ما" data-en="EXPLORE OUR TEAMS">تیم‌های ما</a></div>
  </div><div class="hero-stamp"><div><b>ABC</b><span data-fa="انضباط · تلاش · افتخار" data-en="DISCIPLINE · EFFORT · PRIDE">انضباط · تلاش · افتخار</span></div></div>
 </section>
@@ -147,6 +147,16 @@ body[dir="ltr"] .eyebrow:before{display:none}body[dir="ltr"] .eyebrow:after{cont
  document.getElementById('year').textContent=new Date().getFullYear();
  setLanguage(language);
 })();
+
+ // Load editable homepage hero copy saved by club management.
+ function applyHomepageHeroSettings(settings){
+  if(!settings||typeof settings!=='object')return;
+  const title=window.ariaLanguage==='en'?settings.titleEn:settings.titleFa;
+  const description=window.ariaLanguage==='en'?settings.descriptionEn:settings.descriptionFa;
+  if(title){const heading=document.getElementById('heroTitle');if(heading)heading.textContent=title;}
+  if(description){const paragraph=document.getElementById('heroDescription');if(paragraph)paragraph.textContent=description;}
+ }
+ fetch('/api/site-settings').then(r=>r.ok?r.json():{}).then(applyHomepageHeroSettings).catch(()=>{});
 
  // Public player directory includes current rosters and a permanent former-player archive.
  fetch('/api/club-players').then(r=>{if(!r.ok)throw new Error('Player directory unavailable');return r.json();})
