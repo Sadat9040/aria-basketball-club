@@ -102,3 +102,9 @@ CREATE TABLE IF NOT EXISTS admin_login_attempts (
   attempted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_admin_login_attempts_recent ON admin_login_attempts(email,ip_address,attempted_at,success);
+
+CREATE TABLE IF NOT EXISTS site_settings (
+ setting_key TEXT PRIMARY KEY,
+ value_json TEXT NOT NULL,
+ updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
