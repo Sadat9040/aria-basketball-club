@@ -151,7 +151,7 @@ async function compressPhoto(file){
  return blob;
 }
 function escapeText(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-document.getElementById('search').addEventListener('input',render);document.getElementById('filter').addEventListener('change',render);document.getElementById('adminKey').addEventListener('change',()=>loadPlayers().catch(e=>alert(e.message)));
+document.getElementById('search').addEventListener('input',render);document.getElementById('filter').addEventListener('change',render);document.getElementById('adminKey').addEventListener('change',()=>{loadPlayers().catch(e=>alert(e.message));loadAnnouncements().catch(e=>alert(e.message));loadClubContent().catch(e=>alert(e.message));});
 
 const announcementForm=document.getElementById('announcementForm'),announcementRows=document.getElementById('announcementsAdmin');
 let announcementRecords=[],editingAnnouncement=null;
