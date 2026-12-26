@@ -10,9 +10,10 @@ function toPublic(row) {
     awards:row.awards, awardsEn:row.awards_en||"", bio:row.bio, bioEn:row.bio_en||"", photo:row.photo_url };
 }
 
-function toAnnouncement(r){return {id:r.id,title:r.title,titleEn:r.title_en,roundName:r.round_name,roundNameEn:r.round_name_en,description:r.description||"",descriptionEn:r.description_en||"",eventDate:r.event_date,eventTime:r.event_time||"",venue:r.venue,venueEn:r.venue_en,teams:r.teams||"",teamsEn:r.teams_en||"",registrationDeadline:r.registration_deadline||"",contact:r.contact||"",contactEn:r.contact_en||"",posterUrl:r.poster_url||"",status:r.status};}
+function photoList(value){if(!value)return [];try{const parsed=JSON.parse(value);if(Array.isArray(parsed))return parsed.filter(x=>typeof x==="string"&&x.trim()).slice(0,20);}catch{}return [String(value)];}
+function toAnnouncement(r){const photos=photoList(r.poster_url);return {id:r.id,title:r.title,titleEn:r.title_en,roundName:r.round_name,roundNameEn:r.round_name_en,description:r.description||"",descriptionEn:r.description_en||"",eventDate:r.event_date,eventTime:r.event_time||"",venue:r.venue,venueEn:r.venue_en,teams:r.teams||"",teamsEn:r.teams_en||"",registrationDeadline:r.registration_deadline||"",contact:r.contact||"",contactEn:r.contact_en||"",posterUrl:photos[0]||"",posterUrls:photos,status:r.status};}
 
-function toClubContent(r){return {id:r.id,type:r.type,title:r.title,titleEn:r.title_en,subtitle:r.subtitle||"",subtitleEn:r.subtitle_en||"",body:r.body||"",bodyEn:r.body_en||"",eventDate:r.event_date||"",venue:r.venue||"",venueEn:r.venue_en||"",imageUrl:r.image_url||"",extra:r.extra||"",extraEn:r.extra_en||"",status:r.status};}
+function toClubContent(r){const photos=photoList(r.image_url);return {id:r.id,type:r.type,title:r.title,titleEn:r.title_en,subtitle:r.subtitle||"",subtitleEn:r.subtitle_en||"",body:r.body||"",bodyEn:r.body_en||"",eventDate:r.event_date||"",venue:r.venue||"",venueEn:r.venue_en||"",imageUrl:photos[0]||"",imageUrls:photos,extra:r.extra||"",extraEn:r.extra_en||"",status:r.status};}
 function clean(v) { return v == null ? null : String(v).trim().slice(0,5000); }
 function cleanPhoto(v) { return v == null ? null : String(v).trim().slice(0,1500000); }
 
@@ -231,7 +232,7 @@ export default {
     if(!d.title || !d.titleEn || !d.roundName || !d.roundNameEn || !d.eventDate || !d.venue || !d.venueEn) return json({error:"عنوان، دور مسابقات، تاریخ و محل برگزاری به هر دو زبان الزامی است."},400);
     if(!["draft","published","archived"].includes(d.status)) return json({error:"وضعیت اعلان معتبر نیست."},400);
     const id=url.pathname==="/api/admin/tournament-announcements" ? crypto.randomUUID() : decodeURIComponent(url.pathname.split("/").pop());
-    const values=[clean(d.title),clean(d.titleEn),clean(d.roundName),clean(d.roundNameEn),clean(d.description),clean(d.descriptionEn),clean(d.eventDate),clean(d.eventTime),clean(d.venue),clean(d.venueEn),clean(d.teams),clean(d.teamsEn),clean(d.registrationDeadline),clean(d.contact),clean(d.contactEn),clean(d.posterUrl),clean(d.status)];
+    const values=[clean(d.title),clean(d.titleEn),clean(d.roundName),clean(d.roundNameEn),clean(d.description),clean(d.descriptionEn),clean(d.eventDate),clean(d.eventTime),clean(d.venue),clean(d.venueEn),clean(d.teams),clean(d.teamsEn),clean(d.registrationDeadline),clean(d.contact),clean(d.contactEn),cleanPhoto(JSON.stringify((Array.isArray(d.posterUrls)?d.posterUrls:(d.posterUrl?[d.posterUrl]:[])).filter(x=>typeof x==="string"&&x.trim()).slice(0,20))),clean(d.status)];
     if(request.method==="POST") await env.DB.prepare("INSERT INTO tournament_announcements (id,title,title_en,round_name,round_name_en,description,description_en,event_date,event_time,venue,venue_en,teams,teams_en,registration_deadline,contact,contact_en,poster_url,status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,...values).run();
     else await env.DB.prepare("UPDATE tournament_announcements SET title=?,title_en=?,round_name=?,round_name_en=?,description=?,description_en=?,event_date=?,event_time=?,venue=?,venue_en=?,teams=?,teams_en=?,registration_deadline=?,contact=?,contact_en=?,poster_url=?,status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(...values,id).run();
     return json({ok:true,id});
@@ -258,7 +259,8 @@ export default {
     if(!["history","staff","coach","team","match","achievement","news","gallery"].includes(d.type) || !d.title || !d.titleEn) return json({error:"نوع محتوا و عنوان به هر دو زبان الزامی است."},400);
     if(!["draft","published","archived"].includes(d.status)) return json({error:"وضعیت معتبر نیست."},400);
     const id=url.pathname==="/api/admin/club-content" ? crypto.randomUUID() : decodeURIComponent(url.pathname.split("/").pop());
-    const vals=[clean(d.type),clean(d.title),clean(d.titleEn),clean(d.subtitle),clean(d.subtitleEn),clean(d.body),clean(d.bodyEn),clean(d.eventDate),clean(d.venue),clean(d.venueEn),clean(d.imageUrl),clean(d.extra),clean(d.extraEn),clean(d.status)];
+    const photos=(Array.isArray(d.imageUrls)?d.imageUrls:(d.imageUrl?[d.imageUrl]:[])).filter(x=>typeof x==="string"&&x.trim()).slice(0,d.type==="coach"?1:20);
+    const vals=[clean(d.type),clean(d.title),clean(d.titleEn),clean(d.subtitle),clean(d.subtitleEn),clean(d.body),clean(d.bodyEn),clean(d.eventDate),clean(d.venue),clean(d.venueEn),cleanPhoto(JSON.stringify(photos)),clean(d.extra),clean(d.extraEn),clean(d.status)];
     if(request.method==="POST") await env.DB.prepare("INSERT INTO club_content (id,type,title,title_en,subtitle,subtitle_en,body,body_en,event_date,venue,venue_en,image_url,extra,extra_en,status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,...vals).run();
     else await env.DB.prepare("UPDATE club_content SET type=?,title=?,title_en=?,subtitle=?,subtitle_en=?,body=?,body_en=?,event_date=?,venue=?,venue_en=?,image_url=?,extra=?,extra_en=?,status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(...vals,id).run();
     return json({ok:true,id});
