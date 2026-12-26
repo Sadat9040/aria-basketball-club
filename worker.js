@@ -199,15 +199,31 @@ export default {
     const row=await env.DB.prepare("SELECT * FROM players WHERE id=?").bind(id).first();
     return row?json(toPublic(row)):json({error:"بازیکن پیدا نشد."},404);
    }
+   if(url.pathname.startsWith("/api/players/") && request.method==="DELETE") {
+    if(!sameOrigin(request)) return json({error:"درخواست نامعتبر است."},403);
+    if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
+    const id=decodeURIComponent(url.pathname.split("/").pop());
+    const result=await env.DB.prepare("DELETE FROM players WHERE id=?").bind(id).run();
+    if(!(result.meta?.changes||0)) return json({error:"بازیکن پیدا نشد."},404);
+    return json({ok:true,deleted:result.meta.changes});
+   }
 
    if(url.pathname==="/api/tournament-announcements" && request.method==="GET") {
-    const {results=[]}=await env.DB.prepare("SELECT * FROM tournament_announcements WHERE status='published' ORDER BY event_date DESC, created_at DESC").all();
+    const {results=[]}=await env.DB.prepare("SELECT * FROM tournament_announcements WHERE status IN ('published','archived') ORDER BY event_date DESC, created_at DESC").all();
     return json(results.map(toAnnouncement));
    }
    if(url.pathname==="/api/admin/tournament-announcements" && request.method==="GET") {
     if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
     const {results=[]}=await env.DB.prepare("SELECT * FROM tournament_announcements ORDER BY created_at DESC").all();
     return json(results.map(toAnnouncement));
+   }
+   if(url.pathname.startsWith("/api/admin/tournament-announcements/") && request.method==="DELETE") {
+    if(!sameOrigin(request)) return json({error:"درخواست نامعتبر است."},403);
+    if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
+    const id=decodeURIComponent(url.pathname.split("/").pop());
+    const result=await env.DB.prepare("DELETE FROM tournament_announcements WHERE id=?").bind(id).run();
+    if(!(result.meta?.changes||0)) return json({error:"اعلان پیدا نشد."},404);
+    return json({ok:true,deleted:result.meta.changes});
    }
    if((url.pathname==="/api/admin/tournament-announcements" || url.pathname.startsWith("/api/admin/tournament-announcements/")) && ["POST","PUT"].includes(request.method)) {
     if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
