@@ -67,6 +67,29 @@ export default {
     await env.DB.prepare("INSERT INTO admin_sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,datetime('now','+12 hours'))").bind(crypto.randomUUID(),user.id,tokenHash).run();
     return new Response(JSON.stringify({ok:true,user:{email:user.email,role:user.role}}),{headers:{"content-type":"application/json","cache-control":"no-store","set-cookie":sessionCookie(token)}});
    }
+   if(url.pathname==="/api/auth/reset-password" && request.method==="POST"){
+    try {
+     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
+     const d=await request.json();
+     const email=String(d.email||"").trim().toLowerCase();
+     const configuredKey=String(env.ADMIN_API_KEY||"").trim();
+     const suppliedKey=String(d.recoveryKey||"").trim();
+     if(email!==OWNER_EMAIL)return json({error:"ایمیل مدیر اصلی درست نیست."},401);
+     if(!configuredKey)return json({error:"کلید ADMIN_API_KEY در تنظیمات Worker موجود نیست."},500);
+     if(!suppliedKey||suppliedKey!==configuredKey)return json({error:"کلید بازیابی با ADMIN_API_KEY برابر نیست."},401);
+     if(typeof d.password!=="string"||d.password.length<12)return json({error:"رمز جدید باید حداقل ۱۲ کاراکتر داشته باشد."},400);
+     const owner=await env.DB.prepare("SELECT id,email FROM admin_users WHERE role='owner' AND active=1 LIMIT 1").first();
+     if(!owner)return json({error:"حساب مدیر اصلی هنوز ساخته نشده است."},404);
+     const salt=randomToken(16),hash=await passwordHash(d.password,salt);
+     await env.DB.prepare("UPDATE admin_users SET password_hash=?,password_salt=? WHERE id=? AND role='owner'").bind(hash,salt,owner.id).run();
+     await env.DB.prepare("DELETE FROM admin_sessions WHERE user_id=?").bind(owner.id).run();
+     const token=randomToken(32),tokenHash=await digest(token);
+     await env.DB.prepare("INSERT INTO admin_sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,datetime('now','+12 hours'))").bind(crypto.randomUUID(),owner.id,tokenHash).run();
+     return new Response(JSON.stringify({ok:true,user:{email:owner.email,role:"owner"}}),{headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","set-cookie":sessionCookie(token)}});
+    } catch(error) {
+     return json({error:"بازیابی رمز انجام نشد: "+String(error?.message||error||"نامشخص").slice(0,200)},500);
+    }
+   }
    if(url.pathname==="/api/auth/logout" && request.method==="POST"){
     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
     const token=cookieValue(request,"aria_admin_session");if(token)await env.DB.prepare("DELETE FROM admin_sessions WHERE token_hash=?").bind(await digest(token)).run();
