@@ -116,6 +116,8 @@ footer{padding:32px}
   <div class="field full"><label for="homeTitleEn">Main heading in English *</label><input id="homeTitleEn" required maxlength="180"></div>
   <div class="field full"><label for="homeDescriptionFa">توضیحات به دری *</label><textarea id="homeDescriptionFa" required maxlength="1200"></textarea></div>
   <div class="field full"><label for="homeDescriptionEn">Description in English *</label><textarea id="homeDescriptionEn" required maxlength="1200"></textarea></div>
+  <div class="field"><label for="clubLogoFile">لوگوی رسمی کلپ</label><input id="clubLogoFile" type="file" accept="image/*"><input id="clubLogoUrl" type="hidden"><img id="clubLogoPreview" alt="پیش‌نمایش لوگو" style="display:none;max-width:130px;max-height:130px;object-fit:contain;background:#101b33;padding:8px;border-radius:10px"><label><input id="removeClubLogo" type="checkbox" style="width:auto;min-height:0"> حذف لوگوی فعلی</label><span class="hint">لوگوی جدید را از گالری موبایل انتخاب کنید.</span></div>
+  <div class="field"><label for="heroImageFile">تصویر پس‌زمینه صفحه اصلی</label><input id="heroImageFile" type="file" accept="image/*"><input id="heroImageUrl" type="hidden"><img id="heroImagePreview" alt="پیش‌نمایش تصویر صفحه اصلی" style="display:none;max-width:220px;max-height:120px;object-fit:cover;border-radius:10px"><label><input id="removeHeroImage" type="checkbox" style="width:auto;min-height:0"> حذف تصویر فعلی</label><span class="hint">تصویر بزرگ و افقی مناسب‌تر است.</span></div>
  </div><div class="actions"><button class="btn primary" type="submit">ذخیره متن صفحه اصلی</button><button class="btn secondary" type="reset">بازگردانی متن ثبت‌شده</button></div></form>
  <p class="hint" id="homepageSettingsMessage" aria-live="polite"></p>
 </section>
@@ -328,15 +330,20 @@ async function loadHomepageSettings(){
  const d=await r.json();
  const defaults={titleFa:'با هم برای آینده‌ای قوی‌تر',titleEn:'TOGETHER FOR A STRONGER FUTURE',descriptionFa:'کلپ بسکتبال آریا؛ خانه‌ای برای رشد استعدادها، پرورش روحیه تیمی و ساختن نسل آینده بسکتبال.',descriptionEn:'Aria Basketball Club — a home for developing talent, building teamwork and shaping the next generation of basketball.'};
  Object.entries(homepageSettingsFields).forEach(([id,key])=>{document.getElementById(id).value=d[key]||defaults[key];});
+ ['clubLogo','heroImage'].forEach(key=>{const url=d[key+'Url']||'';document.getElementById(key+'Url').value=url;const preview=document.getElementById(key==='clubLogo'?'clubLogoPreview':'heroImagePreview');preview.src=url;preview.style.display=url?'block':'none';document.getElementById(key==='clubLogo'?'removeClubLogo':'removeHeroImage').checked=false;document.getElementById(key==='clubLogo'?'clubLogoFile':'heroImageFile').value='';});
 }
 homepageSettingsForm.addEventListener('submit',async e=>{
  e.preventDefault();const key=val('adminKey');if(!key){alert('ابتدا وارد پنل مدیریت شوید.');return;}
- const settings={titleFa:val('homeTitleFa'),titleEn:val('homeTitleEn'),descriptionFa:val('homeDescriptionFa'),descriptionEn:val('homeDescriptionEn')};
+ const settings={titleFa:val('homeTitleFa'),titleEn:val('homeTitleEn'),descriptionFa:val('homeDescriptionFa'),descriptionEn:val('homeDescriptionEn'),logoUrl:val('clubLogoUrl'),heroImageUrl:val('heroImageUrl')};
+ try{const logoFile=document.getElementById('clubLogoFile').files[0],heroFile=document.getElementById('heroImageFile').files[0];if(logoFile)settings.logoUrl=await uploadAdminImage(logoFile);if(heroFile)settings.heroImageUrl=await uploadAdminImage(heroFile);if(document.getElementById('removeClubLogo').checked)settings.logoUrl='';if(document.getElementById('removeHeroImage').checked)settings.heroImageUrl='';}catch(err){alert(err.message||'آپلود تصویر ناموفق بود.');return;}
  const r=await fetch('../api/admin/site-settings',{method:'PUT',headers:{'content-type':'application/json','x-admin-key':key},body:JSON.stringify(settings)});
  const d=await r.json().catch(()=>({}));if(!r.ok){alert(d.error||'ذخیره تنظیمات انجام نشد.');return;}
- document.getElementById('homepageSettingsMessage').textContent='متن صفحه اصلی با موفقیت ذخیره شد.';
- alert('متن صفحه اصلی ذخیره شد. برای دیدن تغییرات، وب‌سایت را تازه‌سازی کنید.');
+ document.getElementById('clubLogoUrl').value=settings.logoUrl;document.getElementById('heroImageUrl').value=settings.heroImageUrl;
+ [['clubLogoPreview',settings.logoUrl],['heroImagePreview',settings.heroImageUrl]].forEach(([id,url])=>{const p=document.getElementById(id);p.src=url;p.style.display=url?'block':'none';});document.getElementById('clubLogoFile').value='';document.getElementById('heroImageFile').value='';document.getElementById('removeClubLogo').checked=false;document.getElementById('removeHeroImage').checked=false;
+ document.getElementById('homepageSettingsMessage').textContent='متن و تصاویر صفحه اصلی با موفقیت ذخیره شد.';
+ alert('تنظیمات و تصاویر صفحه اصلی ذخیره شد. برای دیدن تغییرات، وب‌سایت را تازه‌سازی کنید.');
 });
+['clubLogo','heroImage'].forEach(key=>{const file=document.getElementById(key+'File'),preview=document.getElementById(key==='clubLogo'?'clubLogoPreview':'heroImagePreview'),remove=document.getElementById(key==='clubLogo'?'removeClubLogo':'removeHeroImage');file.addEventListener('change',()=>{const f=file.files[0];if(f){preview.src=URL.createObjectURL(f);preview.style.display='block';remove.checked=false;}});remove.addEventListener('change',()=>{if(remove.checked){file.value='';preview.style.display='none';}});});
 homepageSettingsForm.addEventListener('reset',()=>{setTimeout(()=>loadHomepageSettings().catch(e=>alert(e.message)),0);});
 
 async function loadDashboardStats(){const r=await fetch('../api/admin/dashboard',{cache:'no-store'});if(!r.ok)throw new Error('آمار داشبورد بارگیری نشد.');const d=await r.json();const map={dashAnnouncements:'announcements',dashCoaches:'coaches',dashTeams:'teams',dashMatches:'matches',dashAchievements:'achievements',dashNews:'news',dashGallery:'gallery',dashStaff:'staff',dashHistory:'history'};Object.entries(map).forEach(([id,key])=>{const el=document.getElementById(id);if(el)el.textContent=d[key]??0;});}
