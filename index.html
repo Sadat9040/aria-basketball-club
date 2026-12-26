@@ -211,10 +211,13 @@ body[dir="ltr"] .eyebrow:before{display:none}body[dir="ltr"] .eyebrow:after{cont
   (items||[]).forEach(x=>{const host=document.getElementById(map[x.type]);if(!host)return;const card=document.createElement('article');card.className='feature-card';
    if(x.imageUrl){const img=document.createElement('img');img.src=x.imageUrl;img.alt=en?(x.titleEn||''):(x.title||'');img.loading='lazy';img.style.cssText='width:100%;max-height:220px;object-fit:cover;border-radius:10px;margin-bottom:12px';card.append(img);}
    const h=document.createElement('h3');h.textContent=en?(x.titleEn||'English title not provided'):(x.title||'');card.append(h);
-   const sub=en?(x.subtitleEn||''):(x.subtitle||'');if(sub){const p=document.createElement('p');p.textContent=sub;card.append(p);}
+   const sub=en?(x.subtitleEn||''):(x.subtitle||'');if(sub){const p=document.createElement('p');p.className='feature-subtitle';p.textContent=sub;card.append(p);}
    const body=en?(x.bodyEn||'Details not provided in English.'):(x.body||'');if(body){const p=document.createElement('p');p.textContent=body;card.append(p);}
-   const meta=[x.eventDate?((en?'Date: ':'تاریخ: ')+x.eventDate):'',x.venue?(en?(x.venueEn||'Venue not provided in English'):(x.venue||'')): '',en?(x.extraEn||''):(x.extra||'')].filter(Boolean).join(' · ');
-   if(meta){const p=document.createElement('p');p.textContent=meta;card.append(p);}host.append(card);
+   if(x.type==='match' && (x.extra||x.extraEn)){const score=document.createElement('div');score.className='match-score';score.textContent=en?(x.extraEn||'Result details not provided in English'):(x.extra||'جزئیات نتیجه ثبت نشده');score.style.cssText='font-weight:800;font-size:1.15rem;color:var(--gold,#c69a43);margin:12px 0';card.append(score);}
+   const meta=[x.eventDate?((en?'Date: ':'تاریخ: ')+x.eventDate):'',x.venue?(en?(x.venueEn||'Venue not provided in English'):(x.venue||'')): '',x.type!=='match'?(en?(x.extraEn||''):(x.extra||'')):''].filter(Boolean).join(' · ');
+   if(meta){const p=document.createElement('p');p.className='feature-meta';p.textContent=meta;card.append(p);}
+   if(x.type==='team' && x.subtitle){const tag=document.createElement('span');tag.className='team-category';tag.textContent=en?(x.subtitleEn||'Team'):(x.subtitle||'تیم');tag.style.cssText='display:inline-block;margin-top:8px;padding:5px 12px;border:1px solid var(--gold,#c69a43);border-radius:20px;font-size:.85rem';card.append(tag);}
+   host.append(card);
   });
  };
  fetch('/api/club-content').then(r=>{if(!r.ok)throw new Error('no content');return r.json();}).then(items=>{window.ariaClubContent=items;window.renderClubContent(items);}).catch(()=>{});
