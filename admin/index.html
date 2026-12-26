@@ -342,6 +342,7 @@ function openAdminSection(name){
 }
 document.querySelectorAll('[data-open-section]').forEach(btn=>btn.addEventListener('click',()=>openAdminSection(btn.dataset.openSection)));
 document.querySelector('[data-open-section="standings"]')?.addEventListener('click',()=>loadStandingsAdmin().catch(e=>alert(e.message)));
+resetStandingEditor();
 async function loadContactMessages(){
  loadDashboardStats().catch(e=>console.warn(e));
  const rows=document.getElementById("contactMessageRows");rows.innerHTML='<tr><td colspan="5">در حال بارگیری...</td></tr>';
