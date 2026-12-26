@@ -44,6 +44,11 @@ main,section,header,footer,nav,article,aside,.container,.nav-wrap,.hero-inner,.c
 .grid,.about-grid,.contact-grid,.value-grid,.team-grid,.feature-grid{min-width:0}
 .feature-card,.contact-box,.value-card,.team-card{min-width:0;overflow-wrap:anywhere}
 
+/* Homepage section hierarchy: keep the visitor journey clear on desktop and mobile. */
+#national-players.section{padding-top:46px}
+#national-players .section-head{margin-bottom:30px}
+#national-players .national-category{margin:22px 0}
+@media(max-width:720px){#national-players.section{padding-top:38px}}
 /* The long desktop menu must wrap instead of widening the whole page */
 .nav-wrap{width:100%;flex-wrap:wrap;min-width:0}
 .brand{min-width:0;max-width:100%;flex:0 1 auto}
@@ -370,6 +375,18 @@ fetch('/api/club-content').then(r=>{if(!r.ok)throw new Error('no content');retur
 
 
 
+</script>
+<script>
+/* Organize the public homepage into a visitor-first sequence. */
+(function(){
+  var order=['home','about','values','teams','players','national-players','matches','standings','club-news','records','staff','gallery','history','contact'];
+  var main=document.querySelector('main');
+  if(!main)return;
+  order.forEach(function(id){
+    var section=document.getElementById(id);
+    if(section && section.parentElement===main) main.appendChild(section);
+  });
+})();
 </script>
 <script>
 /* Independent mobile menu handler, isolated from the main site script. */
