@@ -103,7 +103,7 @@ body[dir="ltr"] .eyebrow:before{display:none}body[dir="ltr"] .eyebrow:after{cont
 <section class="section" id="club-news"><div class="container"><div class="section-head"><div class="kicker">LATEST UPDATES</div><h2 data-fa="خبرها و تازه‌ها" data-en="News & Updates">خبرها و تازه‌ها</h2><div class="ornament"></div></div><div id="content-news" class="feature-grid"></div></div></section>
 
 <section class="section" id="tournament-announcements"><div class="container">
- <div class="section-head"><div class="kicker" data-fa="اطلاعیه‌های رسمی" data-en="OFFICIAL NOTICES">اطلاعیه‌های رسمی</div><h2 data-fa="اعلان دور مسابقات" data-en="TOURNAMENT ANNOUNCEMENTS">اعلان دور مسابقات</h2><div class="ornament"></div><p data-fa="اطلاعیه‌های رسمی دورها و برنامه‌های مسابقات کلپ." data-en="Official announcements for tournament rounds and club competitions.">اطلاعیه‌های رسمی دورها و برنامه‌های مسابقات کلپ.</p></div>
+ <div class="section-head"><div class="kicker" data-fa="اطلاعیه‌های رسمی" data-en="OFFICIAL NOTICES">اطلاعیه‌های رسمی</div><h2 data-fa="اعلانات رسمی و مسابقات" data-en="OFFICIAL ANNOUNCEMENTS & EVENTS">اعلانات رسمی و مسابقات</h2><div class="ornament"></div><p data-fa="اعلان‌های فدراسیون بسکتبال، مسابقات و اطلاعیه‌های نهادهای ورزشی؛ اعلان‌های قدیمی در آرشیف قابل مشاهده می‌مانند." data-en="Notices from basketball federations, competitions and sports organisations. Archived announcements remain available.">اعلان‌های فدراسیون بسکتبال، مسابقات و اطلاعیه‌های نهادهای ورزشی؛ اعلان‌های قدیمی در آرشیف قابل مشاهده می‌مانند.</p></div>
  <div id="tournamentAnnouncementList" class="feature-grid"><p class="national-empty" data-fa="اعلان تازه‌ای نشر نشده است." data-en="No tournament announcements have been published yet.">اعلان تازه‌ای نشر نشده است.</p></div>
 </div></section>
 
@@ -214,9 +214,10 @@ body[dir="ltr"] .eyebrow:before{display:none}body[dir="ltr"] .eyebrow:after{cont
   if(!items||!items.length){const p=document.createElement('p');p.className='national-empty';p.textContent=en?'No tournament announcements have been published yet.':'اعلان تازه‌ای نشر نشده است.';host.append(p);return;}
   items.forEach(x=>{
    const card=document.createElement('article');card.className='feature-card';
+   if(x.status==='archived'){const archived=document.createElement('span');archived.textContent=en?'ARCHIVED':'آرشیف';archived.style.cssText='display:inline-block;margin:0 0 10px;padding:5px 10px;border:1px solid var(--gold,#c69a43);border-radius:20px;font-size:.78rem;font-weight:700;color:var(--gold,#9b742e)';card.append(archived);}
    if(x.posterUrl){const img=document.createElement('img');img.src=x.posterUrl;img.alt=en?(x.titleEn||'Tournament announcement'):(x.title||'اعلان مسابقات');img.loading='lazy';img.style.cssText='width:100%;max-height:230px;object-fit:cover;border-radius:10px;margin-bottom:14px';card.append(img);}
    const title=document.createElement('h3');title.textContent=en?(x.titleEn||'English title not provided'):(x.title||'');card.append(title);
-   const round=document.createElement('p');round.textContent=(en?'Round: ':'دور مسابقات: ')+(en?(x.roundNameEn||'English round not provided'):(x.roundName||''));card.append(round);
+   const round=document.createElement('p');round.textContent=(en?'Source: ':'منبع اعلان: ')+(en?(x.roundNameEn||'English source not provided'):(x.roundName||''));card.append(round);
    const details=document.createElement('p');details.textContent=en?(x.descriptionEn||'Details not provided in English.'):(x.description||'');card.append(details);
    const meta=document.createElement('p');meta.textContent=(en?'Date: ':'تاریخ: ')+x.eventDate+(x.eventTime?' · '+x.eventTime:'')+' | '+(en?(x.venueEn||'Venue not provided in English'):(x.venue||''));card.append(meta);
    if(x.teams||x.teamsEn){const teams=document.createElement('p');teams.textContent=(en?'Teams: ':'تیم‌ها: ')+(en?(x.teamsEn||'Not provided in English'):(x.teams||''));card.append(teams);}
