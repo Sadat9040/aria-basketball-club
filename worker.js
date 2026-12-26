@@ -9,6 +9,8 @@ function toPublic(row) {
     nationalTeamDetailsEn:row.national_team_details_en||"", previousClubs:row.previous_clubs, previousClubsEn:row.previous_clubs_en||"",
     awards:row.awards, awardsEn:row.awards_en||"", bio:row.bio, bioEn:row.bio_en||"", photo:row.photo_url };
 }
+
+function toAnnouncement(r){return {id:r.id,title:r.title,titleEn:r.title_en,roundName:r.round_name,roundNameEn:r.round_name_en,description:r.description||"",descriptionEn:r.description_en||"",eventDate:r.event_date,eventTime:r.event_time||"",venue:r.venue,venueEn:r.venue_en,teams:r.teams||"",teamsEn:r.teams_en||"",registrationDeadline:r.registration_deadline||"",contact:r.contact||"",contactEn:r.contact_en||"",posterUrl:r.poster_url||"",status:r.status};}
 function clean(v) { return v == null ? null : String(v).trim().slice(0,5000); }
 function cleanPhoto(v) { return v == null ? null : String(v).trim().slice(0,1500000); }
 export default {
@@ -91,6 +93,27 @@ export default {
     const id=decodeURIComponent(url.pathname.split("/").pop());
     const row=await env.DB.prepare("SELECT * FROM players WHERE id=?").bind(id).first();
     return row?json(toPublic(row)):json({error:"بازیکن پیدا نشد."},404);
+   }
+
+   if(url.pathname==="/api/tournament-announcements" && request.method==="GET") {
+    const {results=[]}=await env.DB.prepare("SELECT * FROM tournament_announcements WHERE status='published' ORDER BY event_date DESC, created_at DESC").all();
+    return json(results.map(toAnnouncement));
+   }
+   if(url.pathname==="/api/admin/tournament-announcements" && request.method==="GET") {
+    if(!env.ADMIN_API_KEY || request.headers.get("x-admin-key")!==env.ADMIN_API_KEY) return json({error:"دسترسی مدیر تأیید نشد."},401);
+    const {results=[]}=await env.DB.prepare("SELECT * FROM tournament_announcements ORDER BY created_at DESC").all();
+    return json(results.map(toAnnouncement));
+   }
+   if((url.pathname==="/api/admin/tournament-announcements" || url.pathname.startsWith("/api/admin/tournament-announcements/")) && ["POST","PUT"].includes(request.method)) {
+    if(!env.ADMIN_API_KEY || request.headers.get("x-admin-key")!==env.ADMIN_API_KEY) return json({error:"دسترسی مدیر تأیید نشد."},401);
+    const d=await request.json();
+    if(!d.title || !d.titleEn || !d.roundName || !d.roundNameEn || !d.eventDate || !d.venue || !d.venueEn) return json({error:"عنوان، دور مسابقات، تاریخ و محل برگزاری به هر دو زبان الزامی است."},400);
+    if(!["draft","published","archived"].includes(d.status)) return json({error:"وضعیت اعلان معتبر نیست."},400);
+    const id=url.pathname==="/api/admin/tournament-announcements" ? crypto.randomUUID() : decodeURIComponent(url.pathname.split("/").pop());
+    const values=[clean(d.title),clean(d.titleEn),clean(d.roundName),clean(d.roundNameEn),clean(d.description),clean(d.descriptionEn),clean(d.eventDate),clean(d.eventTime),clean(d.venue),clean(d.venueEn),clean(d.teams),clean(d.teamsEn),clean(d.registrationDeadline),clean(d.contact),clean(d.contactEn),clean(d.posterUrl),clean(d.status)];
+    if(request.method==="POST") await env.DB.prepare("INSERT INTO tournament_announcements (id,title,title_en,round_name,round_name_en,description,description_en,event_date,event_time,venue,venue_en,teams,teams_en,registration_deadline,contact,contact_en,poster_url,status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,...values).run();
+    else await env.DB.prepare("UPDATE tournament_announcements SET title=?,title_en=?,round_name=?,round_name_en=?,description=?,description_en=?,event_date=?,event_time=?,venue=?,venue_en=?,teams=?,teams_en=?,registration_deadline=?,contact=?,contact_en=?,poster_url=?,status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(...values,id).run();
+    return json({ok:true,id});
    }
    return json({error:"Not found"},404);
   }
