@@ -238,6 +238,26 @@ export default {
     return json({ok:true,id});
    }
 
+   if(url.pathname==="/api/site-content" && request.method==="GET"){
+    const row=await env.DB.prepare("SELECT value_json FROM site_settings WHERE setting_key='site_content'").first();
+    let content={};try{content=JSON.parse(row?.value_json||"{}");}catch{}
+    return json(content);
+   }
+   if(url.pathname==="/api/admin/site-content" && request.method==="GET"){
+    if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
+    const row=await env.DB.prepare("SELECT value_json FROM site_settings WHERE setting_key='site_content'").first();
+    let content={};try{content=JSON.parse(row?.value_json||"{}");}catch{}
+    return json(content);
+   }
+   if(url.pathname==="/api/admin/site-content" && request.method==="PUT"){
+    if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
+    const d=await request.json();
+    const keys=["aboutTitleFa","aboutTitleEn","aboutLeadFa","aboutLeadEn","aboutBodyFa","aboutBodyEn","value1Fa","value1En","value2Fa","value2En","value3Fa","value3En","addressFa","addressEn","contactFa","contactEn","ctaTitleFa","ctaTitleEn","ctaBodyFa","ctaBodyEn","footerFa","footerEn"];
+    const content={};for(const k of keys){content[k]=clean(d[k]);if(!content[k])return json({error:"تمام خانه‌های دری و انگلیسی باید تکمیل شوند."},400);}
+    await env.DB.prepare("INSERT INTO site_settings(setting_key,value_json,updated_at) VALUES('site_content',?,CURRENT_TIMESTAMP) ON CONFLICT(setting_key) DO UPDATE SET value_json=excluded.value_json,updated_at=CURRENT_TIMESTAMP").bind(JSON.stringify(content)).run();
+    return json({ok:true,content});
+   }
+
    if(url.pathname==="/api/site-settings" && request.method==="GET"){
     const row=await env.DB.prepare("SELECT value_json FROM site_settings WHERE setting_key='homepage_hero'").first();
     let settings={};try{settings=JSON.parse(row?.value_json||"{}");}catch{}
