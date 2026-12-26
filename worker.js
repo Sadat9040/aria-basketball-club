@@ -168,8 +168,8 @@ export default {
     const allowedVideos=["video/mp4","video/webm","video/quicktime","video/ogg","video/x-matroska","video/3gpp","video/x-msvideo","video/x-ms-wmv","video/mpeg"];
     const isVideo=allowedVideos.includes(mime);
     if(!isImage && !isVideo) return json({error:"فرمت فایل پشتیبانی نمی‌شود. برای ویدیو MP4، MOV یا WebM انتخاب کنید."},400);
-    const maxBytes=isVideo?100*1024*1024:10*1024*1024;
-    if(file.size>maxBytes) return json({error:isVideo?"حجم ویدیو باید کمتر از ۱۰۰ مگابایت باشد.":"حجم عکس باید کمتر از ۱۰ مگابایت باشد."},400);
+    const maxBytes=isVideo?50*1024*1024:10*1024*1024;
+    if(file.size>maxBytes) return json({error:isVideo?"حجم ویدیو باید کمتر از ۵۰ مگابایت باشد.":"حجم عکس باید کمتر از ۱۰ مگابایت باشد."},400);
     const safeName=String(file.name|| (isVideo?"aria-club-video.mp4":"aria-player.jpg")).replace(/[^a-zA-Z0-9._-]/g,"-").slice(-100);
     const auth={"Authorization":"ApiKey "+env.GETPRONTO_API_KEY,"Content-Type":"application/json"};
     try {
