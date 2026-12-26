@@ -98,7 +98,7 @@ footer{padding:32px}
 <div id="adminApp" hidden>
 <div class="notice" id="roleNotice">شما با حساب مدیریت وارد شده‌اید.</div>
 <section class="stats"><div class="stat"><small>تمام بازیکنان / Total players</small><strong id="totalCount">۰</strong></div><div class="stat"><small>بازیکنان فعلی / Current</small><strong id="currentCount">۰</strong></div><div class="stat"><small>بازیکنان سابق / Former</small><strong id="formerCount">۰</strong></div></section><nav class="dashboard-links" aria-label="دسترسی سریع">
-<a href="#player-list">بازیکنان</a><a href="#announcementsPanel">اعلانات فدراسیون و رویدادها</a><a href="#clubContentPanel">مربیان، تیم‌ها و اخبار</a><a href="#userManagement">مدیریت حساب‌ها</a><a href="#homepageSettingsPanel">تنظیمات صفحه اصلی</a>
+<a href="#player-list">بازیکنان</a><a href="#announcementsPanel">اعلانات فدراسیون و رویدادها</a><a href="#clubContentPanel">مربیان، تیم‌ها و اخبار</a><a href="#userManagement">مدیریت حساب‌ها</a><a href="#homepageSettingsPanel">تنظیمات صفحه اصلی</a><a href="#siteContentSettingsPanel">متن‌های عمومی سایت</a>
 </nav>
 <section class="panel" id="homepageSettingsPanel" style="margin-top:22px">
  <h2>تنظیمات متن صفحه اصلی وب‌سایت</h2>
@@ -110,6 +110,25 @@ footer{padding:32px}
   <div class="field full"><label for="homeDescriptionEn">Description in English *</label><textarea id="homeDescriptionEn" required maxlength="1200"></textarea></div>
  </div><div class="actions"><button class="btn primary" type="submit">ذخیره متن صفحه اصلی</button><button class="btn secondary" type="reset">بازگردانی متن ثبت‌شده</button></div></form>
  <p class="hint" id="homepageSettingsMessage" aria-live="polite"></p>
+</section>
+
+<section class="panel" id="siteContentSettingsPanel" style="margin-top:22px">
+ <h2>مدیریت تمام متن‌های عمومی سایت</h2>
+ <p class="hint">این قسمت برای ویرایش معرفی کلپ، ارزش‌ها، تماس و پیام پایانی صفحه است. متن دری و انگلیسی جداگانه ذخیره می‌شود.</p>
+ <form id="siteContentSettingsForm"><div class="fields">
+  <div class="field"><label>عنوان معرفی کلپ — دری</label><input id="scAboutTitleFa" required></div><div class="field"><label>About title — English</label><input id="scAboutTitleEn" required></div>
+  <div class="field"><label>توضیح معرفی — دری</label><textarea id="scAboutLeadFa" required></textarea></div><div class="field"><label>About introduction — English</label><textarea id="scAboutLeadEn" required></textarea></div>
+  <div class="field full"><label>متن معرفی کلپ — دری</label><textarea id="scAboutBodyFa" required></textarea></div><div class="field full"><label>About club text — English</label><textarea id="scAboutBodyEn" required></textarea></div>
+  <div class="field"><label>ارزش اول — دری</label><input id="scValue1Fa" required></div><div class="field"><label>Value one — English</label><input id="scValue1En" required></div>
+  <div class="field"><label>ارزش دوم — دری</label><input id="scValue2Fa" required></div><div class="field"><label>Value two — English</label><input id="scValue2En" required></div>
+  <div class="field"><label>ارزش سوم — دری</label><input id="scValue3Fa" required></div><div class="field"><label>Value three — English</label><input id="scValue3En" required></div>
+  <div class="field"><label>نشانی کلپ — دری</label><textarea id="scAddressFa" required></textarea></div><div class="field"><label>Club address — English</label><textarea id="scAddressEn" required></textarea></div>
+  <div class="field"><label>راه‌های تماس — دری</label><textarea id="scContactFa" required></textarea></div><div class="field"><label>Contact information — English</label><textarea id="scContactEn" required></textarea></div>
+  <div class="field"><label>پیام پایانی صفحه — دری</label><input id="scCtaTitleFa" required></div><div class="field"><label>Closing message — English</label><input id="scCtaTitleEn" required></div>
+  <div class="field"><label>توضیح پیام پایانی — دری</label><textarea id="scCtaBodyFa" required></textarea></div><div class="field"><label>Closing message text — English</label><textarea id="scCtaBodyEn" required></textarea></div>
+  <div class="field"><label>متن پایانی فوتر — دری</label><input id="scFooterFa" required></div><div class="field"><label>Footer text — English</label><input id="scFooterEn" required></div>
+ </div><div class="actions"><button class="btn primary" type="submit">ذخیره تمام متن‌ها</button><button class="btn secondary" type="reset">بازگردانی متن ذخیره‌شده</button></div></form>
+ <p class="hint" id="siteContentSettingsMessage" aria-live="polite"></p>
 </section>
 
 <div class="layout">
@@ -221,7 +240,7 @@ document.getElementById('recoveryForm').addEventListener('submit',async e=>{
   alert('رمز عبور تغییر کرد. اکنون وارد پنل مدیریت می‌شوید.');enterAdmin(d.user);
  }catch(err){alert(err.message||'ارتباط با سرور برقرار نشد.');}
 });
-function enterAdmin(user){currentUser=user;authPanel.hidden=true;adminApp.hidden=false;document.getElementById('adminKey').value='session';document.getElementById('roleNotice').textContent=user.role==='owner'?'مدیر اصلی: دسترسی کامل و مدیریت حساب‌های ویرایشگر فعال است.':'ویرایشگر: دسترسی مدیریت محتوا فعال است.';document.getElementById('userManagement').hidden=user.role!=='owner';document.getElementById('adminKey').dispatchEvent(new Event('change'));if(user.role==='owner')loadUsers().catch(e=>alert(e.message));}
+function enterAdmin(user){currentUser=user;authPanel.hidden=true;adminApp.hidden=false;document.getElementById('adminKey').value='session';document.getElementById('roleNotice').textContent=user.role==='owner'?'مدیر اصلی: دسترسی کامل و مدیریت حساب‌های ویرایشگر فعال است.':'ویرایشگر: دسترسی مدیریت محتوا فعال است.';document.getElementById('userManagement').hidden=user.role!=='owner';document.getElementById('adminKey').dispatchEvent(new Event('change'));loadSiteContentSettings().catch(e=>console.warn(e));if(user.role==='owner')loadUsers().catch(e=>alert(e.message));}
  loginForm.addEventListener('submit',async e=>{e.preventDefault();const email=document.getElementById('authEmail').value.trim();const password=document.getElementById('authPassword').value;if(email.indexOf('@')<1||email.lastIndexOf('.')<email.indexOf('@')+2||email.endsWith('.')){alert('ایمیل را به شکل درست وارد کنید؛ مانند name@example.com');return;}if(password.length<12){alert('رمز عبور باید حداقل ۱۲ حرف داشته باشد.');return;}const data={email,password};let endpoint='../api/auth/login';try{if(authMode==='setup'){endpoint='../api/auth/setup';const bootstrapKey=document.getElementById('bootstrapKey').value.trim();if(!bootstrapKey){alert('کلید مدیریتی را دوباره وارد کنید.');return;}data.bootstrapKey=bootstrapKey;}const r=await fetch(endpoint,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});const d=await r.json();if(!r.ok)throw new Error(d.error||'ورود انجام نشد.');document.getElementById('authPassword').value='';document.getElementById('bootstrapKey').value='';enterAdmin(d.user);}catch(err){alert(err.message||'ارتباط با سرور برقرار نشد.');}});
 document.getElementById('logoutButton').addEventListener('click',async()=>{await fetch('../api/auth/logout',{method:'POST'});currentUser=null;document.getElementById('adminKey').value='';showAuth('login');});
 async function loadUsers(){const r=await fetch('../api/auth/users');if(!r.ok)throw new Error('فهرست حساب‌ها بارگیری نشد.');const users=await r.json();document.getElementById('userRows').innerHTML=users.map(u=>'<tr><td>'+escapeText(u.email)+'</td><td>'+(u.role==='owner'?'مدیر اصلی':'ویرایشگر')+'</td><td>'+(u.role==='editor'?'<button class="btn secondary" data-user-delete="'+escapeText(u.id)+'" type="button">حذف حساب</button>':'—')+'</td></tr>').join('');}
@@ -305,6 +324,12 @@ homepageSettingsForm.addEventListener('submit',async e=>{
  alert('متن صفحه اصلی ذخیره شد. برای دیدن تغییرات، وب‌سایت را تازه‌سازی کنید.');
 });
 homepageSettingsForm.addEventListener('reset',()=>{setTimeout(()=>loadHomepageSettings().catch(e=>alert(e.message)),0);});
+
+const siteContentForm=document.getElementById('siteContentSettingsForm');
+const siteContentFields=['AboutTitleFa','AboutTitleEn','AboutLeadFa','AboutLeadEn','AboutBodyFa','AboutBodyEn','Value1Fa','Value1En','Value2Fa','Value2En','Value3Fa','Value3En','AddressFa','AddressEn','ContactFa','ContactEn','CtaTitleFa','CtaTitleEn','CtaBodyFa','CtaBodyEn','FooterFa','FooterEn'];
+async function loadSiteContentSettings(){const r=await fetch('../api/admin/site-content',{cache:'no-store'});if(!r.ok)throw new Error('بارگیری متن‌های عمومی سایت ناموفق بود.');const d=await r.json();siteContentFields.forEach(k=>{const el=document.getElementById('sc'+k);if(el)el.value=d[k[0].toLowerCase()+k.slice(1)]||'';});}
+siteContentForm.addEventListener('submit',async e=>{e.preventDefault();const payload={};siteContentFields.forEach(k=>payload[k[0].toLowerCase()+k.slice(1)]=document.getElementById('sc'+k).value.trim());const r=await fetch('../api/admin/site-content',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok){alert(d.error||'ذخیره متن‌ها ناموفق بود.');return;}document.getElementById('siteContentSettingsMessage').textContent='تمام متن‌های عمومی سایت ذخیره شد.';});
+siteContentForm.addEventListener('reset',()=>setTimeout(()=>loadSiteContentSettings().catch(e=>alert(e.message)),0));
 
 const announcementForm=document.getElementById('announcementForm'),announcementRows=document.getElementById('announcementsAdmin');
 let announcementRecords=[],editingAnnouncement=null;
