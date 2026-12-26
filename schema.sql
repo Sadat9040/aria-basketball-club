@@ -56,7 +56,7 @@ CREATE INDEX IF NOT EXISTS idx_tournament_announcements_status_date ON tournamen
 
 CREATE TABLE IF NOT EXISTS club_content (
  id TEXT PRIMARY KEY,
- type TEXT NOT NULL CHECK(type IN ('coach','team','match','achievement','news')),
+ type TEXT NOT NULL CHECK(type IN ('history','staff','coach','team','match','achievement','news','gallery')),
  title TEXT NOT NULL,
  title_en TEXT NOT NULL,
  subtitle TEXT,
