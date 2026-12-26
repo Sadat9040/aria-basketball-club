@@ -24,6 +24,17 @@
   <div class="field full"><label for="authPassword">رمز عبور</label><input id="authPassword" type="password" autocomplete="current-password" required minlength="12"></div>
   <div class="field full" id="bootstrapField" hidden><label for="bootstrapKey">کلید مدیریتی فعلی فقط برای فعال‌سازی نخستین حساب</label><input id="bootstrapKey" type="password" autocomplete="off"></div>
  </div><div class="actions"><button class="btn primary" id="authSubmit" type="submit">ورود</button></div></form>
+ <div class="actions" style="margin-top:10px"><button class="btn secondary" id="showRecovery" type="button">رمز عبور را فراموش کرده‌اید؟</button></div>
+ <section id="recoveryPanel" hidden style="margin-top:18px;padding-top:16px;border-top:1px solid var(--line)">
+  <h2 style="font-size:15px">بازیابی رمز مدیر اصلی</h2>
+  <p class="hint">ایمیل مدیر اصلی، کلید محرمانه ADMIN_API_KEY از Cloudflare و رمز جدید را وارد کنید. این کار نشست‌های قبلی مدیر را باطل می‌کند.</p>
+  <form id="recoveryForm"><div class="fields">
+   <div class="field full"><label for="recoveryEmail">ایمیل مدیر اصلی</label><input id="recoveryEmail" type="email" value="asdat21@gmail.com" autocomplete="username" required></div>
+   <div class="field full"><label for="recoveryKey">کلید محرمانه بازیابی (ADMIN_API_KEY)</label><input id="recoveryKey" type="password" autocomplete="off" required></div>
+   <div class="field"><label for="recoveryPassword">رمز جدید (حداقل ۱۲ کاراکتر)</label><input id="recoveryPassword" type="password" minlength="12" autocomplete="new-password" required></div>
+   <div class="field"><label for="recoveryConfirm">تکرار رمز جدید</label><input id="recoveryConfirm" type="password" minlength="12" autocomplete="new-password" required></div>
+  </div><div class="actions"><button class="btn primary" type="submit">تغییر رمز عبور</button><button class="btn secondary" id="hideRecovery" type="button">انصراف</button></div></form>
+ </section>
  <p class="hint" style="margin-top:12px">رمز عبور حداقل ۱۲ حرف داشته باشد. کلید فعال‌سازی فقط یک‌بار در شروع سیستم استفاده می‌شود.</p>
 </section>
 <input id="adminKey" type="hidden" value="">
@@ -125,6 +136,20 @@ const authPanel=document.getElementById('authPanel'),adminApp=document.getElemen
 let authMode='login',currentUser=null;
 function showAuth(mode){authMode=mode;authPanel.hidden=false;adminApp.hidden=true;document.getElementById('authTitle').textContent=mode==='setup'?'ساخت حساب مدیر اصلی':'ورود به پنل مدیریت';document.getElementById('authHelp').textContent=mode==='setup'?'برای فعال‌سازی اولیه، ایمیل مالک و کلید فعلی Cloudflare را وارد کنید.':'با ایمیل و رمز عبور وارد شوید.';document.getElementById('bootstrapField').hidden=mode!=='setup';document.getElementById('authSubmit').textContent=mode==='setup'?'فعال‌سازی حساب مدیر اصلی':'ورود';document.getElementById('authPassword').autocomplete=mode==='setup'?'new-password':'current-password';}
 async function authInit(){try{const r=await fetch('../api/auth/status',{cache:'no-store'});const d=await r.json();if(d.user){enterAdmin(d.user);return;}showAuth(d.setupRequired?'setup':'login');}catch(e){showAuth('login');document.getElementById('authHelp').textContent='ارتباط با سرور برقرار نشد. تنظیمات D1 و انتشار Worker را بررسی کنید.';}}
+document.getElementById('showRecovery').addEventListener('click',()=>{document.getElementById('recoveryPanel').hidden=false;document.getElementById('showRecovery').hidden=true;});
+document.getElementById('hideRecovery').addEventListener('click',()=>{document.getElementById('recoveryPanel').hidden=true;document.getElementById('showRecovery').hidden=false;document.getElementById('recoveryForm').reset();});
+document.getElementById('recoveryForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const email=document.getElementById('recoveryEmail').value.trim(),recoveryKey=document.getElementById('recoveryKey').value,password=document.getElementById('recoveryPassword').value,confirmPassword=document.getElementById('recoveryConfirm').value;
+ if(password.length<12){alert('رمز جدید باید حداقل ۱۲ کاراکتر داشته باشد.');return;}
+ if(password!==confirmPassword){alert('رمز جدید و تکرار آن یکسان نیست.');return;}
+ try{
+  const r=await fetch('../api/auth/reset-password',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,recoveryKey,password})});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||'بازیابی رمز ناموفق بود.');
+  document.getElementById('recoveryForm').reset();document.getElementById('authPassword').value='';document.getElementById('recoveryPanel').hidden=true;document.getElementById('showRecovery').hidden=false;
+  alert('رمز عبور تغییر کرد. اکنون وارد پنل مدیریت می‌شوید.');enterAdmin(d.user);
+ }catch(err){alert(err.message||'ارتباط با سرور برقرار نشد.');}
+});
 function enterAdmin(user){currentUser=user;authPanel.hidden=true;adminApp.hidden=false;document.getElementById('adminKey').value='session';document.getElementById('roleNotice').textContent=user.role==='owner'?'مدیر اصلی: دسترسی کامل و مدیریت حساب‌های ویرایشگر فعال است.':'ویرایشگر: دسترسی مدیریت محتوا فعال است.';document.getElementById('userManagement').hidden=user.role!=='owner';document.getElementById('adminKey').dispatchEvent(new Event('change'));if(user.role==='owner')loadUsers().catch(e=>alert(e.message));}
  loginForm.addEventListener('submit',async e=>{e.preventDefault();const email=document.getElementById('authEmail').value.trim();const password=document.getElementById('authPassword').value;if(email.indexOf('@')<1||email.lastIndexOf('.')<email.indexOf('@')+2||email.endsWith('.')){alert('ایمیل را به شکل درست وارد کنید؛ مانند name@example.com');return;}if(password.length<12){alert('رمز عبور باید حداقل ۱۲ حرف داشته باشد.');return;}const data={email,password};let endpoint='../api/auth/login';try{if(authMode==='setup'){endpoint='../api/auth/setup';const bootstrapKey=document.getElementById('bootstrapKey').value.trim();if(!bootstrapKey){alert('کلید مدیریتی را دوباره وارد کنید.');return;}data.bootstrapKey=bootstrapKey;}const r=await fetch(endpoint,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});const d=await r.json();if(!r.ok)throw new Error(d.error||'ورود انجام نشد.');document.getElementById('authPassword').value='';document.getElementById('bootstrapKey').value='';enterAdmin(d.user);}catch(err){alert(err.message||'ارتباط با سرور برقرار نشد.');}});
 document.getElementById('logoutButton').addEventListener('click',async()=>{await fetch('../api/auth/logout',{method:'POST'});currentUser=null;document.getElementById('adminKey').value='';showAuth('login');});
