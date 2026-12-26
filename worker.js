@@ -229,7 +229,7 @@ export default {
    if((url.pathname==="/api/admin/club-content" || url.pathname.startsWith("/api/admin/club-content/")) && ["POST","PUT"].includes(request.method)) {
     if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
     const d=await request.json();
-    if(!["coach","team","match","achievement","news"].includes(d.type) || !d.title || !d.titleEn) return json({error:"نوع محتوا و عنوان به هر دو زبان الزامی است."},400);
+    if(!["history","staff","coach","team","match","achievement","news","gallery"].includes(d.type) || !d.title || !d.titleEn) return json({error:"نوع محتوا و عنوان به هر دو زبان الزامی است."},400);
     if(!["draft","published","archived"].includes(d.status)) return json({error:"وضعیت معتبر نیست."},400);
     const id=url.pathname==="/api/admin/club-content" ? crypto.randomUUID() : decodeURIComponent(url.pathname.split("/").pop());
     const vals=[clean(d.type),clean(d.title),clean(d.titleEn),clean(d.subtitle),clean(d.subtitleEn),clean(d.body),clean(d.bodyEn),clean(d.eventDate),clean(d.venue),clean(d.venueEn),clean(d.imageUrl),clean(d.extra),clean(d.extraEn),clean(d.status)];
