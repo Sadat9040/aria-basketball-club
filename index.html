@@ -158,6 +158,7 @@ document.getElementById('visitorContactForm').addEventListener('submit',async e=
    if(window.renderAriaClubPlayers&&window.ariaClubPlayers)window.renderAriaClubPlayers(window.ariaClubPlayers);
    if(window.renderTournamentAnnouncements&&window.ariaTournamentAnnouncements)window.renderTournamentAnnouncements(window.ariaTournamentAnnouncements);
    if(window.renderClubContent&&window.ariaClubContent)window.renderClubContent(window.ariaClubContent);
+   if(window.renderCompetitionStandings&&window.ariaStandings)window.renderCompetitionStandings(window.ariaStandings);
   document.querySelectorAll('[data-fa][data-en]').forEach(el=>{el.innerHTML=el.getAttribute('data-'+next)});
    if(window.ariaHomepageHeroSettings)applyHomepageHeroSettings(window.ariaHomepageHeroSettings);if(window.ariaSiteContent)applySiteContent(window.ariaSiteContent);
   btn.textContent=next==='fa'?'ENGLISH':'دری';
@@ -338,7 +339,7 @@ document.getElementById('visitorContactForm').addEventListener('submit',async e=
  
 window.renderCompetitionStandings=function(data){
  const host=document.getElementById('publicStandings');if(!host)return;host.innerHTML='';
- const en=window.ariaLanguage==='en',competitions=Array.isArray(data?.competitions)?data.competitions:[];
+ window.ariaStandings=data;const en=window.ariaLanguage==='en',competitions=Array.isArray(data?.competitions)?data.competitions:[];
  if(!competitions.length){const p=document.createElement('p');p.className='national-empty';p.textContent=en?'No standings have been published yet.':'هنوز جدول رده‌بندی نشر نشده است.';host.append(p);return;}
  competitions.forEach(c=>{
   const wrap=document.createElement('section');wrap.style.cssText='margin:0 0 30px;background:#fff;border:1px solid #e7e1d5;padding:18px;border-radius:8px;overflow:hidden';
