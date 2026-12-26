@@ -24,21 +24,41 @@ export default {
     if(!file || typeof file.arrayBuffer!=="function") return json({error:"لطفاً یک عکس انتخاب کنید."},400);
     if(!String(file.type||"").startsWith("image/")) return json({error:"فقط فایل عکس قابل قبول است."},400);
     if(file.size>10*1024*1024) return json({error:"حجم عکس باید کمتر از ۱۰ مگابایت باشد."},400);
+    const auth={"Authorization":"ApiKey "+env.GETPRONTO_API_KEY,"Content-Type":"application/json"};
     try {
-      const prontoForm=new FormData();
-      prontoForm.append("file",file,file.name||"aria-player.jpg");
-      prontoForm.append("customFilename","aria-player-"+Date.now()+".jpg");
-      const uploaded=await fetch("https://api.getpronto.io/v1/upload",{
+      const presign=await fetch("https://api.getpronto.io/v1/upload/presign",{
         method:"POST",
-        headers:{"ApiKey":env.GETPRONTO_API_KEY},
-        body:prontoForm
+        headers:auth,
+        body:JSON.stringify({
+          filename:file.name||"aria-player.jpg",
+          mimetype:file.type||"image/jpeg",
+          size:file.size,
+          customFilename:"aria-player-"+Date.now()+".jpg",
+          folderName:"aria-players"
+        })
       });
-      const result=await uploaded.json();
-      if(!uploaded.ok || !result.file || !result.file.url) {
-        const message=result.message||result.error||"Get Pronto عکس را قبول نکرد. کلید API و نوع آن را بررسی کنید.";
-        return json({error:message},uploaded.status===401||uploaded.status===403?uploaded.status:502);
+      const p=await presign.json();
+      if(!presign.ok || !p.uploadUrl || !p.pendingUploadId) {
+        const message=p.message||p.error||"Get Pronto آدرس آپلود را نداد. کلید API را بررسی کنید.";
+        return json({error:message},presign.status===401||presign.status===403?presign.status:502);
       }
-      return json({ok:true,url:result.file.url,fileId:result.file.id});
+      const sent=await fetch(p.uploadUrl,{
+        method:"PUT",
+        headers:{"Content-Type":file.type||"application/octet-stream"},
+        body:file
+      });
+      if(!sent.ok) return json({error:"ارسال عکس به فضای ابری ناموفق بود."},502);
+      const confirmed=await fetch("https://api.getpronto.io/v1/upload/confirm",{
+        method:"POST",
+        headers:auth,
+        body:JSON.stringify({pendingUploadId:p.pendingUploadId})
+      });
+      const c=await confirmed.json();
+      if(!confirmed.ok || !c.file) {
+        const message=c.message||c.error||"تأیید ذخیره عکس ناموفق بود.";
+        return json({error:message},confirmed.status===401||confirmed.status===403?confirmed.status:502);
+      }
+      return json({ok:true,url:c.file.rawUrl||c.file.secureUrl||c.file.secureThumbnailUrl,fileId:c.file.id});
     } catch(e) {
       return json({error:"ارتباط با Get Pronto برقرار نشد. لطفاً دوباره تلاش کنید."},502);
     }
