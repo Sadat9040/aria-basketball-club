@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101b36">
+<title>مدیریت مربیان | Aria Basketball Club</title>
+<style>
+:root{--navy:#101b36;--gold:#d7ad55;--orange:#e97832;--paper:#f4f6fa;--ink:#17223b;--muted:#69758b;--line:#e1e6ef}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.7}
+header{background:var(--navy);color:white;padding:24px max(18px,calc((100% - 1120px)/2));border-bottom:4px solid var(--gold)}
+header .brand{font-weight:800;font-size:20px;color:var(--gold)}header p{margin:4px 0 0;color:#e4e8f0}
+main{max-width:1120px;margin:26px auto;padding:0 16px}.top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+h1{font-size:25px;margin:0;color:var(--navy)}h2{font-size:18px;margin:0 0 16px;color:var(--navy)}
+a{color:var(--gold);font-weight:700;text-decoration:none}.layout{display:grid;grid-template-columns:1.2fr .8fr;gap:18px}
+.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:0 5px 18px #18294b0a}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}.field{display:flex;flex-direction:column;gap:5px}.field.full{grid-column:1/-1}
+label{font-size:13px;font-weight:700}input,select,textarea{width:100%;border:1px solid #cfd7e4;border-radius:8px;padding:11px;background:white;font:inherit;color:var(--ink)}textarea{min-height:78px;resize:vertical}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}.btn{border:0;border-radius:8px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}.primary{background:var(--navy);color:white}.secondary{background:#edf0f5;color:var(--ink)}
+.note{background:#fff8e9;border-right:4px solid var(--gold);padding:12px;border-radius:8px;color:#5e4b27;font-size:13px}
+ul{padding-right:19px;color:var(--muted);font-size:14px}.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}.toolbar input{flex:1;min-width:180px}
+.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:right;padding:11px;border-bottom:1px solid var(--line);font-size:13px}th{background:#f6f8fb;color:var(--navy)}.empty{text-align:center;color:var(--muted);padding:24px}
+footer{text-align:center;color:var(--muted);padding:24px;font-size:12px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.field.full{grid-column:auto}main{margin-top:18px}.panel{padding:16px}}
+</style>
+</head>
+<body>
+<header><div class="brand">ABC · ARIA BASKETBALL CLUB</div><p>Herat, Afghanistan | پنل مدیریت کلپ بسکتبال آریا</p></header>
+<main>
+<div class="top"><div><h1>مدیریت مربیان و کادر فنی</h1><div style="color:#69758b;font-size:13px">Coach & Technical Staff Management</div></div><a href="/admin/">بازگشت به مدیریت بازیکنان ←</a></div>
+<div class="layout">
+<section class="panel"><h2>ثبت معلومات مربی</h2>
+<form id="coachForm"><div class="grid">
+<div class="field"><label for="name">نام کامل مربی *</label><input id="name" required maxlength="100"></div>
+<div class="field"><label for="role">مسؤولیت / وظیفه *</label><select id="role" required><option value="">انتخاب کنید</option><option>سرمربی</option><option>مربی کمک</option><option>مربی بدنسازی</option><option>مربی مهارت‌ها</option><option>کادر فنی دیگر</option></select></div>
+<div class="field"><label for="team">تیم مربوطه *</label><select id="team" required><option value="">انتخاب کنید</option><option>بزرگسالان</option><option>جوانان</option><option>نوجوانان</option><option>تمام تیم‌ها</option></select></div>
+<div class="field"><label for="status">وضعیت همکاری *</label><select id="status" required><option>فعلی</option><option>سابق</option></select></div>
+<div class="field"><label for="joined">سال پیوستن به آریا</label><input id="joined" type="number" min="1950" max="2100" placeholder="مثلاً 2022"></div>
+<div class="field"><label for="left">سال پایان همکاری (در صورت سابق بودن)</label><input id="left" type="number" min="1950" max="2100"></div>
+<div class="field"><label for="experience">تجربه مربیگری</label><input id="experience" placeholder="مثلاً ۸ سال"></div>
+<div class="field"><label for="qualification">مدارک و درجه مربیگری</label><input id="qualification" placeholder="دوره‌ها، درجه‌ها و گواهینامه‌ها"></div>
+<div class="field full"><label for="previous">تیم‌ها و باشگاه‌های قبلی</label><textarea id="previous"></textarea></div>
+<div class="field full"><label for="awards">افتخارات و دستاوردها</label><textarea id="awards"></textarea></div>
+<div class="field full"><label for="photo">عکس مربی</label><input id="photo" type="file" accept="image/*"><small style="color:#69758b">عکس در این نسخه ذخیره نمی‌شود؛ پس از اتصال ذخیره‌سازی امن فعال خواهد شد.</small></div>
+</div><div class="actions"><button class="btn primary" type="submit">ثبت نمونه در همین صفحه</button><button class="btn secondary" type="reset">پاک‌کردن فورم</button></div></form>
+</section>
+<aside class="panel"><h2>نکات ثبت معلومات</h2><div class="note">این صفحه فعلاً پیش‌نمایش است. اطلاعات ثبت‌شده فقط تا زمانی که صفحه باز باشد نمایش داده می‌شود و در دیتابیس ذخیره نمی‌گردد.</div><ul><li>نام و مسؤولیت مربی را دقیق وارد کنید.</li><li>تیم مربوطه و وضعیت همکاری را مشخص سازید.</li><li>برای مربیان سابق، سال پایان همکاری را درج کنید.</li><li>مدارک، تجربه و افتخارات را فقط با معلومات تأییدشده بنویسید.</li><li>پیش از نشر عکس، اجازه نشر آن را بگیرید.</li></ul></aside>
+</div>
+<section class="panel" style="margin-top:18px"><h2>فهرست مربیان</h2><div class="toolbar"><input id="search" placeholder="جستجو بر اساس نام مربی..."><select id="filter"><option value="">همه وضعیت‌ها</option><option>فعلی</option><option>سابق</option></select></div><div class="table-wrap"><table><thead><tr><th>نام</th><th>مسؤولیت</th><th>تیم</th><th>وضعیت</th><th>سال پیوستن</th></tr></thead><tbody id="coaches"><tr><td colspan="5" class="empty">هنوز مربی ثبت نشده است.</td></tr></tbody></table></div></section>
+</main><footer>Aria Basketball Club · Herat, Afghanistan</footer>
+<script>
+const form=document.getElementById('coachForm'),body=document.getElementById('coaches'),records=[];
+form.addEventListener('submit',e=>{e.preventDefault();const item={name:document.getElementById('name').value.trim(),role:document.getElementById('role').value,team:document.getElementById('team').value,status:document.getElementById('status').value,joined:document.getElementById('joined').value};records.push(item);render();form.reset();alert('این ثبت فقط نمونهٔ موقت است؛ تا زمان اتصال دیتابیس، با بستن صفحه پاک می‌شود.');});
+function esc(v){return String(v||'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function render(){const q=document.getElementById('search').value.trim().toLowerCase(),f=document.getElementById('filter').value,rows=records.filter(x=>(!f||x.status===f)&&x.name.toLowerCase().includes(q));body.innerHTML=rows.length?rows.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.role)+'</td><td>'+esc(x.team)+'</td><td>'+esc(x.status)+'</td><td>'+esc(x.joined)+'</td></tr>').join(''):'<tr><td colspan="5" class="empty">موردی پیدا نشد.</td></tr>';}
+document.getElementById('search').addEventListener('input',render);document.getElementById('filter').addEventListener('change',render);
+</script>
+</body></html>
