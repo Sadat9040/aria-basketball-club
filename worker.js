@@ -3,10 +3,11 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), {
 });
 const fields = ["name","category","position","jerseyNumber","dob","height","basketballStart","joiningYear","status","nationalTeamVerified","nationalTeamDetails","previousClubs","awards","bio","photo"];
 function toPublic(row) {
-  return { id:row.id, name:row.name, nameEn:row.name_en||"", category:row.category, position:row.position, jerseyNumber:row.jersey_number,
-    dob:row.dob, height:row.height, basketballStart:row.basketball_start, joiningYear:row.joining_year,
+  return { id:row.id, name:row.name, nameEn:row.name_en||"", category:row.category, position:row.position, positionEn:row.position_en||"",
+    jerseyNumber:row.jersey_number, dob:row.dob, height:row.height, basketballStart:row.basketball_start, joiningYear:row.joining_year,
     status:row.status, nationalTeamVerified:row.national_team_verified===1, nationalTeamDetails:row.national_team_details,
-    previousClubs:row.previous_clubs, awards:row.awards, bio:row.bio, photo:row.photo_url };
+    nationalTeamDetailsEn:row.national_team_details_en||"", previousClubs:row.previous_clubs, previousClubsEn:row.previous_clubs_en||"",
+    awards:row.awards, awardsEn:row.awards_en||"", bio:row.bio, bioEn:row.bio_en||"", photo:row.photo_url };
 }
 function clean(v) { return v == null ? null : String(v).trim().slice(0,5000); }
 function cleanPhoto(v) { return v == null ? null : String(v).trim().slice(0,1500000); }
@@ -78,11 +79,11 @@ export default {
     const data=await request.json();
     if(!data.name || !["senior","youth","junior","former"].includes(data.category)) return json({error:"نام و کتگوری معتبر الزامی است."},400);
     const id=url.pathname==="/api/players" ? crypto.randomUUID() : decodeURIComponent(url.pathname.split("/").pop());
-    const vals=[clean(data.name),clean(data.nameEn),clean(data.category),clean(data.position),clean(data.jerseyNumber),clean(data.dob),clean(data.height),clean(data.basketballStart),clean(data.joiningYear),clean(data.status)||"current",data.nationalTeamVerified?1:0,clean(data.nationalTeamDetails),clean(data.previousClubs),clean(data.awards),clean(data.bio),cleanPhoto(data.photo)];
+    const vals=[clean(data.name),clean(data.nameEn),clean(data.category),clean(data.position),clean(data.positionEn),clean(data.jerseyNumber),clean(data.dob),clean(data.height),clean(data.basketballStart),clean(data.joiningYear),clean(data.status)||"current",data.nationalTeamVerified?1:0,clean(data.nationalTeamDetails),clean(data.nationalTeamDetailsEn),clean(data.previousClubs),clean(data.previousClubsEn),clean(data.awards),clean(data.awardsEn),clean(data.bio),clean(data.bioEn),cleanPhoto(data.photo)];
     if(request.method==="POST") {
-      await env.DB.prepare("INSERT INTO players (id,name,name_en,category,position,jersey_number,dob,height,basketball_start,joining_year,status,national_team_verified,national_team_details,previous_clubs,awards,bio,photo_url) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,...vals).run();
+      await env.DB.prepare("INSERT INTO players (id,name,name_en,category,position,position_en,jersey_number,dob,height,basketball_start,joining_year,status,national_team_verified,national_team_details,national_team_details_en,previous_clubs,previous_clubs_en,awards,awards_en,bio,bio_en,photo_url) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,...vals).run();
     } else {
-      await env.DB.prepare("UPDATE players SET name=?,name_en=?,category=?,position=?,jersey_number=?,dob=?,height=?,basketball_start=?,joining_year=?,status=?,national_team_verified=?,national_team_details=?,previous_clubs=?,awards=?,bio=?,photo_url=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(...vals,id).run();
+      await env.DB.prepare("UPDATE players SET name=?,name_en=?,category=?,position=?,position_en=?,jersey_number=?,dob=?,height=?,basketball_start=?,joining_year=?,status=?,national_team_verified=?,national_team_details=?,national_team_details_en=?,previous_clubs=?,previous_clubs_en=?,awards=?,awards_en=?,bio=?,bio_en=?,photo_url=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(...vals,id).run();
     }
     return json({ok:true,id});
    }
