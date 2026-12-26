@@ -111,6 +111,7 @@ footer{padding:32px}
 <button type="button" class="admin-section-button" data-open-section="backup" id="backupSectionButton"><strong>نسخه پشتیبان</strong><span>دانلود امن اطلاعات سایت</span></button>
 <button type="button" class="admin-section-button" data-open-section="activity" id="activitySectionButton"><strong>تاریخچه فعالیت‌ها</strong><span>مشاهده تغییرات مدیران و ویرایشگرها</span></button>
 <button type="button" class="admin-section-button" data-open-section="trash" id="trashSectionButton"><strong>سطل زباله</strong><span>بازیابی یا حذف همیشگی اطلاعات</span></button>
+<button type="button" class="admin-section-button" data-open-section="messages" id="messagesSectionButton"><strong>پیام‌های بازدیدکنندگان</strong><span>مشاهده و مدیریت پیام‌های دریافتی</span></button>
 </div></section>
 <section class="panel" data-admin-section="backup" id="backupPanel" style="margin-top:22px">
  <h2>نسخه پشتیبان اطلاعات سایت</h2>
@@ -132,6 +133,7 @@ footer{padding:32px}
  <div class="actions"><button type="button" class="btn secondary" id="refreshTrashButton">تازه‌سازی سطل زباله</button></div>
  <div class="table-wrap" style="margin-top:14px"><table><thead><tr><th>نوع اطلاعات</th><th>عنوان</th><th>حذف‌شده توسط</th><th>تاریخ حذف</th><th>عملیات</th></tr></thead><tbody id="trashRows"><tr><td colspan="5">برای دیدن موارد، این بخش را باز کنید.</td></tr></tbody></table></div>
 </section>
+<section class="panel" data-admin-section="messages" id="contactMessagesPanel" style="margin-top:22px"><h2>پیام‌های بازدیدکنندگان سایت</h2><p class="hint">پیام‌های ارسال‌شده از فرم تماس در این بخش ثبت می‌شوند. این بخش برای مدیران واردشده قابل مشاهده است.</p><div class="actions"><button type="button" class="btn secondary" id="refreshContactMessages">تازه‌سازی پیام‌ها</button></div><div class="table-wrap" style="margin-top:14px"><table><thead><tr><th>فرستنده</th><th>موضوع و پیام</th><th>وضعیت</th><th>تاریخ</th><th>عملیات</th></tr></thead><tbody id="contactMessageRows"><tr><td colspan="5">برای دیدن پیام‌ها این بخش را باز کنید.</td></tr></tbody></table></div></section>
 <section class="panel" data-admin-section="homepage" id="homepageSettingsPanel" style="margin-top:22px">
  <h2>تنظیمات متن صفحه اصلی وب‌سایت</h2>
  <p class="hint">متن دری و انگلیسی بخش نخست صفحه اصلی را اینجا تغییر بدهید. پس از ذخیره، متن جدید در صفحه عمومی سایت نمایش داده می‌شود.</p>
@@ -265,6 +267,18 @@ function openAdminSection(name){
  document.querySelectorAll('[data-open-section]').forEach(btn=>btn.classList.toggle('active',btn.dataset.openSection===name));
 }
 document.querySelectorAll('[data-open-section]').forEach(btn=>btn.addEventListener('click',()=>openAdminSection(btn.dataset.openSection)));
+async function loadContactMessages(){
+ const rows=document.getElementById("contactMessageRows");rows.innerHTML='<tr><td colspan="5">در حال بارگیری...</td></tr>';
+ try{const response=await fetch("../api/admin/contact-messages",{cache:"no-store"}),data=await response.json();if(!response.ok)throw new Error(data.error||"بارگیری پیام‌ها ناموفق بود.");
+ if(!data.length){rows.innerHTML='<tr><td colspan="5">هنوز پیامی دریافت نشده است.</td></tr>';return;}
+ rows.innerHTML=data.map(m=>'<tr><td>'+escapeText(m.name)+'<br><a href="mailto:'+escapeText(m.email)+'">'+escapeText(m.email)+'</a></td><td><strong>'+escapeText(m.subject)+'</strong><br>'+escapeText(m.message)+'</td><td>'+(m.status==="unread"?"خوانده‌نشده":"خوانده‌شده")+'</td><td>'+escapeText(m.created_at)+'</td><td><button class="btn secondary" type="button" data-message-toggle="'+escapeText(m.id)+'" data-status="'+(m.status==="unread"?"read":"unread")+'">'+(m.status==="unread"?"علامت خوانده‌شده":"خوانده‌نشده")+'</button> <button class="btn danger" type="button" data-message-delete="'+escapeText(m.id)+'">حذف</button></td></tr>').join("");
+ }catch(error){rows.innerHTML='<tr><td colspan="5">'+escapeText(error.message||"خطا در بارگیری")+"</td></tr>";}
+}
+document.getElementById("refreshContactMessages").addEventListener("click",loadContactMessages);
+document.getElementById("contactMessageRows").addEventListener("click",async e=>{
+ const toggle=e.target.closest("[data-message-toggle]"),remove=e.target.closest("[data-message-delete]");if(!toggle&&!remove)return;if(remove&&!confirm("این پیام حذف شود؟"))return;
+ try{const id=(toggle||remove).dataset.messageToggle||(remove&&remove.dataset.messageDelete);const response=await fetch("../api/admin/contact-messages/"+encodeURIComponent(id),toggle?{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({status:toggle.dataset.status})}:{method:"DELETE"});const data=await response.json();if(!response.ok)throw new Error(data.error||"عملیات ناموفق بود.");await loadContactMessages();}catch(error){alert(error.message);}
+});
 async function loadTrash(){
  const rows=document.getElementById('trashRows');rows.innerHTML='<tr><td colspan="5">در حال بارگیری...</td></tr>';
  try{
@@ -305,7 +319,7 @@ async function loadActivityLog(){
 }
 document.getElementById('refreshActivityButton').addEventListener('click',loadActivityLog);
 const originalOpenAdminSection=openAdminSection;
-openAdminSection=function(name){if((name==='activity'||name==='trash'||name==='users')&&currentUser?.role!=='owner')return;originalOpenAdminSection(name);if(name==='activity'&&currentUser?.role==='owner')loadActivityLog();if(name==='trash'&&currentUser?.role==='owner')loadTrash();};
+openAdminSection=function(name){if((name==='activity'||name==='trash'||name==='users')&&currentUser?.role!=='owner')return;originalOpenAdminSection(name);if(name==='activity'&&currentUser?.role==='owner')loadActivityLog();if(name==='trash'&&currentUser?.role==='owner')loadTrash();if(name==='messages')loadContactMessages();};
 
 document.getElementById('downloadBackupButton').addEventListener('click',()=>{
  const button=document.getElementById('downloadBackupButton'),message=document.getElementById('backupMessage');
