@@ -137,6 +137,7 @@ body[dir="ltr"] .eyebrow:before{display:none}body[dir="ltr"] .eyebrow:after{cont
    if(window.renderTournamentAnnouncements&&window.ariaTournamentAnnouncements)window.renderTournamentAnnouncements(window.ariaTournamentAnnouncements);
    if(window.renderClubContent&&window.ariaClubContent)window.renderClubContent(window.ariaClubContent);
   document.querySelectorAll('[data-fa][data-en]').forEach(el=>{el.innerHTML=el.getAttribute('data-'+next)});
+   if(window.ariaHomepageHeroSettings)applyHomepageHeroSettings(window.ariaHomepageHeroSettings);
   btn.textContent=next==='fa'?'ENGLISH':'دری';
   document.title=next==='fa'?'کلپ بسکتبال آریا | Aria Basketball Club':'Aria Basketball Club | Herat, Afghanistan';
  }
@@ -156,7 +157,7 @@ body[dir="ltr"] .eyebrow:before{display:none}body[dir="ltr"] .eyebrow:after{cont
   if(title){const heading=document.getElementById('heroTitle');if(heading)heading.textContent=title;}
   if(description){const paragraph=document.getElementById('heroDescription');if(paragraph)paragraph.textContent=description;}
  }
- fetch('/api/site-settings').then(r=>r.ok?r.json():{}).then(applyHomepageHeroSettings).catch(()=>{});
+ fetch('/api/site-settings').then(r=>r.ok?r.json():{}).then(settings=>{window.ariaHomepageHeroSettings=settings;applyHomepageHeroSettings(settings);}).catch(()=>{});
 
  // Public player directory includes current rosters and a permanent former-player archive.
  fetch('/api/club-players').then(r=>{if(!r.ok)throw new Error('Player directory unavailable');return r.json();})
