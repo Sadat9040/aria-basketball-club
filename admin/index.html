@@ -109,6 +109,7 @@ footer{padding:32px}
 <button type="button" class="admin-section-button" data-open-section="users" id="usersSectionButton"><strong>مدیریت حساب‌ها</strong><span>مدیریت ویرایشگرها</span></button>
 <button type="button" class="admin-section-button" data-open-section="backup" id="backupSectionButton"><strong>نسخه پشتیبان</strong><span>دانلود امن اطلاعات سایت</span></button>
 <button type="button" class="admin-section-button" data-open-section="activity" id="activitySectionButton"><strong>تاریخچه فعالیت‌ها</strong><span>مشاهده تغییرات مدیران و ویرایشگرها</span></button>
+<button type="button" class="admin-section-button" data-open-section="trash" id="trashSectionButton"><strong>سطل زباله</strong><span>بازیابی یا حذف همیشگی اطلاعات</span></button>
 </div></section>
 <section class="panel" data-admin-section="backup" id="backupPanel" style="margin-top:22px">
  <h2>نسخه پشتیبان اطلاعات سایت</h2>
@@ -122,6 +123,13 @@ footer{padding:32px}
  <p class="hint">آخرین ۵۰۰ فعالیت ثبت‌شده مدیر اصلی و ویرایشگرها. رمزها و اطلاعات محرمانه ثبت نمی‌شوند.</p>
  <div class="actions"><button type="button" class="btn secondary" id="refreshActivityButton">تازه‌سازی فهرست</button></div>
  <div class="table-wrap" style="margin-top:14px"><table><thead><tr><th>مدیر</th><th>نقش</th><th>عملیات</th><th>بخش</th><th>جزئیات</th><th>تاریخ و ساعت</th></tr></thead><tbody id="activityRows"><tr><td colspan="6">برای دیدن فعالیت‌ها، این بخش را باز کنید.</td></tr></tbody></table></div>
+</section>
+<section class="panel" data-admin-section="trash" id="trashPanel" style="margin-top:22px">
+ <h2>سطل زباله</h2>
+ <p class="hint">موارد حذف‌شدهٔ بازیکنان، اعلان‌ها، مربیان، تیم‌ها، مسابقات، افتخارات، خبرها، تاریخچه و گالری اینجا نگهداری می‌شوند. مدیر اصلی می‌تواند آن‌ها را بازیابی کند یا برای همیشه حذف نماید.</p>
+ <p class="hint">موارد داخل سطل زباله از سایت عمومی نمایش داده نمی‌شوند. حذف همیشگی قابل برگشت نیست.</p>
+ <div class="actions"><button type="button" class="btn secondary" id="refreshTrashButton">تازه‌سازی سطل زباله</button></div>
+ <div class="table-wrap" style="margin-top:14px"><table><thead><tr><th>نوع اطلاعات</th><th>عنوان</th><th>حذف‌شده توسط</th><th>تاریخ حذف</th><th>عملیات</th></tr></thead><tbody id="trashRows"><tr><td colspan="5">برای دیدن موارد، این بخش را باز کنید.</td></tr></tbody></table></div>
 </section>
 <section class="panel" data-admin-section="homepage" id="homepageSettingsPanel" style="margin-top:22px">
  <h2>تنظیمات متن صفحه اصلی وب‌سایت</h2>
@@ -253,6 +261,33 @@ function openAdminSection(name){
  document.querySelectorAll('[data-open-section]').forEach(btn=>btn.classList.toggle('active',btn.dataset.openSection===name));
 }
 document.querySelectorAll('[data-open-section]').forEach(btn=>btn.addEventListener('click',()=>openAdminSection(btn.dataset.openSection)));
+async function loadTrash(){
+ const rows=document.getElementById('trashRows');rows.innerHTML='<tr><td colspan="5">در حال بارگیری...</td></tr>';
+ try{
+  const response=await fetch('../api/admin/trash',{cache:'no-store'}),data=await response.json();
+  if(!response.ok)throw new Error(data.error||'بارگیری سطل زباله ناموفق بود.');
+  if(!data.length){rows.innerHTML='<tr><td colspan="5">سطل زباله خالی است.</td></tr>';return;}
+  const types={player:'بازیکن',announcement:'اعلان مسابقه',club_content:'محتوای کلپ'};
+  rows.innerHTML=data.map(item=>'<tr><td>'+ (types[item.entity_type]||escapeText(item.entity_type))+'</td><td>'+escapeText(item.title)+'</td><td>'+escapeText(item.deleted_by_email)+'</td><td>'+escapeText(item.deleted_at)+'</td><td><button class="btn secondary" type="button" data-trash-restore="'+escapeText(item.id)+'">بازیابی</button> <button class="btn danger" type="button" data-trash-delete="'+escapeText(item.id)+'">حذف همیشگی</button></td></tr>').join('');
+ }catch(error){rows.innerHTML='<tr><td colspan="5">'+escapeText(error.message||'خطا در بارگیری سطل زباله')+'</td></tr>';}
+}
+document.getElementById('refreshTrashButton').addEventListener('click',loadTrash);
+document.getElementById('trashRows').addEventListener('click',async event=>{
+ const restore=event.target.closest('[data-trash-restore]'),remove=event.target.closest('[data-trash-delete]');
+ if(!restore&&!remove)return;
+ if(restore){
+  if(!confirm('این مورد به بخش اصلی سایت برگردانده شود؟'))return;
+  const response=await fetch('../api/admin/trash/'+encodeURIComponent(restore.dataset.trashRestore),{method:'POST'});
+  const data=await response.json();if(!response.ok){alert(data.error||'بازیابی ناموفق بود.');return;}
+  await loadTrash();alert('مورد با موفقیت بازیابی شد.');
+ }else{
+  if(!confirm('این مورد برای همیشه حذف شود؟ این کار قابل برگشت نیست.'))return;
+  const response=await fetch('../api/admin/trash/'+encodeURIComponent(remove.dataset.trashDelete),{method:'DELETE'});
+  const data=await response.json();if(!response.ok){alert(data.error||'حذف همیشگی ناموفق بود.');return;}
+  await loadTrash();alert('مورد برای همیشه حذف شد.');
+ }
+});
+
 async function loadActivityLog(){
  const rows=document.getElementById('activityRows');rows.innerHTML='<tr><td colspan="6">در حال بارگیری...</td></tr>';
  try{
@@ -266,7 +301,7 @@ async function loadActivityLog(){
 }
 document.getElementById('refreshActivityButton').addEventListener('click',loadActivityLog);
 const originalOpenAdminSection=openAdminSection;
-openAdminSection=function(name){originalOpenAdminSection(name);if(name==='activity'&&currentUser?.role==='owner')loadActivityLog();};
+openAdminSection=function(name){if((name==='activity'||name==='trash'||name==='users')&&currentUser?.role!=='owner')return;originalOpenAdminSection(name);if(name==='activity'&&currentUser?.role==='owner')loadActivityLog();if(name==='trash'&&currentUser?.role==='owner')loadTrash();};
 
 document.getElementById('downloadBackupButton').addEventListener('click',()=>{
  const button=document.getElementById('downloadBackupButton'),message=document.getElementById('backupMessage');
@@ -299,7 +334,7 @@ document.getElementById('recoveryForm').addEventListener('submit',async e=>{
   alert('رمز عبور تغییر کرد. اکنون وارد پنل مدیریت می‌شوید.');enterAdmin(d.user);
  }catch(err){alert(err.message||'ارتباط با سرور برقرار نشد.');}
 });
-function enterAdmin(user){openAdminSection('dashboard');currentUser=user;authPanel.hidden=true;adminApp.hidden=false;document.getElementById('adminKey').value='session';document.getElementById('roleNotice').textContent=user.role==='owner'?'مدیر اصلی: دسترسی کامل و مدیریت حساب‌های ویرایشگر فعال است.':'ویرایشگر: دسترسی مدیریت محتوا فعال است.';document.getElementById('userManagement').hidden=user.role!=='owner';document.getElementById('usersSectionButton').hidden=user.role!=='owner';document.getElementById('backupSectionButton').hidden=user.role!=='owner';document.getElementById('activitySectionButton').hidden=user.role!=='owner';document.getElementById('adminKey').dispatchEvent(new Event('change'));loadSiteContentSettings().catch(e=>console.warn(e));loadDashboardStats().catch(e=>console.warn(e));if(user.role==='owner')loadUsers().catch(e=>alert(e.message));}
+function enterAdmin(user){openAdminSection('dashboard');currentUser=user;authPanel.hidden=true;adminApp.hidden=false;document.getElementById('adminKey').value='session';document.getElementById('roleNotice').textContent=user.role==='owner'?'مدیر اصلی: دسترسی کامل و مدیریت حساب‌های ویرایشگر فعال است.':'ویرایشگر: دسترسی مدیریت محتوا فعال است.';document.getElementById('userManagement').hidden=user.role!=='owner';document.getElementById('usersSectionButton').hidden=user.role!=='owner';document.getElementById('backupSectionButton').hidden=user.role!=='owner';document.getElementById('activitySectionButton').hidden=user.role!=='owner';document.getElementById('trashSectionButton').hidden=user.role!=='owner';document.getElementById('adminKey').dispatchEvent(new Event('change'));loadSiteContentSettings().catch(e=>console.warn(e));loadDashboardStats().catch(e=>console.warn(e));if(user.role==='owner')loadUsers().catch(e=>alert(e.message));}
  loginForm.addEventListener('submit',async e=>{e.preventDefault();const email=document.getElementById('authEmail').value.trim();const password=document.getElementById('authPassword').value;if(email.indexOf('@')<1||email.lastIndexOf('.')<email.indexOf('@')+2||email.endsWith('.')){alert('ایمیل را به شکل درست وارد کنید؛ مانند name@example.com');return;}if(password.length<12){alert('رمز عبور باید حداقل ۱۲ حرف داشته باشد.');return;}const data={email,password};let endpoint='../api/auth/login';try{if(authMode==='setup'){endpoint='../api/auth/setup';const bootstrapKey=document.getElementById('bootstrapKey').value.trim();if(!bootstrapKey){alert('کلید مدیریتی را دوباره وارد کنید.');return;}data.bootstrapKey=bootstrapKey;}const r=await fetch(endpoint,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});const d=await r.json();if(!r.ok)throw new Error(d.error||'ورود انجام نشد.');document.getElementById('authPassword').value='';document.getElementById('bootstrapKey').value='';enterAdmin(d.user);}catch(err){alert(err.message||'ارتباط با سرور برقرار نشد.');}});
 document.getElementById('logoutButton').addEventListener('click',async()=>{await fetch('../api/auth/logout',{method:'POST'});currentUser=null;document.getElementById('adminKey').value='';showAuth('login');});
 async function loadUsers(){const r=await fetch('../api/auth/users');if(!r.ok)throw new Error('فهرست حساب‌ها بارگیری نشد.');const users=await r.json();document.getElementById('userRows').innerHTML=users.map(u=>'<tr><td>'+escapeText(u.email)+'</td><td>'+(u.role==='owner'?'مدیر اصلی':'ویرایشگر')+'</td><td>'+(u.role==='editor'?'<button class="btn secondary" data-user-delete="'+escapeText(u.id)+'" type="button">حذف حساب</button>':'—')+'</td></tr>').join('');}
