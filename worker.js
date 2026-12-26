@@ -249,6 +249,31 @@ export default {
     return json({ok:true,id});
    }
 
+   if(url.pathname==="/api/admin/backup" && request.method==="GET"){
+    const user=await sessionUser(request,env);
+    if(!user||user.role!=="owner") return json({error:"دانلود نسخه پشتیبان فقط برای مدیر اصلی مجاز است."},403);
+    try {
+     const {results:listed=[]}=await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all();
+     const excluded=new Set(["admin_users","admin_sessions","admin_login_attempts"]);
+     const tables={};
+     for(const item of listed){
+      const name=String(item.name||"");
+      if(!name||excluded.has(name)||name.startsWith("_cf_")) continue;
+      const safeName=name.replace(/"/g,'""');
+      const {results=[]}=await env.DB.prepare('SELECT * FROM "'+safeName+'"').all();
+      tables[name]=results;
+     }
+     const backup={format:"aria-basketball-club-backup",version:1,exportedAt:new Date().toISOString(),tables};
+     return new Response(JSON.stringify(backup,null,2),{headers:{
+      "content-type":"application/json; charset=utf-8",
+      "content-disposition":'attachment; filename="aria-basketball-backup-'+new Date().toISOString().slice(0,10)+'.json"',
+      "cache-control":"no-store"
+     }});
+    } catch(error) {
+     return json({error:"ساخت نسخه پشتیبان ناموفق بود: "+String(error?.message||error||"نامشخص").slice(0,180)},500);
+    }
+   }
+
    if(url.pathname==="/api/admin/dashboard" && request.method==="GET"){
     if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
     const [players,announcements,coaches,teams,matches,achievements,news,gallery,staff,history]=await Promise.all([
