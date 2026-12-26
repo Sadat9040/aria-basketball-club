@@ -406,6 +406,7 @@ export default {
     const row=await env.DB.prepare("SELECT value_json FROM site_settings WHERE setting_key='competition_standings'").first();
     let data={competitions:[]};try{data=JSON.parse(row?.value_json||'{"competitions":[]}');}catch{}
     if(!data||!Array.isArray(data.competitions))data={competitions:[]};
+    data.competitions=data.competitions.filter(c=>c.published===true);
     return json(data);
    }
    if(url.pathname==="/api/admin/standings" && request.method==="GET"){
@@ -432,7 +433,7 @@ export default {
       if(nums[1]+nums[2]>nums[0])return json({error:"مجموع برد و باخت نمی‌تواند از تعداد بازی‌ها بیشتر باشد."},400);
       teams.push({nameFa:clean(t.nameFa),nameEn:clean(t.nameEn),played:nums[0],wins:nums[1],losses:nums[2],points:nums[3],isAria:!!t.isAria});
      }
-     competitions.push({id:String(c.id||crypto.randomUUID()).slice(0,80),titleFa:clean(c.titleFa),titleEn:clean(c.titleEn),teams});
+     competitions.push({id:String(c.id||crypto.randomUUID()).slice(0,80),titleFa:clean(c.titleFa),titleEn:clean(c.titleEn),published:c.published===true,teams});
     }
     const data={competitions};
     await env.DB.prepare("INSERT INTO site_settings(setting_key,value_json,updated_at) VALUES('competition_standings',?,CURRENT_TIMESTAMP) ON CONFLICT(setting_key) DO UPDATE SET value_json=excluded.value_json,updated_at=CURRENT_TIMESTAMP").bind(JSON.stringify(data)).run();
