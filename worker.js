@@ -37,6 +37,21 @@ async function passwordHash(password,salt){const key=await crypto.subtle.importK
 function cookieValue(request,name){const raw=request.headers.get("Cookie")||"";const part=raw.split(";").map(x=>x.trim()).find(x=>x.startsWith(name+"="));return part?decodeURIComponent(part.slice(name.length+1)):"";}
 function sameOrigin(request){const origin=request.headers.get("Origin");if(!origin)return request.method==="GET";try{return new URL(origin).host===new URL(request.url).host;}catch{return false;}}
 async function sessionUser(request,env){const token=cookieValue(request,"aria_admin_session");if(!token)return null;const hash=await digest(token);const row=await env.DB.prepare("SELECT u.id,u.email,u.role,u.active FROM admin_sessions s JOIN admin_users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>CURRENT_TIMESTAMP AND u.active=1").bind(hash).first();return row||null;}
+async function ensureTrashTable(env){
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_trash (id TEXT PRIMARY KEY, entity_type TEXT NOT NULL, entity_id TEXT NOT NULL, title TEXT NOT NULL, record_json TEXT NOT NULL, deleted_by_email TEXT NOT NULL, deleted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+}
+async function moveToTrash(env,table,entityType,id,user){
+ const allowed={players:"player",tournament_announcements:"announcement",club_content:"club_content"};
+ if(allowed[table]!==entityType)throw new Error("Unsupported trash entity");
+ const row=await env.DB.prepare('SELECT * FROM "'+table+'" WHERE id=?').bind(id).first();
+ if(!row)return false;
+ await ensureTrashTable(env);
+ const title=String(row.name||row.title||"بدون عنوان").slice(0,180);
+ await env.DB.prepare("INSERT INTO admin_trash(id,entity_type,entity_id,title,record_json,deleted_by_email) VALUES(?,?,?,?,?,?)")
+  .bind(crypto.randomUUID(),entityType,id,title,JSON.stringify(row),user?.email||"مدیر").run();
+ await env.DB.prepare('DELETE FROM "'+table+'" WHERE id=?').bind(id).run();
+ return true;
+}
 async function writeAudit(request,env,action,entityType,entityId,summary){
  try{
   const user=await sessionUser(request,env);if(!user)return;
@@ -225,11 +240,11 @@ export default {
    if(url.pathname.startsWith("/api/players/") && request.method==="DELETE") {
     if(!sameOrigin(request)) return json({error:"درخواست نامعتبر است."},403);
     if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
-    const id=decodeURIComponent(url.pathname.split("/").pop());
-    const result=await env.DB.prepare("DELETE FROM players WHERE id=?").bind(id).run();
-    if(!(result.meta?.changes||0)) return json({error:"بازیکن پیدا نشد."},404);
-    await writeAudit(request,env,"delete","player",id,"بازیکن حذف شد.");
-    return json({ok:true,deleted:result.meta.changes});
+    const id=decodeURIComponent(url.pathname.split("/").pop()),user=await sessionUser(request,env);
+    const moved=await moveToTrash(env,"players","player",id,user);
+    if(!moved)return json({error:"بازیکن پیدا نشد."},404);
+    await writeAudit(request,env,"trash","player",id,"بازیکن به سطل زباله منتقل شد.");
+    return json({ok:true,deleted:1,trashed:true});
    }
 
    if(url.pathname==="/api/tournament-announcements" && request.method==="GET") {
@@ -244,11 +259,11 @@ export default {
    if(url.pathname.startsWith("/api/admin/tournament-announcements/") && request.method==="DELETE") {
     if(!sameOrigin(request)) return json({error:"درخواست نامعتبر است."},403);
     if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
-    const id=decodeURIComponent(url.pathname.split("/").pop());
-    const result=await env.DB.prepare("DELETE FROM tournament_announcements WHERE id=?").bind(id).run();
-    if(!(result.meta?.changes||0)) return json({error:"اعلان پیدا نشد."},404);
-    await writeAudit(request,env,"delete","announcement",id,"اعلان حذف شد.");
-    return json({ok:true,deleted:result.meta.changes});
+    const id=decodeURIComponent(url.pathname.split("/").pop()),user=await sessionUser(request,env);
+    const moved=await moveToTrash(env,"tournament_announcements","announcement",id,user);
+    if(!moved)return json({error:"اعلان پیدا نشد."},404);
+    await writeAudit(request,env,"trash","announcement",id,"اعلان به سطل زباله منتقل شد.");
+    return json({ok:true,deleted:1,trashed:true});
    }
    if((url.pathname==="/api/admin/tournament-announcements" || url.pathname.startsWith("/api/admin/tournament-announcements/")) && ["POST","PUT"].includes(request.method)) {
     if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
@@ -261,6 +276,47 @@ export default {
     else await env.DB.prepare("UPDATE tournament_announcements SET title=?,title_en=?,round_name=?,round_name_en=?,description=?,description_en=?,event_date=?,event_time=?,venue=?,venue_en=?,teams=?,teams_en=?,registration_deadline=?,contact=?,contact_en=?,poster_url=?,status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(...values,id).run();
     await writeAudit(request,env,request.method==="POST"?"create":"update","announcement",id,(request.method==="POST"?"اعلان جدید ثبت شد: ":"اعلان ویرایش شد: ")+clean(d.title));
     return json({ok:true,id});
+   }
+
+   if(url.pathname==="/api/admin/trash" && request.method==="GET"){
+    const user=await sessionUser(request,env);
+    if(!user||user.role!=="owner")return json({error:"مدیریت سطل زباله فقط برای مدیر اصلی مجاز است."},403);
+    await ensureTrashTable(env);
+    const {results=[]}=await env.DB.prepare("SELECT id,entity_type,entity_id,title,deleted_by_email,deleted_at FROM admin_trash ORDER BY deleted_at DESC LIMIT 500").all();
+    return json(results);
+   }
+   if(url.pathname.startsWith("/api/admin/trash/") && request.method==="POST"){
+    if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
+    const user=await sessionUser(request,env);
+    if(!user||user.role!=="owner")return json({error:"بازیابی فقط برای مدیر اصلی مجاز است."},403);
+    await ensureTrashTable(env);
+    const trashId=decodeURIComponent(url.pathname.split("/").pop());
+    const item=await env.DB.prepare("SELECT * FROM admin_trash WHERE id=?").bind(trashId).first();
+    if(!item)return json({error:"مورد در سطل زباله پیدا نشد."},404);
+    const tables={player:"players",announcement:"tournament_announcements",club_content:"club_content"};
+    const table=tables[item.entity_type];if(!table)return json({error:"نوع اطلاعات قابل بازیابی نیست."},400);
+    let record;try{record=JSON.parse(item.record_json);}catch{return json({error:"اطلاعات پشتیبان این مورد خراب است."},500);}
+    if(!record||record.id!==item.entity_id||Object.keys(record).length===0)return json({error:"اطلاعات این مورد معتبر نیست."},500);
+    const existing=await env.DB.prepare('SELECT id FROM "'+table+'" WHERE id=?').bind(item.entity_id).first();
+    if(existing)return json({error:"این مورد از قبل در سایت موجود است؛ ابتدا آن را بررسی کنید."},409);
+    const columns=Object.keys(record),quoted=columns.map(c=>'"'+c.replace(/"/g,'""')+'"').join(",");
+    const placeholders=columns.map(()=>"?").join(",");
+    await env.DB.prepare('INSERT INTO "'+table+'" ('+quoted+') VALUES ('+placeholders+')').bind(...columns.map(c=>record[c])).run();
+    await env.DB.prepare("DELETE FROM admin_trash WHERE id=?").bind(trashId).run();
+    await writeAudit(request,env,"restore",item.entity_type,item.entity_id,"مورد از سطل زباله بازیابی شد: "+item.title);
+    return json({ok:true,restored:true});
+   }
+   if(url.pathname.startsWith("/api/admin/trash/") && request.method==="DELETE"){
+    if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
+    const user=await sessionUser(request,env);
+    if(!user||user.role!=="owner")return json({error:"حذف همیشگی فقط برای مدیر اصلی مجاز است."},403);
+    await ensureTrashTable(env);
+    const trashId=decodeURIComponent(url.pathname.split("/").pop());
+    const item=await env.DB.prepare("SELECT id,entity_type,entity_id,title FROM admin_trash WHERE id=?").bind(trashId).first();
+    if(!item)return json({error:"مورد پیدا نشد."},404);
+    await env.DB.prepare("DELETE FROM admin_trash WHERE id=?").bind(trashId).run();
+    await writeAudit(request,env,"permanent_delete",item.entity_type,item.entity_id,"مورد برای همیشه از سطل زباله حذف شد: "+item.title);
+    return json({ok:true,permanentlyDeleted:true});
    }
 
    if(url.pathname==="/api/admin/activity-log" && request.method==="GET"){
@@ -367,10 +423,10 @@ export default {
    }
    if(url.pathname.startsWith("/api/admin/club-content/") && request.method==="DELETE") {
     if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
-    const id=decodeURIComponent(url.pathname.split("/").pop());
-    const result=await env.DB.prepare("DELETE FROM club_content WHERE id=?").bind(id).run();
-    if(result.meta?.changes)await writeAudit(request,env,"delete","club_content",id,"محتوای کلپ حذف شد.");
-    return json({ok:true,deleted:result.meta?.changes||0});
+    const id=decodeURIComponent(url.pathname.split("/").pop()),user=await sessionUser(request,env);
+    const moved=await moveToTrash(env,"club_content","club_content",id,user);
+    if(moved)await writeAudit(request,env,"trash","club_content",id,"محتوای کلپ به سطل زباله منتقل شد.");
+    return json({ok:true,deleted:moved?1:0,trashed:moved});
    }
    if((url.pathname==="/api/admin/club-content" || url.pathname.startsWith("/api/admin/club-content/")) && ["POST","PUT"].includes(request.method)) {
     if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
