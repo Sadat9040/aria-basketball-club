@@ -223,8 +223,8 @@ async function loadPlayers(){
  const r=await fetch('../api/players',{headers:{'x-admin-key':key}}); if(!r.ok) throw new Error('کلید مدیریتی نادرست است یا دیتابیس آماده نیست.');
  records=await r.json(); render();
  document.getElementById('totalCount').textContent=records.length;
- document.getElementById('currentCount').textContent=records.filter(x=>x.status==='current').length;
- document.getElementById('formerCount').textContent=records.filter(x=>x.status==='former').length;
+ document.getElementById('currentCount').textContent=records.filter(x=>x.status!=='former'&&x.category!=='former').length;
+ document.getElementById('formerCount').textContent=records.filter(x=>x.status==='former'||x.category==='former').length;
 }
 form.addEventListener('submit',async e=>{
  e.preventDefault();
@@ -241,7 +241,7 @@ form.addEventListener('submit',async e=>{
    photoUrl=uploadData.url;
   } catch(err){ alert(err.message||'آپلود عکس انجام نشد. لطفاً دوباره تلاش کنید.'); return; }
  }
- const item={name:val('name'),nameEn:val('nameEn'),category:val('category'),position:val('position'),positionEn:val('position'),jerseyNumber:val('number'),dob:val('dob'),height:val('height'),basketballStart:val('start'),joiningYear:val('join'),status:val('status').includes('Former')?'former':'current',nationalTeamVerified:val('national')==='1',nationalTeamDetails:val('nationalDetails'),nationalTeamDetailsEn:val('nationalDetailsEn'),previousClubs:val('clubs'),previousClubsEn:val('clubsEn'),awards:val('awards'),awardsEn:val('awardsEn'),bio:val('bio'),bioEn:val('bioEn'),photo:photoUrl};
+ const item={name:val('name'),nameEn:val('nameEn'),category:val('category'),position:val('position'),positionEn:val('position'),jerseyNumber:val('number'),dob:val('dob'),height:val('height'),basketballStart:val('start'),joiningYear:val('join'),status:(val('category')==='former'||val('status').includes('Former'))?'former':'current',nationalTeamVerified:val('national')==='1',nationalTeamDetails:val('nationalDetails'),nationalTeamDetailsEn:val('nationalDetailsEn'),previousClubs:val('clubs'),previousClubsEn:val('clubsEn'),awards:val('awards'),awardsEn:val('awardsEn'),bio:val('bio'),bioEn:val('bioEn'),photo:photoUrl};
  const r=await fetch(editingId?'../api/players/'+encodeURIComponent(editingId):'../api/players',{method:editingId?'PUT':'POST',headers:{'content-type':'application/json','x-admin-key':key},body:JSON.stringify(item)});
  const data=await r.json(); if(!r.ok){alert(data.error||'ذخیره انجام نشد.');return;}
  alert(editingId?'تغییرات بازیکن ذخیره شد.':'معلومات بازیکن ذخیره شد.'); editingId=null; form.reset(); form.querySelector('button[type=submit]').textContent='ذخیره بازیکن در دیتابیس'; await loadPlayers();
