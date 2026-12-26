@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101b33">
-<title>پنل مدیریت بازیکنان | Aria Basketball Club</title>
+<title>داشبورد مدیریت کلپ آریا | Aria Basketball Club</title>
 <style>
 :root{--navy:#101b33;--navy2:#172747;--gold:#d8b15e;--orange:#e97835;--paper:#f5f3ee;--ink:#182238;--muted:#697386;--line:#e4dfd3;--white:#fff}
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--paper);color:var(--ink);font-family:Tahoma,"Segoe UI",Arial,sans-serif}.top{height:5px;background:linear-gradient(90deg,var(--orange),var(--gold),var(--orange))}.header{background:var(--navy);color:#fff;padding:18px 5%;display:flex;align-items:center;justify-content:space-between;gap:15px}.brand{display:flex;align-items:center;gap:12px}.crest{width:44px;height:50px;display:grid;place-items:center;background:linear-gradient(145deg,#f2d58e,var(--gold));color:var(--navy);font-weight:900;clip-path:polygon(7% 0,93% 0,88% 73%,50% 100%,12% 73%)}.brand strong{display:block}.brand small{color:#d9c18a;letter-spacing:1px}.header a{color:#f1d99d;font-size:13px}.wrap{max-width:1180px;margin:30px auto;padding:0 18px}.intro{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:22px}.eyebrow{color:#a8792f;font-size:12px;font-weight:bold}.intro h1{margin:7px 0;font-size:27px;color:var(--navy)}.intro p{margin:0;color:var(--muted);font-size:13px;line-height:1.9}.notice{background:#fff7e7;border:1px solid #ead7ad;border-right:4px solid var(--orange);padding:13px 16px;border-radius:10px;font-size:12px;line-height:1.9;margin-bottom:20px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}.dashboard-links{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 22px}.dashboard-links a{display:inline-flex;align-items:center;padding:12px 16px;border:1px solid #e5dcc8;border-radius:10px;background:#fff;color:var(--navy);font-size:13px;font-weight:bold;text-decoration:none;box-shadow:0 5px 16px #101b3308}.dashboard-links a:hover{background:#f8f3e8;border-color:var(--gold)}.stat,.panel{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px #101b3308}.stat{padding:17px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:25px;color:var(--navy);margin-top:8px}.layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(260px,.75fr);gap:18px}.panel{padding:20px}.panel h2{font-size:17px;margin:0 0 17px;color:var(--navy)}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.field{display:flex;flex-direction:column;gap:7px}.field.full{grid-column:1/-1}label{font-size:12px;font-weight:bold;color:#39445a}input,select,textarea{width:100%;padding:11px 12px;border:1px solid #d9dce2;border-radius:8px;background:#fff;font:13px Tahoma,Arial;color:var(--ink);outline:none}input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px #d8b15e22}textarea{min-height:82px;resize:vertical}.hint{font-size:10px;color:var(--muted);line-height:1.7}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:17px}.btn{border:0;border-radius:8px;padding:11px 17px;font:13px Tahoma;cursor:pointer}.primary{background:var(--navy);color:#fff}.secondary{background:#f1eadb;color:var(--navy)}.side-list{padding:0;margin:0;list-style:none}.side-list li{padding:12px 0;border-bottom:1px solid #eee;font-size:12px;line-height:1.8}.side-list li:last-child{border:0}.side-list b{display:block;color:var(--navy)}.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0 12px}.toolbar input{max-width:300px}.toolbar select{max-width:190px}.empty{padding:32px 15px;text-align:center;color:var(--muted);font-size:13px;line-height:2}.empty strong{display:block;color:var(--navy);font-size:15px;margin-bottom:5px}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:650px;font-size:12px}th,td{text-align:right;padding:12px;border-bottom:1px solid #eee}th{background:#f8f6f1;color:#596174}footer{text-align:center;padding:25px;color:#7c8492;font-size:11px}
@@ -66,13 +66,18 @@ footer{padding:32px}
 @media(max-width:800px){.wrap{margin:22px auto;padding:0 14px}.panel{padding:18px}.stats{gap:10px}.stat{padding:16px}.stat strong{font-size:25px}}
 @media(max-width:520px){#authPanel{margin:28px auto!important;padding:25px 19px!important;border-radius:14px!important}.header{padding:13px 15px}.brand small{font-size:9px}.header a{font-size:11px;padding:9px}.intro{margin-bottom:18px}.panel{padding:16px}.stats{grid-template-columns:1fr 1fr}.stats .stat:last-child{grid-column:1/-1}}
 
-.admin-section-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:18px}.admin-section-button{appearance:none;text-align:right;border:1px solid var(--line);border-radius:13px;padding:17px;background:#fff;color:var(--ink);cursor:pointer;min-height:90px;display:flex;flex-direction:column;gap:7px;transition:.15s}.admin-section-button strong{font-size:16px;color:var(--navy)}.admin-section-button span{font-size:12px;color:var(--muted);line-height:1.8}.admin-section-button:hover,.admin-section-button.active{border-color:var(--gold);background:#fffaf0;box-shadow:0 3px 12px #17253a12}.admin-section-button.active{outline:2px solid #d5a94a33}@media(max-width:520px){.admin-section-grid{grid-template-columns:1fr 1fr}.admin-section-button{padding:13px;min-height:100px}.admin-section-button strong{font-size:14px}}</style>
+.admin-section-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:18px}.admin-section-button{appearance:none;text-align:right;border:1px solid var(--line);border-radius:13px;padding:17px;background:#fff;color:var(--ink);cursor:pointer;min-height:90px;display:flex;flex-direction:column;gap:7px;transition:.15s}.admin-section-button strong{font-size:16px;color:var(--navy)}.admin-section-button span{font-size:12px;color:var(--muted);line-height:1.8}.admin-section-button:hover,.admin-section-button.active{border-color:var(--gold);background:#fffaf0;box-shadow:0 3px 12px #17253a12}.admin-section-button.active{outline:2px solid #d5a94a33}@media(max-width:520px){.admin-section-grid{grid-template-columns:1fr 1fr}.admin-section-button{padding:13px;min-height:100px}.admin-section-button strong{font-size:14px}}
+/* Clear, grouped dashboard layout */
+.dashboard-overview{margin:20px 0 22px}.dashboard-key-stats{grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 12px}.dashboard-key-stats .stat{min-height:112px;border-top:3px solid var(--gold)}.dashboard-key-stats .stat strong{font-size:32px}.more-stats{background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px 16px}.more-stats summary{cursor:pointer;color:var(--navy);font-size:13px;font-weight:bold}.dashboard-extra-stats{grid-template-columns:repeat(3,minmax(0,1fr));margin:14px 0 2px}.dashboard-extra-stats .stat{padding:14px}.dashboard-extra-stats .stat strong{font-size:23px}.admin-menu-panel>h2{margin-bottom:8px}.admin-category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-top:18px}.admin-category{background:#faf9f6;border:1px solid #e9e4d9;border-radius:14px;padding:16px;min-width:0}.admin-category h3{margin:0 0 5px;color:var(--navy);font-size:15px}.admin-category>p{margin:0;color:var(--muted);font-size:11px;line-height:1.7}.admin-category .admin-section-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}.admin-category .admin-section-button{min-height:84px;padding:12px;border-radius:10px}.admin-category .admin-section-button strong{font-size:13px}.admin-category .admin-section-button span{font-size:11px}.admin-tools-category{grid-column:1/-1}.admin-tools-category .admin-section-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.admin-section-button.active{background:#fff5df;border-color:var(--gold)}
+@media(max-width:760px){.dashboard-key-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-extra-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-category-grid{grid-template-columns:1fr}.admin-tools-category{grid-column:auto}.admin-tools-category .admin-section-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.dashboard-key-stats .stat{min-height:95px;padding:13px}.dashboard-key-stats .stat strong{font-size:26px}.admin-category{padding:13px}.admin-category .admin-section-grid,.admin-tools-category .admin-section-grid{grid-template-columns:1fr}.admin-category .admin-section-button{min-height:70px}}
+</style>
 </head>
 <body>
 <div class="top"></div>
 <header class="header"><div class="brand"><div class="crest">ABC</div><div><strong>کلپ بسکتبال آریا</strong><small>ARIA BASKETBALL CLUB</small></div></div><a href="../index.html">بازگشت به وب‌سایت ←</a></header>
 <main class="wrap">
-<section class="intro"><div><div class="eyebrow">CLUB MANAGEMENT · PLAYER RECORDS</div><h1>مدیریت بازیکنان</h1><p>ثبت و تنظیم مشخصات بازیکنان تیم‌های آریا</p></div></section>
+<section class="intro"><div><div class="eyebrow">ARIA BASKETBALL CLUB · CONTROL CENTER</div><h1>داشبورد مدیریت کلپ آریا</h1><p>از این بخش تمام اطلاعات، مسابقات و محتوای وب‌سایت کلپ را به‌آسانی مدیریت کنید.</p></div></section>
 <section id="authPanel" class="panel" style="max-width:520px;margin:0 auto 22px">
  <h2 id="authTitle">ورود به پنل مدیریت</h2>
  <p class="hint" id="authHelp">با ایمیل و رمز عبور وارد شوید.</p>
@@ -97,22 +102,49 @@ footer{padding:32px}
 <input id="adminKey" type="hidden" value="">
 <div id="adminApp" hidden>
 <div class="notice" id="roleNotice">شما با حساب مدیریت وارد شده‌اید.</div>
-<section class="stats" data-admin-section="dashboard"><div class="stat"><small>تمام بازیکنان / Total players</small><strong id="totalCount">۰</strong></div><div class="stat"><small>بازیکنان فعلی / Current</small><strong id="currentCount">۰</strong></div><div class="stat"><small>بازیکنان سابق / Former</small><strong id="formerCount">۰</strong></div><div class="stat"><small>اعلانات / Announcements</small><strong id="dashAnnouncements">۰</strong></div><div class="stat"><small>مربیان / Coaches</small><strong id="dashCoaches">۰</strong></div><div class="stat"><small>تیم‌ها / Teams</small><strong id="dashTeams">۰</strong></div><div class="stat"><small>مسابقات / Matches</small><strong id="dashMatches">۰</strong></div><div class="stat"><small>افتخارات / Achievements</small><strong id="dashAchievements">۰</strong></div><div class="stat"><small>خبرها / News</small><strong id="dashNews">۰</strong></div><div class="stat"><small>گالری / Gallery</small><strong id="dashGallery">۰</strong></div><div class="stat"><small>کادر کلپ / Staff</small><strong id="dashStaff">۰</strong></div><div class="stat"><small>تاریخچه / History</small><strong id="dashHistory">۰</strong></div><div class="stat"><small>پیام‌های خوانده‌نشده / Unread messages</small><strong id="dashUnreadMessages">۰</strong></div></section><section class="panel" id="adminSectionMenu" style="margin-top:18px">
-<h2>بخش‌های مدیریت سایت</h2><p class="hint">روی بخش مورد نظر کلید کنید؛ فقط همان بخش نمایش داده می‌شود.</p>
-<div class="admin-section-grid">
-<button type="button" class="admin-section-button active" data-open-section="dashboard"><strong>داشبورد</strong><span>آمار و خلاصه فعالیت‌ها</span></button>
-<button type="button" class="admin-section-button" data-open-section="players"><strong>بازیکنان</strong><span>ثبت، ویرایش و آرشیف</span></button>
+<section class="dashboard-overview" data-admin-section="dashboard">
+<div class="stats dashboard-key-stats">
+<div class="stat"><small>تمام بازیکنان</small><strong id="totalCount">۰</strong></div>
+<div class="stat"><small>مسابقات ثبت‌شده</small><strong id="dashMatches">۰</strong></div>
+<div class="stat"><small>اعلانات و رویدادها</small><strong id="dashAnnouncements">۰</strong></div>
+<div class="stat"><small>پیام‌های خوانده‌نشده</small><strong id="dashUnreadMessages">۰</strong></div>
+</div>
+<details class="more-stats"><summary>مشاهده آمار بیشتر کلپ</summary>
+<div class="stats dashboard-extra-stats">
+<div class="stat"><small>بازیکنان فعلی / Current</small><strong id="currentCount">۰</strong></div>
+<div class="stat"><small>بازیکنان سابق / Former</small><strong id="formerCount">۰</strong></div>
+<div class="stat"><small>مربیان / Coaches</small><strong id="dashCoaches">۰</strong></div>
+<div class="stat"><small>تیم‌ها / Teams</small><strong id="dashTeams">۰</strong></div>
+<div class="stat"><small>افتخارات / Achievements</small><strong id="dashAchievements">۰</strong></div>
+<div class="stat"><small>خبرها / News</small><strong id="dashNews">۰</strong></div>
+<div class="stat"><small>گالری / Gallery</small><strong id="dashGallery">۰</strong></div>
+<div class="stat"><small>کادر کلپ / Staff</small><strong id="dashStaff">۰</strong></div>
+<div class="stat"><small>تاریخچه / History</small><strong id="dashHistory">۰</strong></div>
+</div></details></section><section class="panel admin-menu-panel" id="adminSectionMenu" style="margin-top:18px">
+<h2>بخش‌های مدیریت سایت</h2><p class="hint">برای شروع، یکی از دسته‌بندی‌ها را انتخاب کنید. فقط بخش انتخاب‌شده باز می‌شود.</p>
+<div class="admin-category-grid">
+<div class="admin-category"><h3>بازیکنان و کادر فنی</h3><p>مدیریت افراد و ساختار تیم‌ها</p><div class="admin-section-grid">
+<button type="button" class="admin-section-button" data-open-section="players"><strong>بازیکنان</strong><span>ثبت، ویرایش و آرشیف بازیکنان</span></button>
+<button type="button" class="admin-section-button" data-open-section="clubcontent"><strong>مربیان و محتوای کلپ</strong><span>مربیان، تیم‌ها، کادر و تاریخچه</span></button>
+</div></div>
+<div class="admin-category"><h3>مسابقات و رقابت‌ها</h3><p>برنامه‌ها، نتایج و جدول لیگ</p><div class="admin-section-grid">
 <button type="button" class="admin-section-button" data-open-section="announcements"><strong>اعلانات و رویدادها</strong><span>اعلان‌های فدراسیون و مسابقات</span></button>
-<button type="button" class="admin-section-button" data-open-section="clubcontent"><strong>محتوای کلپ</strong><span>مربیان، تیم‌ها، مسابقات، افتخارات، خبرها و گالری</span></button>
-<button type="button" class="admin-section-button" data-open-section="clubcontent" id="coverageSectionButton"><strong>گزارش تصویری تمرینات و مسابقات</strong><span>آپلود عکس‌ها و نشر لینک ویدیوها</span></button>
 <button type="button" class="admin-section-button" data-open-section="standings"><strong>جدول رده‌بندی</strong><span>ثبت تیم‌ها و آمار رقابت‌ها</span></button>
+</div></div>
+<div class="admin-category"><h3>رسانه و خبرها</h3><p>عکس‌ها، ویدیوها و گزارش‌ها</p><div class="admin-section-grid">
+<button type="button" class="admin-section-button" data-open-section="clubcontent" id="coverageSectionButton"><strong>گزارش تصویری تمرینات و مسابقات</strong><span>آپلود عکس‌ها و ویدیوها</span></button>
+</div></div>
+<div class="admin-category"><h3>تنظیمات وب‌سایت</h3><p>کنترول ظاهر و متن‌های سایت</p><div class="admin-section-grid">
 <button type="button" class="admin-section-button" data-open-section="homepage"><strong>تنظیمات صفحه اصلی</strong><span>عنوان و توضیحات صفحه نخست</span></button>
 <button type="button" class="admin-section-button" data-open-section="sitecontent"><strong>متن‌های عمومی سایت</strong><span>معرفی، ارزش‌ها، تماس و فوتر</span></button>
+</div></div>
+<div class="admin-category admin-tools-category"><h3>مدیریت و ابزارهای مدیر</h3><p>امنیت، پیام‌ها و نگهداری اطلاعات</p><div class="admin-section-grid">
+<button type="button" class="admin-section-button" data-open-section="messages" id="messagesSectionButton"><strong>پیام‌های بازدیدکنندگان</strong><span>مشاهده و مدیریت پیام‌های دریافتی</span></button>
 <button type="button" class="admin-section-button" data-open-section="users" id="usersSectionButton"><strong>مدیریت حساب‌ها</strong><span>مدیریت ویرایشگرها</span></button>
 <button type="button" class="admin-section-button" data-open-section="backup" id="backupSectionButton"><strong>نسخه پشتیبان</strong><span>دانلود امن اطلاعات سایت</span></button>
 <button type="button" class="admin-section-button" data-open-section="activity" id="activitySectionButton"><strong>تاریخچه فعالیت‌ها</strong><span>مشاهده تغییرات مدیران و ویرایشگرها</span></button>
 <button type="button" class="admin-section-button" data-open-section="trash" id="trashSectionButton"><strong>سطل زباله</strong><span>بازیابی یا حذف همیشگی اطلاعات</span></button>
-<button type="button" class="admin-section-button" data-open-section="messages" id="messagesSectionButton"><strong>پیام‌های بازدیدکنندگان</strong><span>مشاهده و مدیریت پیام‌های دریافتی</span></button>
+</div></div>
 </div></section>
 <section class="panel" data-admin-section="backup" id="backupPanel" style="margin-top:22px">
  <h2>نسخه پشتیبان اطلاعات سایت</h2>
