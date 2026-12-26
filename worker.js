@@ -25,7 +25,7 @@ async function passwordHash(password,salt){const key=await crypto.subtle.importK
 function cookieValue(request,name){const raw=request.headers.get("Cookie")||"";const part=raw.split(";").map(x=>x.trim()).find(x=>x.startsWith(name+"="));return part?decodeURIComponent(part.slice(name.length+1)):"";}
 function sameOrigin(request){const origin=request.headers.get("Origin");if(!origin)return request.method==="GET";try{return new URL(origin).host===new URL(request.url).host;}catch{return false;}}
 async function sessionUser(request,env){const token=cookieValue(request,"aria_admin_session");if(!token)return null;const hash=await digest(token);const row=await env.DB.prepare("SELECT u.id,u.email,u.role,u.active FROM admin_sessions s JOIN admin_users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>CURRENT_TIMESTAMP AND u.active=1").bind(hash).first();return row||null;}
-async function authorized(request,env){const user=await sessionUser(request,env);if(user)return user;if(env.ADMIN_API_KEY&&request.headers.get("x-admin-key")===env.ADMIN_API_KEY)return {id:"legacy",email:OWNER_EMAIL,role:"owner",legacy:true};return null;}
+async function authorized(request,env){const user=await sessionUser(request,env);if(user)return user;const owner=await env.DB.prepare("SELECT id FROM admin_users WHERE role='owner' LIMIT 1").first();if(!owner&&env.ADMIN_API_KEY&&request.headers.get("x-admin-key")===env.ADMIN_API_KEY)return {id:"legacy",email:OWNER_EMAIL,role:"owner",legacy:true};return null;}
 function sessionCookie(token){return "aria_admin_session="+encodeURIComponent(token)+"; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age="+(SESSION_HOURS*3600);}
 export default {
  async fetch(request, env) {
