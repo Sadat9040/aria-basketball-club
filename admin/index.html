@@ -294,7 +294,7 @@ async function loadActivityLog(){
   const response=await fetch('../api/admin/activity-log',{cache:'no-store'}),data=await response.json();
   if(!response.ok)throw new Error(data.error||'بارگیری تاریخچه ناموفق بود.');
   if(!data.length){rows.innerHTML='<tr><td colspan="6">هنوز فعالیتی ثبت نشده است. تغییرات بعدی اینجا نمایش داده می‌شود.</td></tr>';return;}
-  const actionNames={create:'ایجاد',update:'ویرایش',delete:'حذف'};
+  const actionNames={create:'ایجاد',update:'ویرایش',delete:'حذف',trash:'انتقال به سطل زباله',restore:'بازیابی',permanent_delete:'حذف همیشگی'};
   const typeNames={player:'بازیکن',announcement:'اعلان',club_content:'محتوای کلپ',editor:'حساب ویرایشگر',site_settings:'تنظیمات سایت'};
   rows.innerHTML=data.map(item=>'<tr><td>'+escapeText(item.user_email)+'</td><td>'+ (item.user_role==='owner'?'مدیر اصلی':'ویرایشگر')+'</td><td>'+ (actionNames[item.action]||escapeText(item.action))+'</td><td>'+ (typeNames[item.entity_type]||escapeText(item.entity_type))+'</td><td>'+escapeText(item.summary)+'</td><td>'+escapeText(item.created_at)+'</td></tr>').join('');
  }catch(error){rows.innerHTML='<tr><td colspan="6">'+escapeText(error.message||'خطا در بارگیری تاریخچه')+'</td></tr>';}
