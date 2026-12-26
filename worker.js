@@ -15,13 +15,84 @@ function toAnnouncement(r){return {id:r.id,title:r.title,titleEn:r.title_en,roun
 function toClubContent(r){return {id:r.id,type:r.type,title:r.title,titleEn:r.title_en,subtitle:r.subtitle||"",subtitleEn:r.subtitle_en||"",body:r.body||"",bodyEn:r.body_en||"",eventDate:r.event_date||"",venue:r.venue||"",venueEn:r.venue_en||"",imageUrl:r.image_url||"",extra:r.extra||"",extraEn:r.extra_en||"",status:r.status};}
 function clean(v) { return v == null ? null : String(v).trim().slice(0,5000); }
 function cleanPhoto(v) { return v == null ? null : String(v).trim().slice(0,1500000); }
+
+const OWNER_EMAIL = "asdat21@gmail.com";
+const SESSION_HOURS = 12;
+const bytesToHex = b => Array.from(new Uint8Array(b), x => x.toString(16).padStart(2,"0")).join("");
+const randomToken = n => { const b=crypto.getRandomValues(new Uint8Array(n)); return btoa(String.fromCharCode(...b)).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,""); };
+async function digest(value){return bytesToHex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)));}
+async function passwordHash(password,salt){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:new TextEncoder().encode(salt),iterations:310000,hash:"SHA-256"},key,256);return bytesToHex(bits);}
+function cookieValue(request,name){const raw=request.headers.get("Cookie")||"";const part=raw.split(";").map(x=>x.trim()).find(x=>x.startsWith(name+"="));return part?decodeURIComponent(part.slice(name.length+1)):"";}
+function sameOrigin(request){const origin=request.headers.get("Origin");if(!origin)return request.method==="GET";try{return new URL(origin).host===new URL(request.url).host;}catch{return false;}}
+async function sessionUser(request,env){const token=cookieValue(request,"aria_admin_session");if(!token)return null;const hash=await digest(token);const row=await env.DB.prepare("SELECT u.id,u.email,u.role,u.active FROM admin_sessions s JOIN admin_users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>CURRENT_TIMESTAMP AND u.active=1").bind(hash).first();return row||null;}
+async function authorized(request,env){const user=await sessionUser(request,env);if(user)return user;if(env.ADMIN_API_KEY&&request.headers.get("x-admin-key")===env.ADMIN_API_KEY)return {id:"legacy",email:OWNER_EMAIL,role:"owner",legacy:true};return null;}
+function sessionCookie(token){return "aria_admin_session="+encodeURIComponent(token)+"; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age="+(SESSION_HOURS*3600);}
 export default {
  async fetch(request, env) {
   const url=new URL(request.url);
   if(url.pathname.startsWith("/api/")) {
+   if(url.pathname==="/api/auth/status" && request.method==="GET"){
+    const owner=await env.DB.prepare("SELECT id FROM admin_users WHERE role='owner' AND active=1 LIMIT 1").first();
+    const user=await sessionUser(request,env);
+    return json({setupRequired:!owner,ownerEmail:OWNER_EMAIL,user:user?{email:user.email,role:user.role}:null});
+   }
+   if(url.pathname==="/api/auth/setup" && request.method==="POST"){
+    if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
+    const existing=await env.DB.prepare("SELECT id FROM admin_users WHERE role='owner' LIMIT 1").first();
+    if(existing)return json({error:"حساب مدیر اصلی قبلاً ساخته شده است."},409);
+    const d=await request.json();
+    if(String(d.email||"").trim().toLowerCase()!==OWNER_EMAIL || !env.ADMIN_API_KEY || request.headers.get("x-admin-key")!==env.ADMIN_API_KEY)return json({error:"ایمیل مدیر اصلی یا تأیید اولیه درست نیست."},401);
+    if(typeof d.password!=="string"||d.password.length<12)return json({error:"رمز عبور باید حداقل ۱۲ حرف داشته باشد."},400);
+    const salt=randomToken(16),hash=await passwordHash(d.password,salt),id=crypto.randomUUID();
+    await env.DB.prepare("INSERT INTO admin_users(id,email,password_hash,password_salt,role,active) VALUES(?,?,?,?,'owner',1)").bind(id,OWNER_EMAIL,hash,salt).run();
+    const token=randomToken(32),tokenHash=await digest(token);
+    await env.DB.prepare("INSERT INTO admin_sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,datetime('now','+12 hours'))").bind(crypto.randomUUID(),id,tokenHash).run();
+    return new Response(JSON.stringify({ok:true,user:{email:OWNER_EMAIL,role:"owner"}}),{headers:{"content-type":"application/json","cache-control":"no-store","set-cookie":sessionCookie(token)}});
+   }
+   if(url.pathname==="/api/auth/login" && request.method==="POST"){
+    if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
+    const d=await request.json(),email=String(d.email||"").trim().toLowerCase(),ip=request.headers.get("CF-Connecting-IP")||"unknown";
+    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM admin_login_attempts WHERE email=? AND ip_address=? AND attempted_at>datetime('now','-15 minutes') AND success=0").bind(email,ip).first();
+    if((recent?.n||0)>=5)return json({error:"تلاش‌های ورود زیاد بوده است. ۱۵ دقیقه بعد دوباره تلاش کنید."},429);
+    const user=await env.DB.prepare("SELECT * FROM admin_users WHERE email=? AND active=1").bind(email).first();
+    const valid=!!user&&typeof d.password==="string"&&await passwordHash(d.password,user.password_salt)===user.password_hash;
+    await env.DB.prepare("INSERT INTO admin_login_attempts(email,ip_address,success) VALUES(?,?,?)").bind(email,ip,valid?1:0).run();
+    if(!valid)return json({error:"ایمیل یا رمز عبور نادرست است."},401);
+    const token=randomToken(32),tokenHash=await digest(token);
+    await env.DB.prepare("INSERT INTO admin_sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,datetime('now','+12 hours'))").bind(crypto.randomUUID(),user.id,tokenHash).run();
+    return new Response(JSON.stringify({ok:true,user:{email:user.email,role:user.role}}),{headers:{"content-type":"application/json","cache-control":"no-store","set-cookie":sessionCookie(token)}});
+   }
+   if(url.pathname==="/api/auth/logout" && request.method==="POST"){
+    if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
+    const token=cookieValue(request,"aria_admin_session");if(token)await env.DB.prepare("DELETE FROM admin_sessions WHERE token_hash=?").bind(await digest(token)).run();
+    return new Response(JSON.stringify({ok:true}),{headers:{"content-type":"application/json","cache-control":"no-store","set-cookie":"aria_admin_session=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0"}});
+   }
+   if(url.pathname==="/api/auth/users" && request.method==="GET"){
+    const user=await sessionUser(request,env);if(!user||user.role!=="owner")return json({error:"این بخش فقط برای مدیر اصلی است."},403);
+    const {results=[]}=await env.DB.prepare("SELECT id,email,role,active,created_at FROM admin_users ORDER BY created_at").all();return json(results);
+   }
+   if(url.pathname==="/api/auth/users" && request.method==="POST"){
+    if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
+    const user=await sessionUser(request,env);if(!user||user.role!=="owner")return json({error:"این بخش فقط برای مدیر اصلی است."},403);
+    const d=await request.json(),email=String(d.email||"").trim().toLowerCase();
+    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||email===OWNER_EMAIL)return json({error:"ایمیل ویرایشگر معتبر نیست."},400);
+    if(typeof d.password!=="string"||d.password.length<12)return json({error:"رمز عبور باید حداقل ۱۲ حرف داشته باشد."},400);
+    const salt=randomToken(16),hash=await passwordHash(d.password,salt);
+    try{await env.DB.prepare("INSERT INTO admin_users(id,email,password_hash,password_salt,role,active) VALUES(?,?,?,?,'editor',1)").bind(crypto.randomUUID(),email,hash,salt).run();}catch{return json({error:"این ایمیل قبلاً ثبت شده یا ذخیره ناموفق بود."},409);}
+    return json({ok:true});
+   }
+   if(url.pathname.startsWith("/api/auth/users/") && request.method==="DELETE"){
+    if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
+    const user=await sessionUser(request,env);if(!user||user.role!=="owner")return json({error:"این بخش فقط برای مدیر اصلی است."},403);
+    const id=decodeURIComponent(url.pathname.split("/").pop());
+    await env.DB.prepare("DELETE FROM admin_sessions WHERE user_id=?").bind(id).run();
+    const result=await env.DB.prepare("DELETE FROM admin_users WHERE id=? AND role='editor'").bind(id).run();
+    if(!result.meta.changes)return json({error:"حساب ویرایشگر پیدا نشد."},404);return json({ok:true});
+   }
+
    if(request.method==="OPTIONS") return new Response(null,{headers:{"access-control-allow-origin":"*","access-control-allow-methods":"GET,POST,PUT,OPTIONS","access-control-allow-headers":"content-type,x-admin-key"}});
    if(url.pathname==="/api/uploads" && request.method==="POST") {
-    if(!env.ADMIN_API_KEY || request.headers.get("x-admin-key")!==env.ADMIN_API_KEY) return json({error:"دسترسی مدیر تأیید نشد."},401);
+    if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
     if(!env.GETPRONTO_API_KEY) return json({error:"کلید Get Pronto در Cloudflare تنظیم نشده است."},503);
     let form;
     try { form=await request.formData(); } catch { return json({error:"فایل عکس دریافت نشد."},400); }
