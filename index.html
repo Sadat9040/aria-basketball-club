@@ -128,9 +128,10 @@ body[dir="ltr"] .eyebrow:before{display:none}body[dir="ltr"] .eyebrow:after{cont
 <script>
 (function(){
  let language='fa';
+ try{const saved=localStorage.getItem('aria-site-language');if(saved==='en'||saved==='fa')language=saved;}catch(e){}
  const btn=document.getElementById('langBtn');
  function setLanguage(next){
-  language=next;window.ariaLanguage=next;document.documentElement.lang=next;document.body.dir=next==='fa'?'rtl':'ltr';
+  language=next;try{localStorage.setItem('aria-site-language',next);}catch(e){}window.ariaLanguage=next;document.documentElement.lang=next;document.body.dir=next==='fa'?'rtl':'ltr';
    if(window.renderAriaNationalPlayers&&window.ariaNationalPlayers)window.renderAriaNationalPlayers(window.ariaNationalPlayers);
    if(window.renderAriaClubPlayers&&window.ariaClubPlayers)window.renderAriaClubPlayers(window.ariaClubPlayers);
    if(window.renderTournamentAnnouncements&&window.ariaTournamentAnnouncements)window.renderTournamentAnnouncements(window.ariaTournamentAnnouncements);
@@ -144,7 +145,7 @@ body[dir="ltr"] .eyebrow:before{display:none}body[dir="ltr"] .eyebrow:after{cont
  menu.addEventListener('click',()=>links.classList.toggle('mobile-open'));
  links.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>links.classList.remove('mobile-open')));
  document.getElementById('year').textContent=new Date().getFullYear();
- setLanguage('fa');
+ setLanguage(language);
 })();
 
  // Public player directory includes current rosters and a permanent former-player archive.
