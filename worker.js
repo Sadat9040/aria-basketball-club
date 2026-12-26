@@ -230,6 +230,12 @@ export default {
     const {results=[]}=await env.DB.prepare("SELECT * FROM club_content ORDER BY created_at DESC").all();
     return json(results.map(toClubContent));
    }
+   if(url.pathname.startsWith("/api/admin/club-content/") && request.method==="DELETE") {
+    if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
+    const id=decodeURIComponent(url.pathname.split("/").pop());
+    const result=await env.DB.prepare("DELETE FROM club_content WHERE id=?").bind(id).run();
+    return json({ok:true,deleted:result.meta?.changes||0});
+   }
    if((url.pathname==="/api/admin/club-content" || url.pathname.startsWith("/api/admin/club-content/")) && ["POST","PUT"].includes(request.method)) {
     if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
     const d=await request.json();
