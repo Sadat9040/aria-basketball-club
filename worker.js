@@ -37,6 +37,7 @@ export default {
     return json({setupRequired:!owner,ownerEmail:OWNER_EMAIL,user:user?{email:user.email,role:user.role}:null});
    }
    if(url.pathname==="/api/auth/setup" && request.method==="POST"){
+    try {
     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
     const existing=await env.DB.prepare("SELECT id FROM admin_users WHERE role='owner' LIMIT 1").first();
     if(existing)return json({error:"حساب مدیر اصلی قبلاً ساخته شده است."},409);
@@ -48,6 +49,10 @@ export default {
     const token=randomToken(32),tokenHash=await digest(token);
     await env.DB.prepare("INSERT INTO admin_sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,datetime('now','+12 hours'))").bind(crypto.randomUUID(),id,tokenHash).run();
     return new Response(JSON.stringify({ok:true,user:{email:OWNER_EMAIL,role:"owner"}}),{headers:{"content-type":"application/json","cache-control":"no-store","set-cookie":sessionCookie(token)}});
+
+    } catch(error) {
+     return json({error:"خطای داخلی فعال‌سازی: "+String(error?.message||error||"نامشخص").slice(0,240)},500);
+    }
    }
    if(url.pathname==="/api/auth/login" && request.method==="POST"){
     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
