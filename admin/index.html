@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101b33">
+<title>پنل مدیریت بازیکنان | Aria Basketball Club</title>
+<style>
+:root{--navy:#101b33;--navy2:#172747;--gold:#d8b15e;--orange:#e97835;--paper:#f5f3ee;--ink:#182238;--muted:#697386;--line:#e4dfd3;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Tahoma,"Segoe UI",Arial,sans-serif}.top{height:5px;background:linear-gradient(90deg,var(--orange),var(--gold),var(--orange))}.header{background:var(--navy);color:#fff;padding:18px 5%;display:flex;align-items:center;justify-content:space-between;gap:15px}.brand{display:flex;align-items:center;gap:12px}.crest{width:44px;height:50px;display:grid;place-items:center;background:linear-gradient(145deg,#f2d58e,var(--gold));color:var(--navy);font-weight:900;clip-path:polygon(7% 0,93% 0,88% 73%,50% 100%,12% 73%)}.brand strong{display:block}.brand small{color:#d9c18a;letter-spacing:1px}.header a{color:#f1d99d;font-size:13px}.wrap{max-width:1180px;margin:30px auto;padding:0 18px}.intro{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:22px}.eyebrow{color:#a8792f;font-size:12px;font-weight:bold}.intro h1{margin:7px 0;font-size:27px;color:var(--navy)}.intro p{margin:0;color:var(--muted);font-size:13px;line-height:1.9}.notice{background:#fff7e7;border:1px solid #ead7ad;border-right:4px solid var(--orange);padding:13px 16px;border-radius:10px;font-size:12px;line-height:1.9;margin-bottom:20px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}.stat,.panel{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px #101b3308}.stat{padding:17px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:25px;color:var(--navy);margin-top:8px}.layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(260px,.75fr);gap:18px}.panel{padding:20px}.panel h2{font-size:17px;margin:0 0 17px;color:var(--navy)}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.field{display:flex;flex-direction:column;gap:7px}.field.full{grid-column:1/-1}label{font-size:12px;font-weight:bold;color:#39445a}input,select,textarea{width:100%;padding:11px 12px;border:1px solid #d9dce2;border-radius:8px;background:#fff;font:13px Tahoma,Arial;color:var(--ink);outline:none}input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px #d8b15e22}textarea{min-height:82px;resize:vertical}.hint{font-size:10px;color:var(--muted);line-height:1.7}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:17px}.btn{border:0;border-radius:8px;padding:11px 17px;font:13px Tahoma;cursor:pointer}.primary{background:var(--navy);color:#fff}.secondary{background:#f1eadb;color:var(--navy)}.side-list{padding:0;margin:0;list-style:none}.side-list li{padding:12px 0;border-bottom:1px solid #eee;font-size:12px;line-height:1.8}.side-list li:last-child{border:0}.side-list b{display:block;color:var(--navy)}.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0 12px}.toolbar input{max-width:300px}.toolbar select{max-width:190px}.empty{padding:32px 15px;text-align:center;color:var(--muted);font-size:13px;line-height:2}.empty strong{display:block;color:var(--navy);font-size:15px;margin-bottom:5px}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:650px;font-size:12px}th,td{text-align:right;padding:12px;border-bottom:1px solid #eee}th{background:#f8f6f1;color:#596174}footer{text-align:center;padding:25px;color:#7c8492;font-size:11px}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.stats{gap:8px}.stat{padding:12px}.stat strong{font-size:21px}}@media(max-width:520px){.fields{grid-template-columns:1fr}.field.full{grid-column:auto}.intro h1{font-size:22px}.header{padding:14px 16px}.stats{grid-template-columns:1fr 1fr}.stats .stat:last-child{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<div class="top"></div>
+<header class="header"><div class="brand"><div class="crest">ABC</div><div><strong>کلپ بسکتبال آریا</strong><small>ARIA BASKETBALL CLUB</small></div></div><a href="../index.html">بازگشت به وب‌سایت ←</a></header>
+<main class="wrap">
+<section class="intro"><div><div class="eyebrow">CLUB MANAGEMENT · PLAYER RECORDS</div><h1>مدیریت بازیکنان</h1><p>ثبت و تنظیم مشخصات بازیکنان تیم‌های آریا</p></div></section>
+<div class="notice"><b>نسخهٔ ابتدایی / پیش‌نمایش:</b> این صفحه فعلاً طرح ظاهری پنل است. هنوز ورود امن مدیران، ذخیره‌سازی دایمی و اتصال به دیتابیس فعال نشده است. لطفاً فعلاً معلومات واقعی یا حساس را ثبت نکنید.</div>
+<section class="stats"><div class="stat"><small>تمام بازیکنان / Total players</small><strong>۰</strong></div><div class="stat"><small>بازیکنان فعلی / Current</small><strong>۰</strong></div><div class="stat"><small>بازیکنان سابق / Former</small><strong>۰</strong></div></section>
+<div class="layout">
+<section class="panel"><h2>فورم ثبت بازیکن / Add player</h2>
+<form id="playerForm">
+<div class="fields">
+<div class="field"><label for="name">نام کامل *</label><input id="name" required placeholder="نام و تخلص بازیکن"></div>
+<div class="field"><label for="category">دسته‌بندی *</label><select id="category" required><option value="">انتخاب کنید</option><option>بزرگسالان / Senior</option><option>جوانان / Youth</option><option>نوجوانان / Junior</option><option>بازیکنان سابق / Former</option></select></div>
+<div class="field"><label for="position">پُست بازی / Position</label><select id="position"><option value="">انتخاب کنید</option><option>Point Guard</option><option>Shooting Guard</option><option>Small Forward</option><option>Power Forward</option><option>Center</option></select></div>
+<div class="field"><label for="number">شماره پیراهن / Jersey number</label><input id="number" type="number" min="0" max="99" placeholder="مثلاً ۱۰"></div>
+<div class="field"><label for="dob">تاریخ تولد / Date of birth</label><input id="dob" type="date"></div>
+<div class="field"><label for="height">قد / Height (cm)</label><input id="height" type="number" min="100" max="250" placeholder="مثلاً ۱۸۵"></div>
+<div class="field"><label for="start">سال آغاز بسکتبال</label><input id="start" type="number" min="1950" max="2100" placeholder="سال"></div>
+<div class="field"><label for="join">سال پیوستن به آریا</label><input id="join" type="number" min="1950" max="2100" placeholder="سال"></div>
+<div class="field"><label for="status">وضعیت بازیکن *</label><select id="status" required><option value="فعلی / Current">فعلی / Current</option><option value="سابق / Former">سابق / Former</option></select></div>
+<div class="field"><label for="national">تجربه تیم ملی</label><select id="national"><option>ندارد / No</option><option>دارد / Yes</option></select></div>
+<div class="field full"><label for="clubs">باشگاه‌های قبلی / Previous clubs</label><input id="clubs" placeholder="نام باشگاه‌ها را با کامه جدا کنید"></div>
+<div class="field full"><label for="awards">افتخارات و جوایز / Awards</label><textarea id="awards" placeholder="افتخارات، مسابقات و دستاوردها"></textarea></div>
+<div class="field full"><label for="bio">شرح کوتاه / Biography</label><textarea id="bio" placeholder="معرفی و سابقه ورزشی بازیکن"></textarea></div>
+<div class="field full"><label for="photo">عکس بازیکن / Player photo</label><input id="photo" type="file" accept="image/*"><span class="hint">بارگذاری عکس پس از فعال شدن ذخیره‌سازی امن وصل خواهد شد.</span></div>
+</div>
+<div class="actions"><button class="btn primary" type="submit">ثبت نمونه در همین صفحه</button><button class="btn secondary" type="reset">پاک‌کردن فورم</button></div>
+</form></section>
+<aside class="panel"><h2>راهنمای ثبت اطلاعات</h2><ul class="side-list"><li><b>۱. معلومات اصلی</b>نام کامل و دسته‌بندی بازیکن را دقیق وارد کنید.</li><li><b>۲. مشخصات ورزشی</b>پُست بازی، شماره پیراهن و قد را ثبت کنید.</li><li><b>۳. سوابق</b>سال آغاز بسکتبال، سال پیوستن به آریا و باشگاه‌های قبلی را اضافه کنید.</li><li><b>۴. آرشیف بازیکنان سابق</b>بازیکنان سابق حذف نمی‌شوند؛ وضعیت‌شان به «سابق» تغییر می‌کند.</li><li><b>۵. تأیید معلومات</b>پیش از انتشار، صحت معلومات و اجازه نشر عکس بررسی شود.</li></ul></aside>
+</div>
+<section class="panel" style="margin-top:20px"><h2>فهرست بازیکنان / Player list</h2><div class="toolbar"><input id="search" placeholder="جستجو بر اساس نام..."><select id="filter"><option value="">همه دسته‌ها</option><option>بزرگسالان / Senior</option><option>جوانان / Youth</option><option>نوجوانان / Junior</option><option>بازیکنان سابق / Former</option></select></div><div class="table-wrap"><table><thead><tr><th>نام</th><th>دسته‌بندی</th><th>پُست</th><th>شماره</th><th>وضعیت</th></tr></thead><tbody id="players"><tr><td colspan="5" class="empty"><strong>هنوز بازیکنی ثبت نشده است</strong>پس از فعال شدن دیتابیس، فهرست اصلی بازیکنان اینجا نمایش داده می‌شود.</td></tr></tbody></table></div></section>
+</main><footer>Aria Basketball Club · Herat, Afghanistan</footer>
+<script>
+const form=document.getElementById('playerForm'),body=document.getElementById('players'),records=[];
+form.addEventListener('submit',e=>{e.preventDefault();const item={name:document.getElementById('name').value.trim(),category:document.getElementById('category').value,position:document.getElementById('position').value,number:document.getElementById('number').value,status:document.getElementById('status').value};records.push(item);render();form.reset();alert('این فقط نمونهٔ موقت در همین صفحه است؛ معلومات پس از بستن صفحه ذخیره نمی‌ماند.');});
+function render(){const q=document.getElementById('search').value.trim().toLowerCase(),f=document.getElementById('filter').value,rows=records.filter(x=>(!f||x.category===f)&&x.name.toLowerCase().includes(q));body.innerHTML=rows.length?rows.map(x=>'<tr><td>'+escapeText(x.name)+'</td><td>'+escapeText(x.category)+'</td><td>'+escapeText(x.position||'—')+'</td><td>'+escapeText(x.number||'—')+'</td><td>'+escapeText(x.status)+'</td></tr>').join(''):'<tr><td colspan="5" class="empty">موردی پیدا نشد.</td></tr>';}
+function escapeText(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+document.getElementById('search').addEventListener('input',render);document.getElementById('filter').addEventListener('change',render);
+</script>
+</body></html>
