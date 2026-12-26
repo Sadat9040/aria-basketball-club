@@ -3,6 +3,18 @@
   "name": "aria-basketball-club",
   "compatibility_date": "2026-12-25",
   "assets": {
-    "directory": "."
-  }
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/*"
+    ]
+  },
+  "main": "worker.js",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "aria-basketball-db",
+      "database_id": "55da4571-ce09-46ba-91e2-c8ed483939dd"
+    }
+  ]
 }
