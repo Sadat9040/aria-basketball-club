@@ -285,12 +285,13 @@ footer{padding:32px}
    <div class="field"><label for="standingsTitleFa">نام رقابت به دری *</label><input id="standingsTitleFa" required maxlength="180"></div>
    <div class="field"><label for="standingsTitleEn">Competition name in English *</label><input id="standingsTitleEn" required maxlength="180"></div>
   </div>
+  <div class="field"><label><input id="standingsPublished" type="checkbox" style="width:auto;min-height:0"> انتشار این جدول در سایت عمومی</label><span class="hint">تا زمانی که این گزینه فعال نشود، جدول فقط در پنل مدیریت ذخیره می‌ماند.</span></div>
   <div class="actions" style="justify-content:space-between;margin:14px 0"><strong>تیم‌های اشتراک‌کننده</strong><button class="btn secondary" type="button" id="addStandingTeam">+ افزودن تیم</button></div>
   <div class="table-wrap"><table><thead><tr><th>نام تیم — دری</th><th>Team — English</th><th>بازی</th><th>برد</th><th>باخت</th><th>امتیاز</th><th>آریا</th><th>حذف</th></tr></thead><tbody id="standingTeamRows"></tbody></table></div>
   <div class="actions" style="margin-top:14px"><button class="btn primary" type="submit">ذخیره جدول رقابت</button><button class="btn secondary" type="reset" id="resetStandingForm">جدول جدید</button></div>
  </form>
  <h3 style="margin-top:28px">رقابت‌های ثبت‌شده</h3>
- <div class="table-wrap"><table><thead><tr><th>رقابت</th><th>تعداد تیم‌ها</th><th>عملیات</th></tr></thead><tbody id="standingCompetitionRows"><tr><td colspan="3">در حال بارگیری...</td></tr></tbody></table></div>
+ <div class="table-wrap"><table><thead><tr><th>رقابت</th><th>تعداد تیم‌ها</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="standingCompetitionRows"><tr><td colspan="4">در حال بارگیری...</td></tr></tbody></table></div>
 </section>
 <div class="actions" style="justify-content:flex-end"><button class="btn secondary" id="logoutButton" type="button">خروج از حساب</button></div>
 </div></main><footer>Aria Basketball Club · Herat, Afghanistan</footer>
@@ -313,7 +314,7 @@ async function loadStandingsAdmin(){
  const r=await fetch('../api/admin/standings',{cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error||'بارگیری جدول‌ها ناموفق بود.');
  standingCompetitions=Array.isArray(d.competitions)?d.competitions:[];
  const host=document.getElementById('standingCompetitionRows');
- host.innerHTML=standingCompetitions.length?standingCompetitions.map(c=>'<tr><td>'+escapeText(c.titleFa)+' / '+escapeText(c.titleEn)+'</td><td>'+c.teams.length+'</td><td><button type="button" class="btn secondary" data-standing-edit="'+escapeText(c.id)+'">ویرایش</button> <button type="button" class="btn secondary" data-standing-delete="'+escapeText(c.id)+'">حذف</button></td></tr>').join(''):'<tr><td colspan="3">هنوز جدولی ثبت نشده است.</td></tr>';
+ host.innerHTML=standingCompetitions.length?standingCompetitions.map(c=>'<tr><td>'+escapeText(c.titleFa)+' / '+escapeText(c.titleEn)+'</td><td>'+c.teams.length+'</td><td>'+(c.published?'منتشرشده':'پیش‌نویس')+'</td><td><button type="button" class="btn secondary" data-standing-edit="'+escapeText(c.id)+'">ویرایش</button> <button type="button" class="btn secondary" data-standing-delete="'+escapeText(c.id)+'">حذف</button></td></tr>').join(''):'<tr><td colspan="4">هنوز جدولی ثبت نشده است.</td></tr>';
 }
 standingForm.addEventListener('submit',async e=>{
  e.preventDefault();
@@ -321,7 +322,7 @@ standingForm.addEventListener('submit',async e=>{
  if(!teams.length){alert('حداقل یک تیم را ثبت کنید.');return;}
  if(teams.filter(t=>t.isAria).length>1){alert('در هر رقابت فقط یک تیم را به‌عنوان آریا مشخص کنید.');return;}
  const id=document.getElementById('standingsCompetitionId').value||('competition-'+Date.now());
- const entry={id,titleFa,titleEn,teams};
+ const entry={id,titleFa,titleEn,published:document.getElementById('standingsPublished').checked,teams};
  const next=standingCompetitions.filter(c=>c.id!==id);next.push(entry);
  const r=await fetch('../api/admin/standings',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({competitions:next})});
  const d=await r.json();if(!r.ok){alert(d.error||'ذخیره جدول ناموفق بود.');return;}
@@ -330,7 +331,7 @@ standingForm.addEventListener('submit',async e=>{
 document.getElementById('addStandingTeam').addEventListener('click',()=>addStandingTeamRow());
 document.getElementById('resetStandingForm').addEventListener('click',()=>setTimeout(resetStandingEditor,0));
 document.getElementById('standingCompetitionRows').addEventListener('click',async e=>{
- const edit=e.target.closest('[data-standing-edit]');if(edit){const c=standingCompetitions.find(x=>x.id===edit.dataset.standingEdit);if(!c)return;document.getElementById('standingsCompetitionId').value=c.id;document.getElementById('standingsTitleFa').value=c.titleFa;document.getElementById('standingsTitleEn').value=c.titleEn;standingRows.innerHTML='';c.teams.forEach(addStandingTeamRow);standingForm.scrollIntoView({behavior:'smooth',block:'start'});return;}
+ const edit=e.target.closest('[data-standing-edit]');if(edit){const c=standingCompetitions.find(x=>x.id===edit.dataset.standingEdit);if(!c)return;document.getElementById('standingsCompetitionId').value=c.id;document.getElementById('standingsTitleFa').value=c.titleFa;document.getElementById('standingsTitleEn').value=c.titleEn;document.getElementById('standingsPublished').checked=!!c.published;standingRows.innerHTML='';c.teams.forEach(addStandingTeamRow);standingForm.scrollIntoView({behavior:'smooth',block:'start'});return;}
  const del=e.target.closest('[data-standing-delete]');if(del&&confirm('این جدول رده‌بندی حذف شود؟')){const next=standingCompetitions.filter(c=>c.id!==del.dataset.standingDelete);const r=await fetch('../api/admin/standings',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({competitions:next})});const d=await r.json();if(!r.ok){alert(d.error||'حذف جدول ناموفق بود.');return;}await loadStandingsAdmin();}
 });
 
@@ -340,6 +341,7 @@ function openAdminSection(name){
  document.querySelectorAll('[data-open-section]').forEach(btn=>btn.classList.toggle('active',btn.dataset.openSection===name));
 }
 document.querySelectorAll('[data-open-section]').forEach(btn=>btn.addEventListener('click',()=>openAdminSection(btn.dataset.openSection)));
+document.querySelector('[data-open-section="standings"]')?.addEventListener('click',()=>loadStandingsAdmin().catch(e=>alert(e.message)));
 async function loadContactMessages(){
  loadDashboardStats().catch(e=>console.warn(e));
  const rows=document.getElementById("contactMessageRows");rows.innerHTML='<tr><td colspan="5">در حال بارگیری...</td></tr>';
