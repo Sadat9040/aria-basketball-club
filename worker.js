@@ -168,6 +168,10 @@ export default {
     }
    }
    if(!env.DB) return json({error:"D1 binding is not configured"},503);
+   if(url.pathname==="/api/club-players" && request.method==="GET") {
+    const {results=[]}=await env.DB.prepare("SELECT * FROM players WHERE status IN ('current','former') ORDER BY CASE category WHEN 'senior' THEN 1 WHEN 'youth' THEN 2 WHEN 'junior' THEN 3 WHEN 'former' THEN 4 ELSE 5 END,name").all();
+    return json(results.map(toPublic));
+   }
    if(url.pathname==="/api/national-players" && request.method==="GET") {
     const {results=[]}=await env.DB.prepare("SELECT * FROM players WHERE national_team_verified=1 AND status='current' ORDER BY category,name").all();
     return json(results.map(toPublic));
