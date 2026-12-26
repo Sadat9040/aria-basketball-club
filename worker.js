@@ -41,7 +41,7 @@ export default {
     const existing=await env.DB.prepare("SELECT id FROM admin_users WHERE role='owner' LIMIT 1").first();
     if(existing)return json({error:"حساب مدیر اصلی قبلاً ساخته شده است."},409);
     const d=await request.json();
-    if(String(d.email||"").trim().toLowerCase()!==OWNER_EMAIL || !env.ADMIN_API_KEY || request.headers.get("x-admin-key")!==env.ADMIN_API_KEY)return json({error:"ایمیل مدیر اصلی یا تأیید اولیه درست نیست."},401);
+    const submittedEmail=String(d.email||"").trim().toLowerCase(); if(submittedEmail!==OWNER_EMAIL)return json({error:"ایمیل واردشده با ایمیل مدیر اصلی در تنظیمات سایت برابر نیست. ایمیل باید "+OWNER_EMAIL+" باشد."},401); if(!env.ADMIN_API_KEY || request.headers.get("x-admin-key")!==env.ADMIN_API_KEY)return json({error:"کلید تأیید اولیه با ADMIN_API_KEY در Cloudflare برابر نیست."},401);
     if(typeof d.password!=="string"||d.password.length<12)return json({error:"رمز عبور باید حداقل ۱۲ حرف داشته باشد."},400);
     const salt=randomToken(16),hash=await passwordHash(d.password,salt),id=crypto.randomUUID();
     await env.DB.prepare("INSERT INTO admin_users(id,email,password_hash,password_salt,role,active) VALUES(?,?,?,?,'owner',1)").bind(id,OWNER_EMAIL,hash,salt).run();
