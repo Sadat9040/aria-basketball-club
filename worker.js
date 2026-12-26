@@ -211,6 +211,30 @@ export default {
     }
    }
    if(!env.DB) return json({error:"D1 binding is not configured"},503);
+   if(url.pathname==="/api/contact" && request.method==="POST"){
+    if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
+    try{
+     const d=await request.json(); if(d.website)return json({ok:true});
+     const name=String(d.name||"").trim().slice(0,100),email=String(d.email||"").trim().slice(0,160),subject=String(d.subject||"").trim().slice(0,180),message=String(d.message||"").trim().slice(0,4000);
+     if(name.length<2||!email.includes("@")||!email.includes(".")||message.length<10)return json({error:"نام، ایمیل معتبر و پیام حداقل ۱۰ حرفی الزامی است."},400);
+     await env.DB.prepare("CREATE TABLE IF NOT EXISTS contact_messages (id TEXT PRIMARY KEY,name TEXT NOT NULL,email TEXT NOT NULL,subject TEXT NOT NULL,message TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'unread',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+     const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM contact_messages WHERE created_at >= datetime('now','-10 minutes') AND email=?").bind(email).first();
+     if((recent?.n||0)>=3)return json({error:"لطفاً چند دقیقه بعد دوباره تلاش کنید."},429);
+     await env.DB.prepare("INSERT INTO contact_messages (id,name,email,subject,message) VALUES (?,?,?,?,?)").bind(crypto.randomUUID(),name,email,subject||"پیام از وب‌سایت",message).run(); return json({ok:true});
+    }catch(e){return json({error:"ثبت پیام انجام نشد. لطفاً بعداً دوباره تلاش کنید."},500);}
+   }
+   if(url.pathname==="/api/admin/contact-messages" && request.method==="GET"){
+    if(!(await authorized(request,env)))return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS contact_messages (id TEXT PRIMARY KEY,name TEXT NOT NULL,email TEXT NOT NULL,subject TEXT NOT NULL,message TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'unread',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+    const {results=[]}=await env.DB.prepare("SELECT id,name,email,subject,message,status,created_at FROM contact_messages ORDER BY CASE status WHEN 'unread' THEN 0 ELSE 1 END,created_at DESC LIMIT 500").all(); return json(results);
+   }
+   if(url.pathname.startsWith("/api/admin/contact-messages/") && request.method==="PATCH"){
+    if(!(await authorized(request,env)))return json({error:"ابتدا وارد پنل مدیریت شوید."},401); const d=await request.json(); if(!["read","unread"].includes(d.status))return json({error:"وضعیت نامعتبر است."},400);
+    await env.DB.prepare("UPDATE contact_messages SET status=? WHERE id=?").bind(d.status,decodeURIComponent(url.pathname.split("/").pop())).run(); return json({ok:true});
+   }
+   if(url.pathname.startsWith("/api/admin/contact-messages/") && request.method==="DELETE"){
+    if(!(await authorized(request,env)))return json({error:"ابتدا وارد پنل مدیریت شوید."},401); await env.DB.prepare("DELETE FROM contact_messages WHERE id=?").bind(decodeURIComponent(url.pathname.split("/").pop())).run(); return json({ok:true});
+   }
    if(url.pathname==="/api/club-players" && request.method==="GET") {
     const {results=[]}=await env.DB.prepare("SELECT * FROM players WHERE status IN ('current','former') ORDER BY CASE category WHEN 'senior' THEN 1 WHEN 'youth' THEN 2 WHEN 'junior' THEN 3 WHEN 'former' THEN 4 ELSE 5 END,name").all();
     return json(results.map(toPublic));
