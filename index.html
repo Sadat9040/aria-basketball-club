@@ -31,7 +31,7 @@ body[dir="ltr"] .eyebrow:before{display:none}body[dir="ltr"] .eyebrow:after{cont
 .admin-link{padding:9px 14px;border:1px solid rgba(216,177,94,.7);border-radius:4px;color:var(--gold)!important;font-weight:bold;transition:.2s}
 .admin-link:hover{background:var(--gold);color:var(--navy)!important}
 @media(max-width:720px){.admin-link{display:inline-block!important;text-align:center;margin-top:7px}}
-</style>
+.player-directory{display:grid;gap:28px}.directory-group h3{color:var(--navy);font-size:18px;margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid #dfd8ca}.former-directory{background:#fff;padding:22px;border:1px solid #e8e1d4;border-radius:6px}.club-player-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:14px}.club-player-card{border:1px solid #e9e5dc;background:#fff;padding:12px;text-align:center;cursor:pointer;transition:.2s;color:var(--navy);font:inherit}.club-player-card:hover{transform:translateY(-3px);box-shadow:var(--shadow);border-color:var(--gold)}.club-player-card img{width:100%;height:150px;object-fit:cover;background:#eee;border-radius:3px;margin-bottom:10px}.club-player-card strong{display:block;font-size:13px}.club-player-card small{display:block;color:var(--muted);font-size:11px;margin-top:5px}.directory-empty{color:var(--muted);font-size:12px;line-height:1.9;padding:8px 0}@media(max-width:520px){.club-player-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.club-player-card img{height:125px}}</style>
 </head>
 <body>
 <div class="topbar"></div>
@@ -72,7 +72,12 @@ body[dir="ltr"] .eyebrow:before{display:none}body[dir="ltr"] .eyebrow:after{cont
 
 <section class="section" id="players"><div class="container">
  <div class="section-head"><div class="kicker" data-fa="ستاره‌های آریا" data-en="THE ABC PLAYERS">ستاره‌های آریا</div><h2 data-fa="بازیکنان کلپ" data-en="CLUB PLAYERS">بازیکنان کلپ</h2><div class="ornament"></div><p data-fa="پروفایل بازیکنان فعلی و سابق، همراه با سوابق ورزشی و افتخارات آنان." data-en="Profiles of current and former players, including their basketball history and achievements.">پروفایل بازیکنان فعلی و سابق، همراه با سوابق ورزشی و افتخارات آنان.</p></div>
- <div class="feature-grid"><article class="feature-card"><h3 data-fa="تیم بزرگ‌سالان" data-en="SENIOR ROSTER">تیم بزرگ‌سالان</h3><p data-fa="فهرست و مشخصات بازیکنان تیم بزرگ‌سالان پس از تأیید معلومات رسمی درج می‌شود." data-en="Senior team roster and player profiles will be published after official details are confirmed.">فهرست و مشخصات بازیکنان تیم بزرگ‌سالان پس از تأیید معلومات رسمی درج می‌شود.</p></article><article class="feature-card"><h3 data-fa="تیم جوانان" data-en="YOUTH ROSTER">تیم جوانان</h3><p data-fa="پروفایل بازیکنان جوان، پُست بازی، شماره پیراهن و سوابق ورزشی." data-en="Youth player profiles, positions, jersey numbers and playing history.">پروفایل بازیکنان جوان، پُست بازی، شماره پیراهن و سوابق ورزشی.</p></article><article class="feature-card"><h3 data-fa="بازیکنان سابق" data-en="FORMER PLAYERS">بازیکنان سابق</h3><p data-fa="آرشیف بازیکنان پیشین برای حفظ تاریخچه و دستاوردهای خانواده آریا." data-en="An archive of former players preserving the history and achievements of the ABC family.">آرشیف بازیکنان پیشین برای حفظ تاریخچه و دستاوردهای خانواده آریا.</p></article></div>
+ <div class="player-directory">
+  <div class="directory-group"><h3 data-fa="تیم بزرگ‌سالان" data-en="SENIOR PLAYERS">تیم بزرگ‌سالان</h3><div id="club-players-senior" class="club-player-grid"></div></div>
+  <div class="directory-group"><h3 data-fa="تیم جوانان" data-en="YOUTH PLAYERS">تیم جوانان</h3><div id="club-players-youth" class="club-player-grid"></div></div>
+  <div class="directory-group"><h3 data-fa="تیم نوجوانان" data-en="JUNIOR PLAYERS">تیم نوجوانان</h3><div id="club-players-junior" class="club-player-grid"></div></div>
+  <div class="directory-group former-directory"><h3 data-fa="آرشیف بازیکنان سابق" data-en="FORMER PLAYERS ARCHIVE">آرشیف بازیکنان سابق</h3><div id="club-players-former" class="club-player-grid"></div></div>
+ </div>
  <div class="notice"><strong data-fa="توجه:" data-en="PLEASE NOTE:">توجه:</strong> <span data-fa="هیچ نام یا آمار بازیکنی به‌صورت فرضی درج نشده است؛ معلومات رسمی بعداً اضافه می‌شود." data-en="No player names or statistics have been invented; verified club information will be added later.">هیچ نام یا آمار بازیکنی به‌صورت فرضی درج نشده است؛ معلومات رسمی بعداً اضافه می‌شود.</span></div>
 </div></section>
 <section class="section values" id="national-players"><div class="container">
@@ -141,6 +146,26 @@ body[dir="ltr"] .eyebrow:before{display:none}body[dir="ltr"] .eyebrow:after{cont
  setLanguage('fa');
 })();
 
+ // Public player directory includes current rosters and a permanent former-player archive.
+ fetch('/api/club-players').then(r=>{if(!r.ok)throw new Error('Player directory unavailable');return r.json();})
+  .then(players=>{window.ariaClubPlayers=players;window.renderAriaClubPlayers(players);})
+  .catch(()=>console.warn('Club player directory will appear when player records are available.'));
+ window.renderAriaClubPlayers=function(players){
+  const en=window.ariaLanguage==='en';
+  const groups={senior:'club-players-senior',youth:'club-players-youth',junior:'club-players-junior',former:'club-players-former'};
+  Object.entries(groups).forEach(([category,id])=>{
+   const host=document.getElementById(id);if(!host)return;host.innerHTML='';
+   const list=(players||[]).filter(p=>category==='former'?(p.category==='former'||p.status==='former'):(p.category===category&&p.status!=='former'));
+   if(!list.length){const empty=document.createElement('p');empty.className='directory-empty';empty.textContent=en?'No player profiles have been published in this group yet.':'در این بخش هنوز پروفایل بازیکنی ثبت نشده است.';host.append(empty);return;}
+   list.forEach(p=>{
+    const card=document.createElement('button');card.type='button';card.className='club-player-card';
+    if(p.photo){const img=document.createElement('img');img.src=p.photo;img.alt=en?(p.nameEn||'Player photo'):(p.name||'عکس بازیکن');img.loading='lazy';card.append(img);}
+    const name=document.createElement('strong');name.textContent=en?(p.nameEn||'English name not provided'):(p.name||'');card.append(name);
+    const meta=document.createElement('small');meta.textContent=[en?(p.positionEn||p.position||''):(p.position||''),p.jerseyNumber?(en?'#':'شماره ')+p.jerseyNumber:''].filter(Boolean).join(' · ');if(meta.textContent)card.append(meta);
+    card.addEventListener('click',()=>openNationalProfile(p));host.append(card);
+   });
+  });
+ };
  // Load verified national-team members from the shared player database.
  fetch('/api/national-players').then(r=>{if(!r.ok)throw new Error('API unavailable');return r.json();})
   .then(players=>{window.ariaNationalPlayers=players;window.renderAriaNationalPlayers(players);})
