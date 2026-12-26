@@ -1,6 +1,7 @@
 CREATE TABLE IF NOT EXISTS players (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
+  name_en TEXT,
   category TEXT NOT NULL CHECK (category IN ('senior','youth','junior','former')),
   position TEXT,
   jersey_number TEXT,
