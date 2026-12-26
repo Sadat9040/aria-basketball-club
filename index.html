@@ -166,7 +166,6 @@ document.getElementById('visitorContactForm').addEventListener('submit',async e=
  }
  btn.addEventListener('click',()=>setLanguage(language==='fa'?'en':'fa'));
  const menu=document.getElementById('menuBtn'),links=document.getElementById('navLinks');
- menu.addEventListener('click',()=>links.classList.toggle('mobile-open'));
  links.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>links.classList.remove('mobile-open')));
  document.getElementById('year').textContent=new Date().getFullYear();
  setLanguage(language);
