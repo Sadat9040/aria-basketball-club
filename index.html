@@ -66,6 +66,26 @@ main,section,header,footer,nav,article,aside,.container,.nav-wrap,.hero-inner,.c
 .nav-admin-group{justify-content:flex-end}
 @media(min-width:721px){.nav-links{flex:1 1 680px}.nav-admin-group{grid-column:1/-1;align-items:flex-start}.nav-admin-group .admin-link{display:inline-block!important;margin-top:2px}}
 @media(max-width:720px){.nav-links{display:none;grid-template-columns:1fr;gap:18px;align-items:stretch;flex-direction:column}.nav-links.mobile-open{display:flex!important}.nav-group{gap:7px}.nav-group-title{font-size:12px;padding:0 0 8px}.nav-group>a{padding:7px 2px;font-size:13px}.nav-admin-group{padding-top:8px;border-top:1px solid rgba(255,255,255,.15)}}
+
+/* Final header layout correction: compact mobile header, closed menu by default. */
+@media(min-width:721px){
+ .nav-wrap{flex-wrap:nowrap;align-items:center}
+ .brand{flex:0 0 auto;min-width:max-content}
+ .nav-links{flex:1 1 auto;min-width:0}
+}
+@media(max-width:720px){
+ .nav-wrap{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:10px;min-height:68px}
+ .brand{display:flex;flex:1 1 auto;min-width:0;max-width:calc(100% - 112px);gap:9px}
+ .crest{flex:0 0 42px;width:42px;height:47px}
+ .brand-name{min-width:0}
+ .brand-name strong{font-size:14px;white-space:nowrap}
+ .brand-name small{font-size:9px;white-space:nowrap}
+ .nav-actions{flex:0 0 auto;margin:0;gap:7px}
+ .menu-btn{display:inline-flex;align-items:center;justify-content:center;min-width:42px;min-height:38px;padding:8px 11px}
+ .nav-links{display:none!important;position:absolute;top:100%;right:0;left:0;width:100%;max-width:100%;flex:none;grid-template-columns:1fr;gap:18px;align-items:stretch;flex-direction:column}
+ .nav-links.mobile-open{display:flex!important}
+}
+
 </style>
 </head>
 <body>
@@ -76,14 +96,14 @@ main,section,header,footer,nav,article,aside,.container,.nav-wrap,.hero-inner,.c
    <div class="crest"><span id="crestFallback">ABC</span><img id="clubLogoImage" alt="لوگوی رسمی کلپ بسکتبال آریا"></div>
    <div class="brand-name"><strong data-fa="کلپ بسکتبال آریا" data-en="ARIA BASKETBALL CLUB">کلپ بسکتبال آریا</strong><small>HERAT · AFGHANISTAN</small></div>
   </a>
-  <input type="checkbox" id="menuToggle" aria-label="Toggle navigation" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px"><nav class="nav-links" id="navLinks">
+  <nav class="nav-links" id="navLinks">
    <div class="nav-group"><span class="nav-group-title" data-fa="آشنایی با کلپ" data-en="About the Club">آشنایی با کلپ</span><a href="#home" data-fa="صفحه اصلی" data-en="Home">صفحه اصلی</a><a href="#about" data-fa="درباره ما" data-en="About">درباره ما</a><a href="#history" data-fa="تاریخچه" data-en="History">تاریخچه</a><a href="#contact" data-fa="تماس با ما" data-en="Contact">تماس با ما</a></div>
    <div class="nav-group"><span class="nav-group-title" data-fa="تیم‌ها و بازیکنان" data-en="Teams & Players">تیم‌ها و بازیکنان</span><a href="#teams" data-fa="تیم‌های کلپ آریا" data-en="Aria Club Teams">تیم‌های کلپ آریا</a><a href="#players" data-fa="بازیکنان" data-en="Players">بازیکنان</a><a href="#national-players" data-fa="بازیکنان ملی عضو آریا" data-en="National Players at Aria">بازیکنان ملی عضو آریا</a><a href="#staff" data-fa="مدیریت، مربیان و کادر فنی" data-en="Management, Coaches & Staff">مدیریت، مربیان و کادر فنی</a></div>
    <div class="nav-group"><span class="nav-group-title" data-fa="مسابقات" data-en="Competitions">مسابقات</span><a href="#matches" data-fa="مسابقات و گزارش‌ها" data-en="Matches & Reports">مسابقات و گزارش‌ها</a><a href="#standings" data-fa="جدول رده‌بندی" data-en="Standings">جدول رده‌بندی</a></div>
    <div class="nav-group"><span class="nav-group-title" data-fa="اخبار و افتخارات" data-en="News & Honours">اخبار و افتخارات</span><a href="#records" data-fa="آرشیف و افتخارات" data-en="Archive & Honours">آرشیف و افتخارات</a><a href="#club-news" data-fa="خبرها" data-en="News">خبرها</a><a href="#gallery" data-fa="گالری تصاویر و ویدیوها" data-en="Photo & Video Gallery">گالری تصاویر و ویدیوها</a></div>
    <div class="nav-group nav-admin-group"><a class="admin-link" href="/admin/" data-fa="ورود مدیر (بخش مدیریت)" data-en="Admin Login (Management)">ورود مدیر (بخش مدیریت)</a></div>
   </nav>
-  <div class="nav-actions"><button class="lang-btn" id="langBtn" type="button">ENGLISH</button><label class="menu-btn" id="menuBtn" for="menuToggle" role="button" tabindex="0" aria-label="Open menu">☰</label></div>
+  <div class="nav-actions"><button class="lang-btn" id="langBtn" type="button">ENGLISH</button><button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="navLinks" aria-label="باز کردن فهرست">☰</button></div>
  </div>
 </header>
 <main>
@@ -403,7 +423,6 @@ fetch('/api/club-content').then(r=>{if(!r.ok)throw new Error('no content');retur
   });
   links.addEventListener('click', function (event) {
     if (event.target.closest('a')) {
-      var toggle = document.getElementById('menuToggle'); if (toggle) toggle.checked = false;
       links.classList.remove('mobile-open');
       button.setAttribute('aria-expanded', 'false');
       button.textContent = '☰';
