@@ -69,9 +69,40 @@ main,section,header,footer,nav,article,aside,.container,.nav-wrap,.hero-inner,.c
 
 /* Final header layout correction: compact mobile header, closed menu by default. */
 @media(min-width:721px){
- .nav-wrap{flex-wrap:nowrap;align-items:center}
- .brand{flex:0 0 auto;min-width:max-content}
- .nav-links{flex:1 1 auto;min-width:0}
+ .nav-wrap{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  grid-template-areas:"brand actions" "links links";
+  align-items:center;
+  gap:14px 24px;
+  padding-top:16px;
+  padding-bottom:14px;
+ }
+ .brand{grid-area:brand;justify-self:start;min-width:0;max-width:100%}
+ .nav-actions{grid-area:actions;justify-self:end}
+ .nav-links{
+  grid-area:links;
+  display:grid;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:14px 24px;
+  align-items:start;
+  justify-content:stretch;
+  flex:none;
+  padding-top:13px;
+  border-top:1px solid rgba(255,255,255,.12);
+ }
+ .nav-group{min-width:0}
+ .nav-group>a{overflow-wrap:anywhere}
+ .nav-admin-group{grid-column:1/-1;align-items:flex-start}
+ .nav-admin-group .admin-link{display:inline-block!important;margin-top:0}
+ .crest{flex:0 0 48px}
+ .brand-name{min-width:0}
+}
+@media(min-width:721px) and (max-width:1000px){
+ .nav-links{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 28px}
 }
 @media(max-width:720px){
  .nav-wrap{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:10px;min-height:68px}
