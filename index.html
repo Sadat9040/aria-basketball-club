@@ -117,6 +117,26 @@ main,section,header,footer,nav,article,aside,.container,.nav-wrap,.hero-inner,.c
  .nav-links.mobile-open{display:flex!important}
 }
 
+
+/* Desktop header: larger club identity and expandable navigation groups. */
+@media(min-width:721px){
+ .nav-wrap{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand actions" "links links";gap:18px 28px;padding-top:20px;padding-bottom:16px}
+ .brand{gap:18px}
+ .crest{width:76px;height:84px;font-size:25px;flex:0 0 76px}
+ .brand-name strong{font-size:25px;line-height:1.3;letter-spacing:.7px}
+ .brand-name small{font-size:12px;letter-spacing:2px;margin-top:8px}
+ .nav-links{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 22px}
+ .nav-group{position:relative;align-items:stretch}
+ .nav-group-title{display:block;width:100%;text-align:inherit;cursor:pointer;color:var(--gold);font:800 13px Tahoma,"Segoe UI",Arial,sans-serif;background:rgba(255,255,255,.045);border:1px solid rgba(216,177,94,.28);border-radius:5px;padding:12px 14px}
+ .nav-group-title:after{content:"＋";float:left;color:var(--gold);font-size:14px}
+ body[dir="ltr"] .nav-group-title:after{float:right}
+ .nav-group.is-open .nav-group-title:after{content:"−"}
+ .nav-group>a{display:none;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.07);font-size:12px}
+ .nav-group:hover>a,.nav-group:focus-within>a,.nav-group.is-open>a{display:block}
+ .nav-admin-group{grid-column:1/-1;align-items:flex-start}
+ .nav-admin-group .admin-link{display:inline-block!important}
+}
+
 </style>
 </head>
 <body>
@@ -128,10 +148,10 @@ main,section,header,footer,nav,article,aside,.container,.nav-wrap,.hero-inner,.c
    <div class="brand-name"><strong data-fa="کلپ بسکتبال آریا" data-en="ARIA BASKETBALL CLUB">کلپ بسکتبال آریا</strong><small>HERAT · AFGHANISTAN</small></div>
   </a>
   <nav class="nav-links" id="navLinks">
-   <div class="nav-group"><span class="nav-group-title" data-fa="آشنایی با کلپ" data-en="About the Club">آشنایی با کلپ</span><a href="#home" data-fa="صفحه اصلی" data-en="Home">صفحه اصلی</a><a href="#about" data-fa="درباره ما" data-en="About">درباره ما</a><a href="#history" data-fa="تاریخچه" data-en="History">تاریخچه</a><a href="#contact" data-fa="تماس با ما" data-en="Contact">تماس با ما</a></div>
-   <div class="nav-group"><span class="nav-group-title" data-fa="تیم‌ها و بازیکنان" data-en="Teams & Players">تیم‌ها و بازیکنان</span><a href="#teams" data-fa="تیم‌های کلپ آریا" data-en="Aria Club Teams">تیم‌های کلپ آریا</a><a href="#players" data-fa="بازیکنان" data-en="Players">بازیکنان</a><a href="#national-players" data-fa="بازیکنان ملی عضو آریا" data-en="National Players at Aria">بازیکنان ملی عضو آریا</a><a href="#staff" data-fa="مدیریت، مربیان و کادر فنی" data-en="Management, Coaches & Staff">مدیریت، مربیان و کادر فنی</a></div>
-   <div class="nav-group"><span class="nav-group-title" data-fa="مسابقات" data-en="Competitions">مسابقات</span><a href="#matches" data-fa="مسابقات و گزارش‌ها" data-en="Matches & Reports">مسابقات و گزارش‌ها</a><a href="#standings" data-fa="جدول رده‌بندی" data-en="Standings">جدول رده‌بندی</a></div>
-   <div class="nav-group"><span class="nav-group-title" data-fa="اخبار و افتخارات" data-en="News & Honours">اخبار و افتخارات</span><a href="#records" data-fa="آرشیف و افتخارات" data-en="Archive & Honours">آرشیف و افتخارات</a><a href="#club-news" data-fa="خبرها" data-en="News">خبرها</a><a href="#gallery" data-fa="گالری تصاویر و ویدیوها" data-en="Photo & Video Gallery">گالری تصاویر و ویدیوها</a></div>
+   <div class="nav-group"><button type="button" class="nav-group-title" aria-expanded="false" data-fa="آشنایی با کلپ" data-en="About the Club">آشنایی با کلپ</button><a href="#home" data-fa="صفحه اصلی" data-en="Home">صفحه اصلی</a><a href="#about" data-fa="درباره ما" data-en="About">درباره ما</a><a href="#history" data-fa="تاریخچه" data-en="History">تاریخچه</a><a href="#contact" data-fa="تماس با ما" data-en="Contact">تماس با ما</a></div>
+   <div class="nav-group"><button type="button" class="nav-group-title" aria-expanded="false" data-fa="تیم‌ها و بازیکنان" data-en="Teams & Players">تیم‌ها و بازیکنان</button><a href="#teams" data-fa="تیم‌های کلپ آریا" data-en="Aria Club Teams">تیم‌های کلپ آریا</a><a href="#players" data-fa="بازیکنان" data-en="Players">بازیکنان</a><a href="#national-players" data-fa="بازیکنان ملی عضو آریا" data-en="National Players at Aria">بازیکنان ملی عضو آریا</a><a href="#staff" data-fa="مدیریت، مربیان و کادر فنی" data-en="Management, Coaches & Staff">مدیریت، مربیان و کادر فنی</a></div>
+   <div class="nav-group"><button type="button" class="nav-group-title" aria-expanded="false" data-fa="مسابقات" data-en="Competitions">مسابقات</button><a href="#matches" data-fa="مسابقات و گزارش‌ها" data-en="Matches & Reports">مسابقات و گزارش‌ها</a><a href="#standings" data-fa="جدول رده‌بندی" data-en="Standings">جدول رده‌بندی</a></div>
+   <div class="nav-group"><button type="button" class="nav-group-title" aria-expanded="false" data-fa="اخبار و افتخارات" data-en="News & Honours">اخبار و افتخارات</button><a href="#records" data-fa="آرشیف و افتخارات" data-en="Archive & Honours">آرشیف و افتخارات</a><a href="#club-news" data-fa="خبرها" data-en="News">خبرها</a><a href="#gallery" data-fa="گالری تصاویر و ویدیوها" data-en="Photo & Video Gallery">گالری تصاویر و ویدیوها</a></div>
    <div class="nav-group nav-admin-group"><a class="admin-link" href="/admin/" data-fa="ورود مدیر (بخش مدیریت)" data-en="Admin Login (Management)">ورود مدیر (بخش مدیریت)</a></div>
   </nav>
   <div class="nav-actions"><button class="lang-btn" id="langBtn" type="button">ENGLISH</button><button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="navLinks" aria-label="باز کردن فهرست">☰</button></div>
@@ -461,4 +481,19 @@ fetch('/api/club-content').then(r=>{if(!r.ok)throw new Error('no content');retur
   });
 })();
 </script>
+
+<script>
+document.querySelectorAll('.nav-group-title').forEach(function(btn){
+ btn.addEventListener('click',function(){
+  var group=btn.closest('.nav-group');
+  var opening=!group.classList.contains('is-open');
+  document.querySelectorAll('.nav-group.is-open').forEach(function(other){
+   if(other!==group){other.classList.remove('is-open');var b=other.querySelector('.nav-group-title');if(b)b.setAttribute('aria-expanded','false');}
+  });
+  group.classList.toggle('is-open',opening);
+  btn.setAttribute('aria-expanded',String(opening));
+ });
+});
+</script>
+
 </body></html>
