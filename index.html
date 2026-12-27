@@ -153,6 +153,14 @@ main,section,header,footer,nav,article,aside,.container,.nav-wrap,.hero-inner,.c
  .heritage-panel .about-club-logo{width:132px;height:132px;top:18px}
  .heritage-panel:after{width:132px;height:132px;top:18px;right:calc(50% - 66px)}
 }
+/* Portrait phones: keep the club emblem compact so the introduction has room. */
+@media(max-width:720px) and (orientation:portrait){
+ .heritage-panel{min-height:255px;padding:18px}
+ .heritage-panel .about-club-logo{width:112px;height:112px;top:16px}
+ .heritage-panel:after{width:112px;height:112px;top:16px;right:calc(50% - 56px);box-shadow:0 0 0 10px rgba(216,177,94,.035),0 0 0 22px rgba(216,177,94,.025)}
+ .heritage-panel h3{font-size:16px;margin-bottom:6px}
+ .heritage-panel p{font-size:11px;line-height:1.75}
+}
 </style>
 </head>
 <body>
