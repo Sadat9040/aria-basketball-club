@@ -143,6 +143,17 @@ main,section,header,footer,nav,article,aside,.container,.nav-wrap,.hero-inner,.c
 }
 
 </style>
+<style>
+/* Keep the About the Club logo balanced on small phone screens. */
+@media(max-width:720px){
+ .heritage-panel .about-club-logo{width:150px;height:150px;top:20px}
+ .heritage-panel:after{width:150px;height:150px;top:20px;right:calc(50% - 75px)}
+}
+@media(max-width:380px){
+ .heritage-panel .about-club-logo{width:132px;height:132px;top:18px}
+ .heritage-panel:after{width:132px;height:132px;top:18px;right:calc(50% - 66px)}
+}
+</style>
 </head>
 <body>
 <div class="topbar"></div>
