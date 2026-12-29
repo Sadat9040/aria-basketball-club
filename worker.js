@@ -277,7 +277,7 @@ export default {
     return json(results.map(toPublic));
    }
    if(url.pathname==="/api/national-players" && request.method==="GET") {
-    const {results=[]}=await env.DB.prepare("SELECT * FROM players WHERE national_team_verified=1 AND status='current' ORDER BY category,name").all();
+    const {results=[]}=await env.DB.prepare("SELECT * FROM players WHERE national_team_verified=1 AND status='current' AND category IN ('senior','youth','junior') ORDER BY CASE category WHEN 'senior' THEN 1 WHEN 'youth' THEN 2 WHEN 'junior' THEN 3 ELSE 4 END,name").all();
     return json(results.map(toPublic));
    }
    if(url.pathname==="/api/players" && request.method==="GET") {
