@@ -1,7 +1,5 @@
 -- Add the international referee content type without losing existing club records.
 -- This rebuild is safe for databases that already contain coach/team/match content.
-PRAGMA foreign_keys=OFF;
-BEGIN TRANSACTION;
 
 CREATE TABLE club_content_new (
  id TEXT PRIMARY KEY,
@@ -35,6 +33,3 @@ FROM club_content;
 DROP TABLE club_content;
 ALTER TABLE club_content_new RENAME TO club_content;
 CREATE INDEX IF NOT EXISTS idx_club_content_type_status_date ON club_content(type,status,event_date);
-
-COMMIT;
-PRAGMA foreign_keys=ON;
