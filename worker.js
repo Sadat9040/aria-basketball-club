@@ -62,10 +62,35 @@ async function writeAudit(request,env,action,entityType,entityId,summary){
 }
 async function authorized(request,env){const user=await sessionUser(request,env);if(user)return user;const owner=await env.DB.prepare("SELECT id FROM admin_users WHERE role='owner' LIMIT 1").first();if(!owner&&env.ADMIN_API_KEY&&request.headers.get("x-admin-key")===env.ADMIN_API_KEY)return {id:"legacy",email:OWNER_EMAIL,role:"owner",legacy:true};return null;}
 function sessionCookie(token){return "aria_admin_session="+encodeURIComponent(token)+"; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age="+(SESSION_HOURS*3600);}
+let playerSchemaReady=null;
+async function ensurePlayerSchema(env){
+ if(!playerSchemaReady){
+  playerSchemaReady=(async()=>{
+   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS players (
+    id TEXT PRIMARY KEY,name TEXT NOT NULL,name_en TEXT,category TEXT NOT NULL CHECK(category IN ('senior','youth','junior','former')),
+    position TEXT,position_en TEXT,jersey_number TEXT,dob TEXT,height TEXT,basketball_start TEXT,joining_year TEXT,
+    status TEXT NOT NULL DEFAULT 'current' CHECK(status IN ('current','former')),national_team_verified INTEGER NOT NULL DEFAULT 0,
+    national_team_details TEXT,national_team_details_en TEXT,previous_clubs TEXT,previous_clubs_en TEXT,awards TEXT,awards_en TEXT,
+    bio TEXT,bio_en TEXT,photo_url TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+   )`).run();
+   const info=await env.DB.prepare("PRAGMA table_info(players)").all();
+   const cols=new Set((info.results||[]).map(row=>row.name));
+   const additions=[["name_en","TEXT"],["position_en","TEXT"],["height","TEXT"],["basketball_start","TEXT"],["national_team_details_en","TEXT"],["previous_clubs_en","TEXT"],["awards_en","TEXT"],["bio_en","TEXT"]];
+   for(const [name,type] of additions)if(!cols.has(name))await env.DB.prepare('ALTER TABLE players ADD COLUMN "'+name+'" '+type).run();
+   if(cols.has("height_cm")&&!cols.has("height"))await env.DB.prepare("UPDATE players SET height=CAST(height_cm AS TEXT) WHERE height IS NULL AND height_cm IS NOT NULL").run();
+   if(cols.has("basketball_start_year")&&!cols.has("basketball_start"))await env.DB.prepare("UPDATE players SET basketball_start=CAST(basketball_start_year AS TEXT) WHERE basketball_start IS NULL AND basketball_start_year IS NOT NULL").run();
+   await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_players_national ON players(national_team_verified,category)").run();
+   await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_players_name ON players(name)").run();
+  })().catch(error=>{playerSchemaReady=null;throw error;});
+ }
+ return playerSchemaReady;
+}
+
 export default {
  async fetch(request, env) {
   const url=new URL(request.url);
   if(url.pathname.startsWith("/api/")) {
+   if(url.pathname==="/api/players" || url.pathname.startsWith("/api/players/") || url.pathname==="/api/national-players" || url.pathname==="/api/club-players") await ensurePlayerSchema(env);
    if(url.pathname==="/api/auth/status" && request.method==="GET"){
     const owner=await env.DB.prepare("SELECT id FROM admin_users WHERE role='owner' AND active=1 LIMIT 1").first();
     const user=await sessionUser(request,env);
@@ -502,12 +527,26 @@ export default {
    }
    if((url.pathname==="/api/admin/club-content" || url.pathname.startsWith("/api/admin/club-content/")) && ["POST","PUT"].includes(request.method)) {
     if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
-    const d=await request.json();
-    if(!["history","staff","coach","referee","team","match","achievement","news","gallery"].includes(d.type) || !d.title || !d.titleEn) return json({error:"نوع محتوا و عنوان به هر دو زبان الزامی است."},400);
+    let d;try{d=await request.json();}catch{return json({error:"معلومات ارسالی معتبر نیست."},400);}
+    if(!["history","staff","coach","referee","team","match","achievement","news","gallery"].includes(d.type))return json({error:"نوع محتوا معتبر نیست."},400);
+    let title=clean(d.title),titleEn=clean(d.titleEn);
+    if(["coach","referee"].includes(d.type)){
+     let profile;try{profile=JSON.parse(d.extra||"{}");}catch{return json({error:"معلومات اختصاصی مربی یا داور معتبر نیست."},400);}
+     const f=profile&&profile.kind==="aria_profile_v1"&&profile.type===d.type?profile.fields||{}:{};
+     const first=clean(f.firstName?.fa),last=clean(f.lastName?.fa);
+     if(!first||!last)return json({error:"نام و تخلص به دری الزامی است."},400);
+     title=[first,last].join(" ");
+     titleEn=[clean(f.firstName?.en)||first,clean(f.lastName?.en)||last].join(" ");
+     if(!d.subtitle&&f.role?.fa&&d.type==="coach")d.subtitle=f.role.fa;
+     if(!d.subtitleEn&&f.role?.en&&d.type==="coach")d.subtitleEn=f.role.en;
+     if(!d.subtitle&&f.grade?.fa&&d.type==="referee")d.subtitle=f.grade.fa;
+     if(!d.subtitleEn&&f.grade?.en&&d.type==="referee")d.subtitleEn=f.grade.en;
+    }
+    if(!title||!titleEn)return json({error:"عنوان به دری و انگلیسی الزامی است."},400);
     if(!["draft","published","archived"].includes(d.status)) return json({error:"وضعیت معتبر نیست."},400);
     const id=url.pathname==="/api/admin/club-content" ? crypto.randomUUID() : decodeURIComponent(url.pathname.split("/").pop());
     const photos=(Array.isArray(d.imageUrls)?d.imageUrls:(d.imageUrl?[d.imageUrl]:[])).filter(x=>typeof x==="string"&&x.trim()).slice(0,["coach","referee"].includes(d.type)?1:20);
-    const vals=[clean(d.type),clean(d.title),clean(d.titleEn),clean(d.subtitle),clean(d.subtitleEn),clean(d.body),clean(d.bodyEn),clean(d.eventDate),clean(d.venue),clean(d.venueEn),cleanPhoto(JSON.stringify(photos)),clean(d.extra),clean(d.extraEn),clean(d.status)];
+    const vals=[clean(d.type),title,titleEn,clean(d.subtitle),clean(d.subtitleEn),clean(d.body),clean(d.bodyEn),clean(d.eventDate),clean(d.venue),clean(d.venueEn),cleanPhoto(JSON.stringify(photos)),clean(d.extra),clean(d.extraEn),clean(d.status)];
     if(request.method==="POST") await env.DB.prepare("INSERT INTO club_content (id,type,title,title_en,subtitle,subtitle_en,body,body_en,event_date,venue,venue_en,image_url,extra,extra_en,status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,...vals).run();
     else await env.DB.prepare("UPDATE club_content SET type=?,title=?,title_en=?,subtitle=?,subtitle_en=?,body=?,body_en=?,event_date=?,venue=?,venue_en=?,image_url=?,extra=?,extra_en=?,status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(...vals,id).run();
     await writeAudit(request,env,request.method==="POST"?"create":"update","club_content",id,(request.method==="POST"?"محتوای جدید ثبت شد: ":"محتوای کلپ ویرایش شد: ")+clean(d.title)+" ("+clean(d.type)+")");
