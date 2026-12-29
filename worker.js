@@ -4,9 +4,15 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), {
 const fields = ["name","category","position","jerseyNumber","dob","height","basketballStart","joiningYear","status","nationalTeamVerified","nationalTeamDetails","previousClubs","awards","bio","photo"];
 function toPublic(row) {
   return { id:row.id, name:row.name, nameEn:row.name_en||"", category:row.category, position:row.position, positionEn:row.position_en||"",
-    jerseyNumber:row.jersey_number, dob:row.dob, height:row.height, basketballStart:row.basketball_start, joiningYear:row.joining_year,
-    status:row.status, nationalTeamVerified:row.national_team_verified===1, nationalTeamDetails:row.national_team_details,
-    nationalTeamDetailsEn:row.national_team_details_en||"", previousClubs:row.previous_clubs, previousClubsEn:row.previous_clubs_en||"",
+    jerseyNumber:row.jersey_number, dob:row.dob, height:row.height, basketballStart:row.basketball_start,
+    basketballStartPlace:row.basketball_start_place||"", basketballStartPlaceEn:row.basketball_start_place_en||"",
+    joiningYear:row.joining_year, status:row.status, nationalTeamVerified:row.national_team_verified===1,
+    nationalTeamDetails:row.national_team_details, nationalTeamDetailsEn:row.national_team_details_en||"",
+    nationalTeamSelectionYear:row.national_team_selection_year||"", nationalTeamSelectionCategory:row.national_team_selection_category||"", nationalTeamSelectionCategoryEn:row.national_team_selection_category_en||"",
+    nationalTeamMatches:row.national_team_matches||"", nationalTeamMatchesEn:row.national_team_matches_en||"",
+    internationalTravel:row.international_travel||"", internationalTravelEn:row.international_travel_en||"",
+    tournamentTitles:row.tournament_titles||"", tournamentTitlesEn:row.tournament_titles_en||"",
+    previousClubs:row.previous_clubs, previousClubsEn:row.previous_clubs_en||"",
     awards:row.awards, awardsEn:row.awards_en||"", bio:row.bio, bioEn:row.bio_en||"", photo:row.photo_url };
 }
 
@@ -62,10 +68,41 @@ async function writeAudit(request,env,action,entityType,entityId,summary){
 }
 async function authorized(request,env){const user=await sessionUser(request,env);if(user)return user;const owner=await env.DB.prepare("SELECT id FROM admin_users WHERE role='owner' LIMIT 1").first();if(!owner&&env.ADMIN_API_KEY&&request.headers.get("x-admin-key")===env.ADMIN_API_KEY)return {id:"legacy",email:OWNER_EMAIL,role:"owner",legacy:true};return null;}
 function sessionCookie(token){return "aria_admin_session="+encodeURIComponent(token)+"; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age="+(SESSION_HOURS*3600);}
+let playerSchemaReady=null;
+async function ensurePlayerSchema(env){
+ if(!playerSchemaReady){
+  playerSchemaReady=(async()=>{
+   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS players (
+    id TEXT PRIMARY KEY,name TEXT NOT NULL,name_en TEXT,category TEXT NOT NULL CHECK(category IN ('senior','youth','junior','former')),
+    position TEXT,position_en TEXT,jersey_number TEXT,dob TEXT,height TEXT,basketball_start TEXT,joining_year TEXT,
+    status TEXT NOT NULL DEFAULT 'current' CHECK(status IN ('current','former')),national_team_verified INTEGER NOT NULL DEFAULT 0,
+    national_team_details TEXT,national_team_details_en TEXT,previous_clubs TEXT,previous_clubs_en TEXT,awards TEXT,awards_en TEXT,
+    bio TEXT,bio_en TEXT,photo_url TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+   )`).run();
+   const info=await env.DB.prepare("PRAGMA table_info(players)").all();
+   const cols=new Set((info.results||[]).map(row=>row.name));
+   const additions=[["name_en","TEXT"],["position_en","TEXT"],["height","TEXT"],["basketball_start","TEXT"],["basketball_start_place","TEXT"],["basketball_start_place_en","TEXT"],["national_team_selection_year","TEXT"],["national_team_selection_category","TEXT"],["national_team_selection_category_en","TEXT"],["national_team_matches","TEXT"],["national_team_matches_en","TEXT"],["international_travel","TEXT"],["international_travel_en","TEXT"],["tournament_titles","TEXT"],["tournament_titles_en","TEXT"],["national_team_details_en","TEXT"],["previous_clubs_en","TEXT"],["awards_en","TEXT"],["bio_en","TEXT"]];
+   for(const [name,type] of additions)if(!cols.has(name)){
+    try{await env.DB.prepare('ALTER TABLE players ADD COLUMN "'+name+'" '+type).run();}
+    catch(error){
+     const refreshed=await env.DB.prepare("PRAGMA table_info(players)").all();
+     if(!(refreshed.results||[]).some(row=>row.name===name))throw error;
+    }
+   }
+   if(cols.has("height_cm"))await env.DB.prepare("UPDATE players SET height=CAST(height_cm AS TEXT) WHERE height IS NULL AND height_cm IS NOT NULL").run();
+   if(cols.has("basketball_start_year"))await env.DB.prepare("UPDATE players SET basketball_start=CAST(basketball_start_year AS TEXT) WHERE basketball_start IS NULL AND basketball_start_year IS NOT NULL").run();
+   await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_players_national ON players(national_team_verified,category)").run();
+   await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_players_name ON players(name)").run();
+  })().catch(error=>{playerSchemaReady=null;throw error;});
+ }
+ return playerSchemaReady;
+}
+
 export default {
  async fetch(request, env) {
   const url=new URL(request.url);
   if(url.pathname.startsWith("/api/")) {
+   if(url.pathname==="/api/players" || url.pathname.startsWith("/api/players/") || url.pathname==="/api/national-players" || url.pathname==="/api/club-players") await ensurePlayerSchema(env);
    if(url.pathname==="/api/auth/status" && request.method==="GET"){
     const owner=await env.DB.prepare("SELECT id FROM admin_users WHERE role='owner' AND active=1 LIMIT 1").first();
     const user=await sessionUser(request,env);
@@ -138,7 +175,7 @@ export default {
     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
     const user=await sessionUser(request,env);if(!user||user.role!=="owner")return json({error:"این بخش فقط برای مدیر اصلی است."},403);
     const d=await request.json(),email=String(d.email||"").trim().toLowerCase();
-    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||email===OWNER_EMAIL)return json({error:"ایمیل ویرایشگر معتبر نیست."},400);
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email===OWNER_EMAIL)return json({error:"ایمیل ویرایشگر معتبر نیست."},400);
     if(typeof d.password!=="string"||d.password.length<12)return json({error:"رمز عبور باید حداقل ۱۲ حرف داشته باشد."},400);
     const salt=randomToken(16),hash=await passwordHash(d.password,salt);
     try{await env.DB.prepare("INSERT INTO admin_users(id,email,password_hash,password_salt,role,active) VALUES(?,?,?,?,'editor',1)").bind(crypto.randomUUID(),email,hash,salt).run();}catch{return json({error:"این ایمیل قبلاً ثبت شده یا ذخیره ناموفق بود."},409);}
@@ -157,6 +194,7 @@ export default {
 
    if(request.method==="OPTIONS") return new Response(null,{headers:{"access-control-allow-origin":"*","access-control-allow-methods":"GET,POST,PUT,DELETE,OPTIONS","access-control-allow-headers":"content-type,x-admin-key"}});
    if(url.pathname==="/api/uploads" && request.method==="POST") {
+    if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
     if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
     if(!env.GETPRONTO_API_KEY) return json({error:"کلید Get Pronto در Cloudflare تنظیم نشده است."},503);
     let form;
@@ -164,12 +202,26 @@ export default {
     const file=form.get("photo");
     if(!file || typeof file.arrayBuffer!=="function") return json({error:"لطفاً یک فایل انتخاب کنید."},400);
     const mime=String(file.type||"").toLowerCase();
-    const isImage=mime.startsWith("image/");
-    const allowedVideos=["video/mp4","video/webm","video/quicktime","video/ogg","video/x-matroska","video/3gpp","video/x-msvideo","video/x-ms-wmv","video/mpeg"];
+    const allowedImages=["image/jpeg","image/png","image/gif","image/webp","image/avif"];
+    const allowedVideos=["video/mp4","video/webm","video/quicktime","video/3gpp"];
+    const isImage=allowedImages.includes(mime);
     const isVideo=allowedVideos.includes(mime);
-    if(!isImage && !isVideo) return json({error:"فرمت فایل پشتیبانی نمی‌شود. برای ویدیو MP4، MOV یا WebM انتخاب کنید."},400);
+    if(!file.size) return json({error:"فایل انتخاب‌شده خالی است."},400);
+    if(!isImage && !isVideo) return json({error:"فرمت فایل پشتیبانی نمی‌شود. عکس: JPG، PNG، GIF، WebP یا AVIF؛ ویدیو: MP4، MOV یا WebM."},400);
     const maxBytes=isVideo?50*1024*1024:10*1024*1024;
     if(file.size>maxBytes) return json({error:isVideo?"حجم ویدیو باید کمتر از ۵۰ مگابایت باشد.":"حجم عکس باید کمتر از ۱۰ مگابایت باشد."},400);
+    if(isImage){
+      const sig=new Uint8Array(await file.slice(0,16).arrayBuffer());
+      const starts=(bytes)=>bytes.every((value,index)=>sig[index]===value);
+      const isJpeg=starts([0xff,0xd8,0xff]);
+      const isPng=starts([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]);
+      const isGif=starts([0x47,0x49,0x46,0x38,0x37,0x61])||starts([0x47,0x49,0x46,0x38,0x39,0x61]);
+      const isWebp=starts([0x52,0x49,0x46,0x46])&&sig[8]===0x57&&sig[9]===0x45&&sig[10]===0x42&&sig[11]===0x50;
+      const brand=String.fromCharCode(...sig.slice(4,12));
+      const isAvif=brand.startsWith("ftypavif")||brand.startsWith("ftypavis");
+      const signatureMatches=(mime==="image/jpeg"&&isJpeg)||(mime==="image/png"&&isPng)||(mime==="image/gif"&&isGif)||(mime==="image/webp"&&isWebp)||(mime==="image/avif"&&isAvif);
+      if(!signatureMatches)return json({error:"محتوای فایل با فرمت عکس اعلام‌شده مطابقت ندارد."},400);
+    }
     const safeName=String(file.name|| (isVideo?"aria-club-video.mp4":"aria-player.jpg")).replace(/[^a-zA-Z0-9._-]/g,"-").slice(-100);
     const auth={"Authorization":"ApiKey "+env.GETPRONTO_API_KEY,"Content-Type":"application/json"};
     try {
@@ -229,10 +281,12 @@ export default {
     const {results=[]}=await env.DB.prepare("SELECT id,name,email,subject,message,status,created_at FROM contact_messages ORDER BY CASE status WHEN 'unread' THEN 0 ELSE 1 END,created_at DESC LIMIT 500").all(); return json(results);
    }
    if(url.pathname.startsWith("/api/admin/contact-messages/") && request.method==="PATCH"){
+     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
     if(!(await authorized(request,env)))return json({error:"ابتدا وارد پنل مدیریت شوید."},401); const d=await request.json(); if(!["read","unread"].includes(d.status))return json({error:"وضعیت نامعتبر است."},400);
     await env.DB.prepare("UPDATE contact_messages SET status=? WHERE id=?").bind(d.status,decodeURIComponent(url.pathname.split("/").pop())).run(); return json({ok:true});
    }
    if(url.pathname.startsWith("/api/admin/contact-messages/") && request.method==="DELETE"){
+     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
     if(!(await authorized(request,env)))return json({error:"ابتدا وارد پنل مدیریت شوید."},401); await env.DB.prepare("DELETE FROM contact_messages WHERE id=?").bind(decodeURIComponent(url.pathname.split("/").pop())).run(); return json({ok:true});
    }
    if(url.pathname==="/api/club-players" && request.method==="GET") {
@@ -240,7 +294,7 @@ export default {
     return json(results.map(toPublic));
    }
    if(url.pathname==="/api/national-players" && request.method==="GET") {
-    const {results=[]}=await env.DB.prepare("SELECT * FROM players WHERE national_team_verified=1 AND status='current' ORDER BY category,name").all();
+    const {results=[]}=await env.DB.prepare("SELECT * FROM players WHERE national_team_verified=1 AND status='current' AND category IN ('senior','youth','junior') ORDER BY CASE category WHEN 'senior' THEN 1 WHEN 'youth' THEN 2 WHEN 'junior' THEN 3 ELSE 4 END,name").all();
     return json(results.map(toPublic));
    }
    if(url.pathname==="/api/players" && request.method==="GET") {
@@ -249,15 +303,16 @@ export default {
     return json(results.map(toPublic));
    }
    if((url.pathname==="/api/players" || url.pathname.startsWith("/api/players/")) && ["POST","PUT"].includes(request.method)) {
+     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
     if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
     const data=await request.json();
     if(!data.name || !["senior","youth","junior","former"].includes(data.category)) return json({error:"نام و کتگوری معتبر الزامی است."},400);
     const id=url.pathname==="/api/players" ? crypto.randomUUID() : decodeURIComponent(url.pathname.split("/").pop());
-    const vals=[clean(data.name),clean(data.nameEn),clean(data.category),clean(data.position),clean(data.positionEn),clean(data.jerseyNumber),clean(data.dob),clean(data.height),clean(data.basketballStart),clean(data.joiningYear),clean(data.status)||"current",data.nationalTeamVerified?1:0,clean(data.nationalTeamDetails),clean(data.nationalTeamDetailsEn),clean(data.previousClubs),clean(data.previousClubsEn),clean(data.awards),clean(data.awardsEn),clean(data.bio),clean(data.bioEn),cleanPhoto(data.photo)];
+    const vals=[clean(data.name),clean(data.nameEn),clean(data.category),clean(data.position),clean(data.positionEn),clean(data.jerseyNumber),clean(data.dob),clean(data.height),clean(data.basketballStart),clean(data.basketballStartPlace),clean(data.basketballStartPlaceEn),clean(data.joiningYear),clean(data.status)||"current",data.nationalTeamVerified?1:0,clean(data.nationalTeamDetails),clean(data.nationalTeamDetailsEn),clean(data.nationalTeamSelectionYear),clean(data.nationalTeamSelectionCategory),clean(data.nationalTeamSelectionCategoryEn),clean(data.nationalTeamMatches),clean(data.nationalTeamMatchesEn),clean(data.internationalTravel),clean(data.internationalTravelEn),clean(data.tournamentTitles),clean(data.tournamentTitlesEn),clean(data.previousClubs),clean(data.previousClubsEn),clean(data.awards),clean(data.awardsEn),clean(data.bio),clean(data.bioEn),cleanPhoto(data.photo)];
     if(request.method==="POST") {
-      await env.DB.prepare("INSERT INTO players (id,name,name_en,category,position,position_en,jersey_number,dob,height,basketball_start,joining_year,status,national_team_verified,national_team_details,national_team_details_en,previous_clubs,previous_clubs_en,awards,awards_en,bio,bio_en,photo_url) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,...vals).run();
+      await env.DB.prepare("INSERT INTO players (id,name,name_en,category,position,position_en,jersey_number,dob,height,basketball_start,basketball_start_place,basketball_start_place_en,joining_year,status,national_team_verified,national_team_details,national_team_details_en,national_team_selection_year,national_team_selection_category,national_team_selection_category_en,national_team_matches,national_team_matches_en,international_travel,international_travel_en,tournament_titles,tournament_titles_en,previous_clubs,previous_clubs_en,awards,awards_en,bio,bio_en,photo_url) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,...vals).run();
     } else {
-      await env.DB.prepare("UPDATE players SET name=?,name_en=?,category=?,position=?,position_en=?,jersey_number=?,dob=?,height=?,basketball_start=?,joining_year=?,status=?,national_team_verified=?,national_team_details=?,national_team_details_en=?,previous_clubs=?,previous_clubs_en=?,awards=?,awards_en=?,bio=?,bio_en=?,photo_url=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(...vals,id).run();
+      await env.DB.prepare("UPDATE players SET name=?,name_en=?,category=?,position=?,position_en=?,jersey_number=?,dob=?,height=?,basketball_start=?,basketball_start_place=?,basketball_start_place_en=?,joining_year=?,status=?,national_team_verified=?,national_team_details=?,national_team_details_en=?,national_team_selection_year=?,national_team_selection_category=?,national_team_selection_category_en=?,national_team_matches=?,national_team_matches_en=?,international_travel=?,international_travel_en=?,tournament_titles=?,tournament_titles_en=?,previous_clubs=?,previous_clubs_en=?,awards=?,awards_en=?,bio=?,bio_en=?,photo_url=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(...vals,id).run();
     }
     await writeAudit(request,env,request.method==="POST"?"create":"update","player",id,(request.method==="POST"?"بازیکن جدید ثبت شد: ":"مشخصات بازیکن ویرایش شد: ")+clean(data.name));
     return json({ok:true,id});
@@ -296,6 +351,7 @@ export default {
     return json({ok:true,deleted:1,trashed:true});
    }
    if((url.pathname==="/api/admin/tournament-announcements" || url.pathname.startsWith("/api/admin/tournament-announcements/")) && ["POST","PUT"].includes(request.method)) {
+     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
     if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
     const d=await request.json();
     if(!d.title || !d.titleEn || !d.roundName || !d.roundNameEn || !d.eventDate || !d.venue || !d.venueEn) return json({error:"عنوان، دور مسابقات، تاریخ و محل برگزاری به هر دو زبان الزامی است."},400);
@@ -453,6 +509,7 @@ export default {
     return json(content);
    }
    if(url.pathname==="/api/admin/site-content" && request.method==="PUT"){
+     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
     if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
     const d=await request.json();
     const keys=["aboutTitleFa","aboutTitleEn","aboutLeadFa","aboutLeadEn","aboutBodyFa","aboutBodyEn","value1Fa","value1En","value2Fa","value2En","value3Fa","value3En","addressFa","addressEn","contactFa","contactEn","ctaTitleFa","ctaTitleEn","ctaBodyFa","ctaBodyEn","footerFa","footerEn","facebookUrl","instagramUrl","youtubeUrl","tiktokUrl"];
@@ -474,6 +531,7 @@ export default {
     return json(settings);
    }
    if(url.pathname==="/api/admin/site-settings" && request.method==="PUT"){
+     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
     if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
     const d=await request.json();
     const settings={titleFa:clean(d.titleFa),titleEn:clean(d.titleEn),descriptionFa:clean(d.descriptionFa),descriptionEn:clean(d.descriptionEn),logoUrl:clean(d.logoUrl),heroImageUrl:clean(d.heroImageUrl)};
@@ -494,6 +552,7 @@ export default {
     return json(results.map(toClubContent));
    }
    if(url.pathname.startsWith("/api/admin/club-content/") && request.method==="DELETE") {
+     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
     if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
     const id=decodeURIComponent(url.pathname.split("/").pop()),user=await sessionUser(request,env);
     const moved=await moveToTrash(env,"club_content","club_content",id,user);
@@ -501,13 +560,37 @@ export default {
     return json({ok:true,deleted:moved?1:0,trashed:moved});
    }
    if((url.pathname==="/api/admin/club-content" || url.pathname.startsWith("/api/admin/club-content/")) && ["POST","PUT"].includes(request.method)) {
+     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
     if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
-    const d=await request.json();
-    if(!["history","staff","coach","referee","team","match","achievement","news","gallery"].includes(d.type) || !d.title || !d.titleEn) return json({error:"نوع محتوا و عنوان به هر دو زبان الزامی است."},400);
+    let d;try{d=await request.json();}catch{return json({error:"معلومات ارسالی معتبر نیست."},400);}
+    if(!["history","staff","coach","referee","team","match","achievement","news","gallery"].includes(d.type))return json({error:"نوع محتوا معتبر نیست."},400);
+    if(d.type==="match"){
+     let match;try{match=JSON.parse(d.extra||"{}");}catch{return json({error:"جزئیات نتیجه مسابقه معتبر نیست."},400);}
+     if(!match||match.kind!=="aria_match_v1")return json({error:"جزئیات مسابقه تکمیل نشده است."},400);
+     if(!clean(d.subtitle))return json({error:"نام تیم حریف به دری الزامی است."},400);
+     if(!clean(match.tournamentFa))return json({error:"نام جام یا رقابت الزامی است."},400);
+     const ariaScore=match.scoreAria==null?"":String(match.scoreAria).trim(),opponentScore=match.scoreOpponent==null?"":String(match.scoreOpponent).trim();
+     if((ariaScore==="")!==(opponentScore===""))return json({error:"امتیاز هر دو تیم باید هم‌زمان ثبت شود."},400);
+     if(ariaScore!==""&&(!Number.isInteger(Number(ariaScore))||!Number.isInteger(Number(opponentScore))||Number(ariaScore)<0||Number(opponentScore)<0||Number(ariaScore)>300||Number(opponentScore)>300))return json({error:"امتیاز هر تیم باید عدد صحیح بین صفر تا ۳۰۰ باشد."},400);
+    }
+    let title=clean(d.title),titleEn=clean(d.titleEn);
+    if(["coach","referee"].includes(d.type)){
+     let profile;try{profile=JSON.parse(d.extra||"{}");}catch{return json({error:"معلومات اختصاصی مربی یا داور معتبر نیست."},400);}
+     const f=profile&&profile.kind==="aria_profile_v1"&&profile.type===d.type?profile.fields||{}:{};
+     const first=clean(f.firstName?.fa),last=clean(f.lastName?.fa);
+     if(!first||!last)return json({error:"نام و تخلص به دری الزامی است."},400);
+     title=[first,last].join(" ");
+     titleEn=[clean(f.firstName?.en)||first,clean(f.lastName?.en)||last].join(" ");
+     if(!d.subtitle&&f.role?.fa&&d.type==="coach")d.subtitle=f.role.fa;
+     if(!d.subtitleEn&&f.role?.en&&d.type==="coach")d.subtitleEn=f.role.en;
+     if(!d.subtitle&&f.grade?.fa&&d.type==="referee")d.subtitle=f.grade.fa;
+     if(!d.subtitleEn&&f.grade?.en&&d.type==="referee")d.subtitleEn=f.grade.en;
+    }
+    if(!title||!titleEn)return json({error:"عنوان به دری و انگلیسی الزامی است."},400);
     if(!["draft","published","archived"].includes(d.status)) return json({error:"وضعیت معتبر نیست."},400);
     const id=url.pathname==="/api/admin/club-content" ? crypto.randomUUID() : decodeURIComponent(url.pathname.split("/").pop());
     const photos=(Array.isArray(d.imageUrls)?d.imageUrls:(d.imageUrl?[d.imageUrl]:[])).filter(x=>typeof x==="string"&&x.trim()).slice(0,["coach","referee"].includes(d.type)?1:20);
-    const vals=[clean(d.type),clean(d.title),clean(d.titleEn),clean(d.subtitle),clean(d.subtitleEn),clean(d.body),clean(d.bodyEn),clean(d.eventDate),clean(d.venue),clean(d.venueEn),cleanPhoto(JSON.stringify(photos)),clean(d.extra),clean(d.extraEn),clean(d.status)];
+    const vals=[clean(d.type),title,titleEn,clean(d.subtitle),clean(d.subtitleEn),clean(d.body),clean(d.bodyEn),clean(d.eventDate),clean(d.venue),clean(d.venueEn),cleanPhoto(JSON.stringify(photos)),clean(d.extra),clean(d.extraEn),clean(d.status)];
     if(request.method==="POST") await env.DB.prepare("INSERT INTO club_content (id,type,title,title_en,subtitle,subtitle_en,body,body_en,event_date,venue,venue_en,image_url,extra,extra_en,status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,...vals).run();
     else await env.DB.prepare("UPDATE club_content SET type=?,title=?,title_en=?,subtitle=?,subtitle_en=?,body=?,body_en=?,event_date=?,venue=?,venue_en=?,image_url=?,extra=?,extra_en=?,status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(...vals,id).run();
     await writeAudit(request,env,request.method==="POST"?"create":"update","club_content",id,(request.method==="POST"?"محتوای جدید ثبت شد: ":"محتوای کلپ ویرایش شد: ")+clean(d.title)+" ("+clean(d.type)+")");

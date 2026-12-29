@@ -214,11 +214,22 @@ footer{padding:32px}
 <div class="field"><label for="dob">تاریخ تولد / Date of birth</label><input id="dob" type="date"></div>
 <div class="field"><label for="height">قد / Height (cm)</label><input id="height" type="number" min="100" max="250" placeholder="مثلاً ۱۸۵"></div>
 <div class="field"><label for="start">سال آغاز بسکتبال</label><input id="start" type="number" min="1950" max="2100" placeholder="سال"></div>
+<div class="field"><label for="startPlace">محل آغاز بسکتبال به دری</label><input id="startPlace" placeholder="شهر یا باشگاه"></div>
+<div class="field"><label for="startPlaceEn">Place where basketball started</label><input id="startPlaceEn" placeholder="City or club"></div>
 <div class="field"><label for="join">سال پیوستن به آریا</label><input id="join" type="number" min="1950" max="2100" placeholder="سال"></div>
 <div class="field"><label for="status">وضعیت بازیکن *</label><select id="status" required><option value="فعلی / Current">فعلی / Current</option><option value="سابق / Former">سابق / Former</option></select></div>
 <div class="field"><label for="national">تجربه تیم ملی</label><select id="national"><option value="0">ندارد / No</option><option value="1">دارد / Yes</option></select></div>
 <div class="field full"><label for="nationalDetails">توضیحات عضویت تیم ملی به دری</label><input id="nationalDetails" placeholder="تیم ملی، کتگوری و سال عضویت"></div>
 <div class="field full"><label for="nationalDetailsEn">National team experience (English)</label><input id="nationalDetailsEn" placeholder="Team, category and years"></div>
+<div class="field"><label for="nationalSelectionYear">سال انتخاب به تیم ملی</label><input id="nationalSelectionYear" type="number" min="1950" max="2100"></div>
+<div class="field"><label for="nationalSelectionCategory">کتگوری تیم ملی به دری</label><input id="nationalSelectionCategory" placeholder="بزرگ‌سالان، جوانان یا نوجوانان"></div>
+<div class="field"><label for="nationalSelectionCategoryEn">National team category</label><input id="nationalSelectionCategoryEn" placeholder="Senior, Youth or Junior"></div>
+<div class="field full"><label for="nationalMatches">مسابقات ملی اشتراک‌شده به دری</label><textarea id="nationalMatches" placeholder="نام مسابقات، سال و حریفان"></textarea></div>
+<div class="field full"><label for="nationalMatchesEn">National team matches (English)</label><textarea id="nationalMatchesEn" placeholder="Competitions, years and opponents"></textarea></div>
+<div class="field full"><label for="internationalTravel">سفرهای ورزشی به خارج از کشور به دری</label><textarea id="internationalTravel" placeholder="سال، کشور و نام مسابقه یا تورنمنت"></textarea></div>
+<div class="field full"><label for="internationalTravelEn">International sporting trips (English)</label><textarea id="internationalTravelEn" placeholder="Year, country and competition or tournament"></textarea></div>
+<div class="field full"><label for="tournamentTitles">نام جام‌ها و تورنمنت‌ها به دری</label><textarea id="tournamentTitles" placeholder="جام‌ها و تورنمنت‌های مهم"></textarea></div>
+<div class="field full"><label for="tournamentTitlesEn">Tournament titles (English)</label><textarea id="tournamentTitlesEn" placeholder="Important cups and tournaments"></textarea></div>
 <div class="field full"><label for="clubs">باشگاه‌های قبلی به دری</label><input id="clubs" placeholder="نام باشگاه‌ها را با کامه جدا کنید"></div>
 <div class="field full"><label for="clubsEn">Previous clubs (English)</label><input id="clubsEn" placeholder="Separate club names with commas"></div>
 <div class="field full"><label for="awards">افتخارات و جوایز به دری</label><textarea id="awards" placeholder="افتخارات، مسابقات و دستاوردها"></textarea></div>
@@ -260,7 +271,7 @@ footer{padding:32px}
 
 <section class="panel" data-admin-section="clubcontent" id="clubContentPanel" style="margin-top:22px">
  <h2>مدیریت مربیان، داوران بین‌المللی آریا، تیم‌ها، مسابقات و اخبار</h2>
- <p class="hint">معلومات هر مورد را به دری و انگلیسی جداگانه وارد کنید. عنوان انگلیسی اجباری است تا در سایت انگلیسی متن دری نمایش داده نشود. عکس را مستقیم از موبایل یا کمپیوتر آپلود کنید.</p>
+ <p class="hint">برای مربیان و داوران نام و تخلص را جداگانه ثبت کنید؛ عنوان کارت از همین معلومات ساخته می‌شود. برای سایر بخش‌ها عنوان دری و انگلیسی وارد کنید. عکس را مستقیم از موبایل یا کمپیوتر آپلود کنید.</p>
  <form id="clubContentForm"><div class="fields">
   <div class="field"><label>نوع بخش *</label><select id="ccType" required><option value="history">تاریخچه / History</option><option value="staff">مسئول و کادر / Staff</option><option value="coach">مربی / Coach</option><option value="referee">داور بین‌المللی عضو کلپ آریا / Aria International Referee</option><option value="team">تیم / Team</option><option value="match">مسابقه / Match</option><option value="achievement">افتخار / Achievement</option><option value="news">خبر / News</option><option value="gallery">گالری تصاویر / Gallery</option></select></div>
   <div class="field"><label>وضعیت</label><select id="ccStatus"><option value="draft">پیش‌نویس / Draft</option><option value="published">انتشار / Published</option><option value="archived">آرشیف / Archived</option></select></div>
@@ -345,28 +356,41 @@ function addStandingTeamRow(team={}){
 function readStandingTeams(){return Array.from(standingRows.querySelectorAll('tr')).map(tr=>{const o={};tr.querySelectorAll('[data-standing]').forEach(el=>o[el.dataset.standing]=el.type==='checkbox'?el.checked:el.type==='number'?Number(el.value):el.value.trim());return o;}).filter(t=>t.nameFa||t.nameEn);}
 function resetStandingEditor(){standingForm.reset();document.getElementById('standingsCompetitionId').value='';standingRows.innerHTML='';addStandingTeamRow();}
 async function loadStandingsAdmin(){
- const r=await fetch('../api/admin/standings',{cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error||'بارگیری جدول‌ها ناموفق بود.');
+ const r=await fetch('../api/admin/standings',{cache:'no-store'});const d=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error(d.error||'بارگیری جدول‌ها ناموفق بود.');
  standingCompetitions=Array.isArray(d.competitions)?d.competitions:[];
  const host=document.getElementById('standingCompetitionRows');
- host.innerHTML=standingCompetitions.length?standingCompetitions.map(c=>'<tr><td>'+escapeText(c.titleFa)+' / '+escapeText(c.titleEn)+'</td><td>'+c.teams.length+'</td><td>'+(c.published?'منتشرشده':'پیش‌نویس')+'</td><td><button type="button" class="btn secondary" data-standing-edit="'+escapeText(c.id)+'">ویرایش</button> <button type="button" class="btn secondary" data-standing-delete="'+escapeText(c.id)+'">حذف</button></td></tr>').join(''):'<tr><td colspan="4">هنوز جدولی ثبت نشده است.</td></tr>';
+ host.innerHTML=standingCompetitions.length?standingCompetitions.map(c=>'<tr><td>'+escapeText(c.titleFa||'')+' / '+escapeText(c.titleEn||'')+'</td><td>'+(Array.isArray(c.teams)?c.teams.length:0)+'</td><td>'+(c.published?'منتشرشده':'پیش‌نویس')+'</td><td><button type="button" class="btn secondary" data-standing-edit="'+escapeText(c.id||'')+'">ویرایش</button> <button type="button" class="btn secondary" data-standing-delete="'+escapeText(c.id||'')+'">حذف</button></td></tr>').join(''):'<tr><td colspan="4">هنوز جدولی ثبت نشده است.</td></tr>';
 }
 standingForm.addEventListener('submit',async e=>{
  e.preventDefault();
  const titleFa=document.getElementById('standingsTitleFa').value.trim(),titleEn=document.getElementById('standingsTitleEn').value.trim(),teams=readStandingTeams();
+ if(!titleFa||!titleEn){alert('عنوان رقابت را به دری و انگلیسی وارد کنید.');return;}
  if(!teams.length){alert('حداقل یک تیم را ثبت کنید.');return;}
+ if(teams.some(t=>!t.nameFa||!t.nameEn)){alert('نام تمام تیم‌ها باید به دری و انگلیسی تکمیل شود.');return;}
  if(teams.filter(t=>t.isAria).length>1){alert('در هر رقابت فقط یک تیم را به‌عنوان آریا مشخص کنید.');return;}
+ if(teams.some(t=>['played','wins','losses','points'].some(k=>!Number.isInteger(t[k])||t[k]<0||t[k]>999))){alert('آمار بازی، برد، باخت و امتیاز باید عدد صحیح بین صفر تا ۹۹۹ باشد.');return;}
+ if(teams.some(t=>t.wins+t.losses>t.played)){alert('مجموع برد و باخت هر تیم نمی‌تواند از تعداد بازی‌ها بیشتر باشد.');return;}
  const id=document.getElementById('standingsCompetitionId').value||('competition-'+Date.now());
  const entry={id,titleFa,titleEn,published:document.getElementById('standingsPublished').checked,teams};
  const next=standingCompetitions.filter(c=>c.id!==id);next.push(entry);
- const r=await fetch('../api/admin/standings',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({competitions:next})});
- const d=await r.json();if(!r.ok){alert(d.error||'ذخیره جدول ناموفق بود.');return;}
- alert('جدول رده‌بندی ذخیره شد.');resetStandingEditor();await loadStandingsAdmin();
+ const saveButton=standingForm.querySelector('button[type="submit"]'),oldLabel=saveButton.textContent;
+ saveButton.disabled=true;saveButton.textContent='در حال ذخیره...';
+ try{
+  const r=await fetch('../api/admin/standings',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({competitions:next})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||'ذخیره جدول ناموفق بود.');
+  resetStandingEditor();
+  await loadStandingsAdmin();
+  alert('جدول رده‌بندی با موفقیت ذخیره شد.');
+ }catch(error){alert(error.message||'ذخیره جدول ناموفق بود. اتصال را بررسی کنید.');}
+ finally{saveButton.disabled=false;saveButton.textContent=oldLabel;}
 });
 document.getElementById('addStandingTeam').addEventListener('click',()=>addStandingTeamRow());
 document.getElementById('resetStandingForm').addEventListener('click',()=>setTimeout(resetStandingEditor,0));
 document.getElementById('standingCompetitionRows').addEventListener('click',async e=>{
  const edit=e.target.closest('[data-standing-edit]');if(edit){const c=standingCompetitions.find(x=>x.id===edit.dataset.standingEdit);if(!c)return;document.getElementById('standingsCompetitionId').value=c.id;document.getElementById('standingsTitleFa').value=c.titleFa;document.getElementById('standingsTitleEn').value=c.titleEn;document.getElementById('standingsPublished').checked=!!c.published;standingRows.innerHTML='';c.teams.forEach(addStandingTeamRow);standingForm.scrollIntoView({behavior:'smooth',block:'start'});return;}
- const del=e.target.closest('[data-standing-delete]');if(del&&confirm('این جدول رده‌بندی حذف شود؟')){const next=standingCompetitions.filter(c=>c.id!==del.dataset.standingDelete);const r=await fetch('../api/admin/standings',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({competitions:next})});const d=await r.json();if(!r.ok){alert(d.error||'حذف جدول ناموفق بود.');return;}await loadStandingsAdmin();}
+ const del=e.target.closest('[data-standing-delete]');if(del&&confirm('این جدول رده‌بندی حذف شود؟')){try{const next=standingCompetitions.filter(c=>c.id!==del.dataset.standingDelete);const r=await fetch('../api/admin/standings',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({competitions:next})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'حذف جدول ناموفق بود.');await loadStandingsAdmin();alert('جدول رده‌بندی حذف شد.');}catch(error){alert(error.message||'حذف جدول ناموفق بود.');}}
 });
 
 function openAdminSection(name){
@@ -375,7 +399,7 @@ function openAdminSection(name){
  document.querySelectorAll('[data-open-section]').forEach(btn=>btn.classList.toggle('active',btn.dataset.openSection===name));
 }
 document.querySelectorAll('[data-open-section]').forEach(btn=>btn.addEventListener('click',()=>openAdminSection(btn.dataset.openSection)));
-document.querySelector('[data-open-section="standings"]')?.addEventListener('click',()=>loadStandingsAdmin().catch(e=>alert(e.message)));
+/* Standings are loaded by the delegated section-navigation handler below. */
 resetStandingEditor();
 async function loadContactMessages(){
  loadDashboardStats().catch(e=>console.warn(e));
@@ -404,17 +428,17 @@ document.getElementById('refreshTrashButton').addEventListener('click',loadTrash
 document.getElementById('trashRows').addEventListener('click',async event=>{
  const restore=event.target.closest('[data-trash-restore]'),remove=event.target.closest('[data-trash-delete]');
  if(!restore&&!remove)return;
- if(restore){
-  if(!confirm('این مورد به بخش اصلی سایت برگردانده شود؟'))return;
-  const response=await fetch('../api/admin/trash/'+encodeURIComponent(restore.dataset.trashRestore),{method:'POST'});
-  const data=await response.json();if(!response.ok){alert(data.error||'بازیابی ناموفق بود.');return;}
-  await loadTrash();alert('مورد با موفقیت بازیابی شد.');
- }else{
-  if(!confirm('این مورد برای همیشه حذف شود؟ این کار قابل برگشت نیست.'))return;
-  const response=await fetch('../api/admin/trash/'+encodeURIComponent(remove.dataset.trashDelete),{method:'DELETE'});
-  const data=await response.json();if(!response.ok){alert(data.error||'حذف همیشگی ناموفق بود.');return;}
-  await loadTrash();alert('مورد برای همیشه حذف شد.');
- }
+ const button=restore||remove;
+ if(restore&&!confirm('این مورد به بخش اصلی سایت برگردانده شود؟'))return;
+ if(remove&&!confirm('این مورد برای همیشه حذف شود؟ این کار قابل برگشت نیست.'))return;
+ button.disabled=true;
+ try{
+  const response=await fetch('../api/admin/trash/'+encodeURIComponent(restore?restore.dataset.trashRestore:remove.dataset.trashDelete),{method:restore?'POST':'DELETE'});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||(restore?'بازیابی ناموفق بود.':'حذف همیشگی ناموفق بود.'));
+  await loadTrash();alert(restore?'مورد با موفقیت بازیابی شد.':'مورد برای همیشه حذف شد.');
+ }catch(error){alert(error.message||'ارتباط با سرور برقرار نشد.');}
+ finally{button.disabled=false;}
 });
 
 async function loadActivityLog(){
@@ -465,10 +489,42 @@ document.getElementById('recoveryForm').addEventListener('submit',async e=>{
 });
 function enterAdmin(user){openAdminSection('dashboard');currentUser=user;authPanel.hidden=true;adminApp.hidden=false;document.getElementById('adminKey').value='session';document.getElementById('roleNotice').textContent=user.role==='owner'?'مدیر اصلی: دسترسی کامل و مدیریت حساب‌های ویرایشگر فعال است.':'ویرایشگر: دسترسی مدیریت محتوا فعال است.';document.getElementById('userManagement').hidden=user.role!=='owner';document.getElementById('usersSectionButton').hidden=user.role!=='owner';document.getElementById('backupSectionButton').hidden=user.role!=='owner';document.getElementById('activitySectionButton').hidden=user.role!=='owner';document.getElementById('trashSectionButton').hidden=user.role!=='owner';document.getElementById('adminKey').dispatchEvent(new Event('change'));loadSiteContentSettings().catch(e=>console.warn(e));loadDashboardStats().catch(e=>console.warn(e));if(user.role==='owner')loadUsers().catch(e=>alert(e.message));}
  loginForm.addEventListener('submit',async e=>{e.preventDefault();const email=document.getElementById('authEmail').value.trim();const password=document.getElementById('authPassword').value;if(email.indexOf('@')<1||email.lastIndexOf('.')<email.indexOf('@')+2||email.endsWith('.')){alert('ایمیل را به شکل درست وارد کنید؛ مانند name@example.com');return;}if(password.length<12){alert('رمز عبور باید حداقل ۱۲ حرف داشته باشد.');return;}const data={email,password};let endpoint='../api/auth/login';try{if(authMode==='setup'){endpoint='../api/auth/setup';const bootstrapKey=document.getElementById('bootstrapKey').value.trim();if(!bootstrapKey){alert('کلید مدیریتی را دوباره وارد کنید.');return;}data.bootstrapKey=bootstrapKey;}const r=await fetch(endpoint,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});const d=await r.json();if(!r.ok)throw new Error(d.error||'ورود انجام نشد.');document.getElementById('authPassword').value='';document.getElementById('bootstrapKey').value='';enterAdmin(d.user);}catch(err){alert(err.message||'ارتباط با سرور برقرار نشد.');}});
-document.getElementById('logoutButton').addEventListener('click',async()=>{await fetch('../api/auth/logout',{method:'POST'});currentUser=null;document.getElementById('adminKey').value='';showAuth('login');});
+document.getElementById('logoutButton').addEventListener('click',async()=>{
+ const button=document.getElementById('logoutButton'),oldLabel=button.textContent;button.disabled=true;button.textContent='در حال خروج...';
+ try{
+  const r=await fetch('../api/auth/logout',{method:'POST'}),d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||'خروج از پنل انجام نشد.');
+  currentUser=null;document.getElementById('adminKey').value='';showAuth('login');
+ }catch(error){alert(error.message||'ارتباط با سرور برقرار نشد.');}
+ finally{button.disabled=false;button.textContent=oldLabel;}
+});
 async function loadUsers(){const r=await fetch('../api/auth/users');if(!r.ok)throw new Error('فهرست حساب‌ها بارگیری نشد.');const users=await r.json();document.getElementById('userRows').innerHTML=users.map(u=>'<tr><td>'+escapeText(u.email)+'</td><td>'+(u.role==='owner'?'مدیر اصلی':'ویرایشگر')+'</td><td>'+(u.role==='editor'?'<button class="btn secondary" data-user-delete="'+escapeText(u.id)+'" type="button">حذف حساب</button>':'—')+'</td></tr>').join('');}
-document.getElementById('editorForm').addEventListener('submit',async e=>{e.preventDefault();const payload={email:document.getElementById('editorEmail').value.trim(),password:document.getElementById('editorPassword').value};const r=await fetch('../api/auth/users',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok){alert(d.error||'ساخت حساب ناموفق بود.');return;}e.target.reset();alert('حساب ویرایشگر ساخته شد.');await loadUsers();});
-document.getElementById('userRows').addEventListener('click',async e=>{const b=e.target.closest('[data-user-delete]');if(!b)return;if(!confirm('آیا از حذف این حساب و قطع دسترسی آن مطمئن هستید؟'))return;const r=await fetch('../api/auth/users/'+encodeURIComponent(b.dataset.userDelete),{method:'DELETE'});const d=await r.json();if(!r.ok){alert(d.error||'حذف حساب ناموفق بود.');return;}await loadUsers();});
+document.getElementById('editorForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const form=e.currentTarget,button=form.querySelector('button[type="submit"]'),oldLabel=button.textContent;
+ const payload={email:document.getElementById('editorEmail').value.trim(),password:document.getElementById('editorPassword').value};
+ if(!payload.email||payload.password.length<12){alert('ایمیل معتبر و رمز عبور حداقل ۱۲ کاراکتری وارد کنید.');return;}
+ button.disabled=true;button.textContent='در حال ساخت حساب...';
+ try{
+  const r=await fetch('../api/auth/users',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||'ساخت حساب ناموفق بود.');
+  form.reset();await loadUsers();alert('حساب ویرایشگر ساخته شد.');
+ }catch(error){alert(error.message||'ارتباط با سرور برقرار نشد.');}
+ finally{button.disabled=false;button.textContent=oldLabel;}
+});
+document.getElementById('userRows').addEventListener('click',async e=>{
+ const b=e.target.closest('[data-user-delete]');if(!b)return;
+ if(!confirm('آیا از حذف این حساب و قطع دسترسی آن مطمئن هستید؟'))return;
+ b.disabled=true;
+ try{
+  const r=await fetch('../api/auth/users/'+encodeURIComponent(b.dataset.userDelete),{method:'DELETE'});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||'حذف حساب ناموفق بود.');
+  await loadUsers();alert('حساب ویرایشگر حذف شد.');
+ }catch(error){alert(error.message||'ارتباط با سرور برقرار نشد.');}
+ finally{b.disabled=false;}
+});
 authInit();
 
 const form=document.getElementById('playerForm'),body=document.getElementById('players');
@@ -484,29 +540,35 @@ async function loadPlayers(){
 }
 form.addEventListener('submit',async e=>{
  e.preventDefault();
- const key=val('adminKey'); if(!key){alert('لطفاً کلید مدیریتی را وارد کنید.');return;}
- let photoUrl=val('photo');
- const photoFile=document.getElementById('photoFile').files[0];
- if(photoFile){
-  try {
+ const key=val('adminKey');if(!key){alert('ابتدا وارد پنل مدیریت شوید.');return;}
+ const submitButton=form.querySelector('button[type=submit]');
+ const editing=Boolean(editingId);
+ submitButton.disabled=true;submitButton.textContent='در حال ذخیره...';
+ try{
+  let photoUrl=val('photo');
+  const photoFile=document.getElementById('photoFile').files[0];
+  if(photoFile){
    const compressed=await compressPhoto(photoFile);
-   const uploadForm=new FormData(); uploadForm.append('photo',compressed,'aria-player.jpg');
+   const uploadForm=new FormData();uploadForm.append('photo',compressed,'aria-player.jpg');
    const uploadResponse=await fetch('../api/uploads',{method:'POST',headers:{'x-admin-key':key},body:uploadForm});
-   const uploadData=await uploadResponse.json();
-   if(!uploadResponse.ok) throw new Error(uploadData.error||'آپلود عکس ناموفق بود.');
+   const uploadData=await uploadResponse.json().catch(()=>({}));
+   if(!uploadResponse.ok)throw new Error(uploadData.error||'آپلود عکس ناموفق بود.');
    photoUrl=uploadData.url;
-  } catch(err){ alert(err.message||'آپلود عکس انجام نشد. لطفاً دوباره تلاش کنید.'); return; }
- }
- const item={name:val('name'),nameEn:val('nameEn'),category:val('category'),position:val('position'),positionEn:val('positionEn'),jerseyNumber:val('number'),dob:val('dob'),height:val('height'),basketballStart:val('start'),joiningYear:val('join'),status:(val('category')==='former'||val('status').includes('Former'))?'former':'current',nationalTeamVerified:val('national')==='1',nationalTeamDetails:val('nationalDetails'),nationalTeamDetailsEn:val('nationalDetailsEn'),previousClubs:val('clubs'),previousClubsEn:val('clubsEn'),awards:val('awards'),awardsEn:val('awardsEn'),bio:val('bio'),bioEn:val('bioEn'),photo:photoUrl};
- const r=await fetch(editingId?'../api/players/'+encodeURIComponent(editingId):'../api/players',{method:editingId?'PUT':'POST',headers:{'content-type':'application/json','x-admin-key':key},body:JSON.stringify(item)});
- const data=await r.json(); if(!r.ok){alert(data.error||'ذخیره انجام نشد.');return;}
- alert(editingId?'تغییرات بازیکن ذخیره شد.':'معلومات بازیکن ذخیره شد.'); editingId=null; form.reset(); form.querySelector('button[type=submit]').textContent='ذخیره بازیکن در دیتابیس'; await loadPlayers();
+  }
+  const item={name:val('name'),nameEn:val('nameEn'),category:val('category'),position:val('position'),positionEn:val('positionEn'),jerseyNumber:val('number'),dob:val('dob'),height:val('height'),basketballStart:val('start'),basketballStartPlace:val('startPlace'),basketballStartPlaceEn:val('startPlaceEn'),joiningYear:val('join'),status:(val('category')==='former'||val('status').includes('Former'))?'former':'current',nationalTeamVerified:val('national')==='1',nationalTeamDetails:val('nationalDetails'),nationalTeamDetailsEn:val('nationalDetailsEn'),nationalTeamSelectionYear:val('nationalSelectionYear'),nationalTeamSelectionCategory:val('nationalSelectionCategory'),nationalTeamSelectionCategoryEn:val('nationalSelectionCategoryEn'),nationalTeamMatches:val('nationalMatches'),nationalTeamMatchesEn:val('nationalMatchesEn'),internationalTravel:val('internationalTravel'),internationalTravelEn:val('internationalTravelEn'),tournamentTitles:val('tournamentTitles'),tournamentTitlesEn:val('tournamentTitlesEn'),previousClubs:val('clubs'),previousClubsEn:val('clubsEn'),awards:val('awards'),awardsEn:val('awardsEn'),bio:val('bio'),bioEn:val('bioEn'),photo:photoUrl};
+  const r=await fetch(editingId?'../api/players/'+encodeURIComponent(editingId):'../api/players',{method:editingId?'PUT':'POST',headers:{'content-type':'application/json','x-admin-key':key},body:JSON.stringify(item)});
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(data.error||'ذخیره بازیکن انجام نشد.');
+  editingId=null;form.reset();alert(editing?'تغییرات بازیکن ذخیره شد.':'معلومات بازیکن با موفقیت ثبت شد.');
+  await loadPlayers();
+ }catch(err){alert(err.message||'ذخیره انجام نشد. اتصال اینترنت و دیتابیس را بررسی کنید.');}
+ finally{submitButton.disabled=false;submitButton.textContent=editingId?'ذخیره تغییرات':'ذخیره بازیکن در دیتابیس';}
 });
 function render(){
  const q=document.getElementById('search').value.trim().toLowerCase(),f=document.getElementById('filter').value,rows=records.filter(x=>(!f||x.category===f)&&[x.name,x.nameEn].some(n=>String(n||'').toLowerCase().includes(q)));
  body.innerHTML=rows.length?rows.map(x=>'<tr><td>'+escapeText(x.name)+(x.nameEn?' / '+escapeText(x.nameEn):'')+'</td><td>'+escapeText(x.category)+'</td><td>'+escapeText(x.position||'—')+'</td><td>'+escapeText(x.jerseyNumber||'—')+'</td><td>'+escapeText(x.status)+'</td><td><button class="btn secondary" type="button" data-edit="'+escapeText(x.id)+'">ویرایش</button> <button class="btn secondary" type="button" data-player-delete="'+escapeText(x.id)+'">حذف</button></td></tr>').join(''):'<tr><td colspan="6" class="empty">موردی پیدا نشد.</td></tr>';
 }
-body.addEventListener('click',async e=>{const del=e.target.closest('[data-player-delete]');if(del){const p=records.find(x=>x.id===del.dataset.playerDelete);if(!p||!confirm('بازیکن «'+p.name+'» برای همیشه حذف شود؟ این عمل قابل برگشت نیست.'))return;const key=val('adminKey');const r=await fetch('../api/players/'+encodeURIComponent(p.id),{method:'DELETE',headers:{'x-admin-key':key}});const d=await r.json().catch(()=>({}));if(!r.ok){alert(d.error||'حذف بازیکن انجام نشد.');return;}if(editingId===p.id){editingId=null;form.reset();}await loadPlayers();return;}const b=e.target.closest('[data-edit]');if(!b)return;const p=records.find(x=>x.id===b.dataset.edit);if(!p)return;editingId=p.id;const set=(id,v)=>document.getElementById(id).value=v??'';set('name',p.name);set('nameEn',p.nameEn);set('category',p.category);set('position',p.position);set('positionEn',p.positionEn);set('number',p.jerseyNumber);set('dob',p.dob);set('height',p.height);set('start',p.basketballStart);set('join',p.joiningYear);set('status',p.status==='former'?'سابق / Former':'فعلی / Current');set('national',p.nationalTeamVerified?'1':'0');set('nationalDetails',p.nationalTeamDetails);set('nationalDetailsEn',p.nationalTeamDetailsEn);set('clubs',p.previousClubs);set('clubsEn',p.previousClubsEn);set('awards',p.awards);set('awardsEn',p.awardsEn);set('bio',p.bio);set('bioEn',p.bioEn);set('photo',p.photo);document.getElementById('photoFile').value='';const preview=document.getElementById('photoPreview');if(p.photo){preview.src=p.photo;preview.style.display='block';}else{preview.style.display='none';}form.querySelector('button[type=submit]').textContent='ذخیره تغییرات';form.scrollIntoView({behavior:'smooth',block:'start'});});
+body.addEventListener('click',async e=>{const del=e.target.closest('[data-player-delete]');if(del){const p=records.find(x=>x.id===del.dataset.playerDelete);if(!p||!confirm('بازیکن «'+p.name+'» به سطل زباله منتقل شود؟ از بخش سطل زباله امکان بازیابی یا حذف همیشگی وجود دارد.'))return;const key=val('adminKey');del.disabled=true;try{const r=await fetch('../api/players/'+encodeURIComponent(p.id),{method:'DELETE',headers:{'x-admin-key':key}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'انتقال بازیکن به سطل زباله ناموفق بود.');if(editingId===p.id){editingId=null;form.reset();}await loadPlayers();}catch(error){alert(error.message||'ارتباط با سرور برقرار نشد.');}finally{del.disabled=false;}return;}const b=e.target.closest('[data-edit]');if(!b)return;const p=records.find(x=>x.id===b.dataset.edit);if(!p)return;editingId=p.id;const set=(id,v)=>document.getElementById(id).value=v??'';set('name',p.name);set('nameEn',p.nameEn);set('category',p.category);set('position',p.position);set('positionEn',p.positionEn);set('number',p.jerseyNumber);set('dob',p.dob);set('height',p.height);set('start',p.basketballStart);set('startPlace',p.basketballStartPlace);set('startPlaceEn',p.basketballStartPlaceEn);set('join',p.joiningYear);set('status',p.status==='former'?'سابق / Former':'فعلی / Current');set('national',p.nationalTeamVerified?'1':'0');set('nationalDetails',p.nationalTeamDetails);set('nationalDetailsEn',p.nationalTeamDetailsEn);set('nationalSelectionYear',p.nationalTeamSelectionYear);set('nationalSelectionCategory',p.nationalTeamSelectionCategory);set('nationalSelectionCategoryEn',p.nationalTeamSelectionCategoryEn);set('nationalMatches',p.nationalTeamMatches);set('nationalMatchesEn',p.nationalTeamMatchesEn);set('internationalTravel',p.internationalTravel);set('internationalTravelEn',p.internationalTravelEn);set('tournamentTitles',p.tournamentTitles);set('tournamentTitlesEn',p.tournamentTitlesEn);set('clubs',p.previousClubs);set('clubsEn',p.previousClubsEn);set('awards',p.awards);set('awardsEn',p.awardsEn);set('bio',p.bio);set('bioEn',p.bioEn);set('photo',p.photo);document.getElementById('photoFile').value='';const preview=document.getElementById('photoPreview');if(p.photo){preview.src=p.photo;preview.style.display='block';}else{preview.style.display='none';}form.querySelector('button[type=submit]').textContent='ذخیره تغییرات';form.scrollIntoView({behavior:'smooth',block:'start'});});
 document.getElementById('photoFile').addEventListener('change',e=>{const f=e.target.files[0],p=document.getElementById('photoPreview');if(f){p.src=URL.createObjectURL(f);p.style.display='block';}});
 form.addEventListener('reset',()=>{document.getElementById('photoFile').value='';document.getElementById('photoPreview').style.display='none';editingId=null;form.querySelector('button[type=submit]').textContent='ذخیره بازیکن در دیتابیس';});
 async function uploadAdminImage(file){const key=val('adminKey');if(!key)throw new Error('ابتدا وارد پنل مدیریت شوید.');const compressed=await compressPhoto(file);const fd=new FormData();fd.append('photo',compressed,'aria-content.jpg');const r=await fetch('../api/uploads',{method:'POST',headers:{'x-admin-key':key},body:fd});const d=await r.json();if(!r.ok)throw new Error(d.error||'آپلود عکس ناموفق بود.');return d.url;}
@@ -537,18 +599,30 @@ async function loadHomepageSettings(){
  const d=await r.json();
  const defaults={titleFa:'با هم برای آینده‌ای قوی‌تر',titleEn:'TOGETHER FOR A STRONGER FUTURE',descriptionFa:'کلپ بسکتبال آریا؛ خانه‌ای برای رشد استعدادها، پرورش روحیه تیمی و ساختن نسل آینده بسکتبال.',descriptionEn:'Aria Basketball Club — a home for developing talent, building teamwork and shaping the next generation of basketball.'};
  Object.entries(homepageSettingsFields).forEach(([id,key])=>{document.getElementById(id).value=d[key]||defaults[key];});
- ['clubLogo','heroImage'].forEach(key=>{const url=d[key+'Url']||'';document.getElementById(key+'Url').value=url;const preview=document.getElementById(key==='clubLogo'?'clubLogoPreview':'heroImagePreview');preview.src=url;preview.style.display=url?'block':'none';document.getElementById(key==='clubLogo'?'removeClubLogo':'removeHeroImage').checked=false;document.getElementById(key==='clubLogo'?'clubLogoFile':'heroImageFile').value='';});
+ ['clubLogo','heroImage'].forEach(key=>{const url=(key==='clubLogo'?d.logoUrl:d.heroImageUrl)||'';document.getElementById(key+'Url').value=url;const preview=document.getElementById(key==='clubLogo'?'clubLogoPreview':'heroImagePreview');preview.src=url;preview.style.display=url?'block':'none';document.getElementById(key==='clubLogo'?'removeClubLogo':'removeHeroImage').checked=false;document.getElementById(key==='clubLogo'?'clubLogoFile':'heroImageFile').value='';});
 }
 homepageSettingsForm.addEventListener('submit',async e=>{
  e.preventDefault();const key=val('adminKey');if(!key){alert('ابتدا وارد پنل مدیریت شوید.');return;}
- const settings={titleFa:val('homeTitleFa'),titleEn:val('homeTitleEn'),descriptionFa:val('homeDescriptionFa'),descriptionEn:val('homeDescriptionEn'),logoUrl:val('clubLogoUrl'),heroImageUrl:val('heroImageUrl')};
- try{const logoFile=document.getElementById('clubLogoFile').files[0],heroFile=document.getElementById('heroImageFile').files[0];if(logoFile)settings.logoUrl=await uploadAdminImage(logoFile);if(heroFile)settings.heroImageUrl=await uploadAdminImage(heroFile);if(document.getElementById('removeClubLogo').checked)settings.logoUrl='';if(document.getElementById('removeHeroImage').checked)settings.heroImageUrl='';}catch(err){alert(err.message||'آپلود تصویر ناموفق بود.');return;}
- const r=await fetch('../api/admin/site-settings',{method:'PUT',headers:{'content-type':'application/json','x-admin-key':key},body:JSON.stringify(settings)});
- const d=await r.json().catch(()=>({}));if(!r.ok){alert(d.error||'ذخیره تنظیمات انجام نشد.');return;}
- document.getElementById('clubLogoUrl').value=settings.logoUrl;document.getElementById('heroImageUrl').value=settings.heroImageUrl;
- [['clubLogoPreview',settings.logoUrl],['heroImagePreview',settings.heroImageUrl]].forEach(([id,url])=>{const p=document.getElementById(id);p.src=url;p.style.display=url?'block':'none';});document.getElementById('clubLogoFile').value='';document.getElementById('heroImageFile').value='';document.getElementById('removeClubLogo').checked=false;document.getElementById('removeHeroImage').checked=false;
- document.getElementById('homepageSettingsMessage').textContent='متن و تصاویر صفحه اصلی با موفقیت ذخیره شد.';
- alert('تنظیمات و تصاویر صفحه اصلی ذخیره شد. برای دیدن تغییرات، وب‌سایت را تازه‌سازی کنید.');
+ const button=homepageSettingsForm.querySelector('button[type="submit"]'),oldLabel=button.textContent;
+ button.disabled=true;button.textContent='در حال ذخیره...';
+ try{
+  const settings={titleFa:val('homeTitleFa'),titleEn:val('homeTitleEn'),descriptionFa:val('homeDescriptionFa'),descriptionEn:val('homeDescriptionEn'),logoUrl:val('clubLogoUrl'),heroImageUrl:val('heroImageUrl')};
+  const logoFile=document.getElementById('clubLogoFile').files[0],heroFile=document.getElementById('heroImageFile').files[0];
+  if(logoFile)settings.logoUrl=await uploadAdminImage(logoFile);
+  if(heroFile)settings.heroImageUrl=await uploadAdminImage(heroFile);
+  if(document.getElementById('removeClubLogo').checked)settings.logoUrl='';
+  if(document.getElementById('removeHeroImage').checked)settings.heroImageUrl='';
+  const r=await fetch('../api/admin/site-settings',{method:'PUT',headers:{'content-type':'application/json','x-admin-key':key},body:JSON.stringify(settings)});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||'ذخیره تنظیمات انجام نشد.');
+  document.getElementById('clubLogoUrl').value=settings.logoUrl;document.getElementById('heroImageUrl').value=settings.heroImageUrl;
+  [['clubLogoPreview',settings.logoUrl],['heroImagePreview',settings.heroImageUrl]].forEach(([id,url])=>{const p=document.getElementById(id);p.src=url;p.style.display=url?'block':'none';});
+  document.getElementById('clubLogoFile').value='';document.getElementById('heroImageFile').value='';
+  document.getElementById('removeClubLogo').checked=false;document.getElementById('removeHeroImage').checked=false;
+  document.getElementById('homepageSettingsMessage').textContent='متن و تصاویر صفحه اصلی با موفقیت ذخیره شد.';
+  alert('تنظیمات و تصاویر صفحه اصلی ذخیره شد. برای دیدن تغییرات، وب‌سایت را تازه‌سازی کنید.');
+ }catch(error){alert(error.message||'ذخیره تنظیمات انجام نشد. اتصال را بررسی کنید.');}
+ finally{button.disabled=false;button.textContent=oldLabel;}
 });
 ['clubLogo','heroImage'].forEach(key=>{const file=document.getElementById(key+'File'),preview=document.getElementById(key==='clubLogo'?'clubLogoPreview':'heroImagePreview'),remove=document.getElementById(key==='clubLogo'?'removeClubLogo':'removeHeroImage');file.addEventListener('change',()=>{const f=file.files[0];if(f){preview.src=URL.createObjectURL(f);preview.style.display='block';remove.checked=false;}});remove.addEventListener('change',()=>{if(remove.checked){file.value='';preview.style.display='none';}});});
 homepageSettingsForm.addEventListener('reset',()=>{setTimeout(()=>loadHomepageSettings().catch(e=>alert(e.message)),0);});
@@ -557,7 +631,20 @@ async function loadDashboardStats(){const r=await fetch('../api/admin/dashboard'
 const siteContentForm=document.getElementById('siteContentSettingsForm');
 const siteContentFields=['AboutTitleFa','AboutTitleEn','AboutLeadFa','AboutLeadEn','AboutBodyFa','AboutBodyEn','Value1Fa','Value1En','Value2Fa','Value2En','Value3Fa','Value3En','AddressFa','AddressEn','ContactFa','ContactEn','CtaTitleFa','CtaTitleEn','CtaBodyFa','CtaBodyEn','FooterFa','FooterEn','FacebookUrl','InstagramUrl','YoutubeUrl','TiktokUrl'];
 async function loadSiteContentSettings(){const r=await fetch('../api/admin/site-content',{cache:'no-store'});if(!r.ok)throw new Error('بارگیری متن‌های عمومی سایت ناموفق بود.');const d=await r.json();siteContentFields.forEach(k=>{const el=document.getElementById('sc'+k);if(el)el.value=d[k[0].toLowerCase()+k.slice(1)]||'';});}
-siteContentForm.addEventListener('submit',async e=>{e.preventDefault();const payload={};siteContentFields.forEach(k=>payload[k[0].toLowerCase()+k.slice(1)]=document.getElementById('sc'+k).value.trim());const r=await fetch('../api/admin/site-content',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok){alert(d.error||'ذخیره متن‌ها ناموفق بود.');return;}document.getElementById('siteContentSettingsMessage').textContent='تمام متن‌های عمومی سایت ذخیره شد.';});
+siteContentForm.addEventListener('submit',async e=>{
+ e.preventDefault();
+ const button=siteContentForm.querySelector('button[type="submit"]'),oldLabel=button.textContent;
+ button.disabled=true;button.textContent='در حال ذخیره...';
+ try{
+  const payload={};siteContentFields.forEach(k=>payload[k[0].toLowerCase()+k.slice(1)]=document.getElementById('sc'+k).value.trim());
+  const r=await fetch('../api/admin/site-content',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||'ذخیره متن‌ها ناموفق بود.');
+  document.getElementById('siteContentSettingsMessage').textContent='تمام متن‌های عمومی سایت ذخیره شد.';
+  alert('متن‌های عمومی سایت ذخیره شد.');
+ }catch(error){alert(error.message||'ذخیره متن‌ها ناموفق بود. اتصال را بررسی کنید.');}
+ finally{button.disabled=false;button.textContent=oldLabel;}
+});
 siteContentForm.addEventListener('reset',()=>setTimeout(()=>loadSiteContentSettings().catch(e=>alert(e.message)),0));
 
 const announcementForm=document.getElementById('announcementForm'),announcementRows=document.getElementById('announcementsAdmin');
@@ -571,14 +658,23 @@ async function loadAnnouncements(){
  announcementRows.innerHTML=announcementRecords.length?announcementRecords.map(x=>'<tr><td>'+escapeText(x.title)+' / '+escapeText(x.titleEn)+'</td><td>'+escapeText(x.eventDate)+'</td><td>'+escapeText(x.status)+'</td><td><button class="btn secondary" type="button" data-ann-edit="'+escapeText(x.id)+'">ویرایش</button> <button class="btn secondary" type="button" data-ann-delete="'+escapeText(x.id)+'">حذف</button></td></tr>').join(''):'<tr><td colspan="4">هنوز اعلانی ثبت نشده است.</td></tr>';
 }
 announcementForm.addEventListener('submit',async e=>{
- e.preventDefault();const key=val('adminKey');if(!key){alert('ابتدا کلید مدیریتی را وارد کنید.');return;}
- try{const selected=Array.from(document.getElementById('taPosterFile').files);if(selected.length){if(selected.length>20)throw new Error('حداکثر ۲۰ عکس برای هر اعلان قابل آپلود است.');const urls=await Promise.all(selected.map(uploadAdminImage));document.getElementById('taPoster').value=JSON.stringify(urls);}}catch(err){alert(err.message);return;}
- const item={title:av('taTitle'),titleEn:av('taTitleEn'),roundName:av('taRound'),roundNameEn:av('taRoundEn'),eventDate:av('taDate'),eventTime:av('taTime'),venue:av('taVenue'),venueEn:av('taVenueEn'),description:av('taDescription'),descriptionEn:av('taDescriptionEn'),teams:av('taTeams'),teamsEn:av('taTeamsEn'),registrationDeadline:av('taDeadline'),posterUrls:(()=>{try{return JSON.parse(av('taPoster')||'[]')}catch{return av('taPoster')?[av('taPoster')]:[]}})(),contact:av('taContact'),contactEn:av('taContactEn'),status:av('taStatus')};
- const r=await fetch(editingAnnouncement?'../api/admin/tournament-announcements/'+encodeURIComponent(editingAnnouncement):'../api/admin/tournament-announcements',{method:editingAnnouncement?'PUT':'POST',headers:{'content-type':'application/json','x-admin-key':key},body:JSON.stringify(item)});
- const data=await r.json();if(!r.ok){alert(data.error||'ذخیره اعلان ناموفق بود.');return;}
- alert('اعلان ذخیره شد.');editingAnnouncement=null;announcementForm.reset();document.getElementById('taPoster').value='';await loadAnnouncements();
+ e.preventDefault();const key=val('adminKey');if(!key){alert('ابتدا وارد پنل مدیریت شوید.');return;}
+ const button=announcementForm.querySelector('button[type="submit"]'),oldLabel=button.textContent;
+ button.disabled=true;button.textContent='در حال ذخیره...';
+ try{
+  const selected=Array.from(document.getElementById('taPosterFile').files);
+  if(selected.length){
+   if(selected.length>20)throw new Error('حداکثر ۲۰ عکس برای هر اعلان قابل آپلود است.');
+   const urls=await Promise.all(selected.map(uploadAdminImage));document.getElementById('taPoster').value=JSON.stringify(urls);
+  }
+  const item={title:av('taTitle'),titleEn:av('taTitleEn'),roundName:av('taRound'),roundNameEn:av('taRoundEn'),eventDate:av('taDate'),eventTime:av('taTime'),venue:av('taVenue'),venueEn:av('taVenueEn'),description:av('taDescription'),descriptionEn:av('taDescriptionEn'),teams:av('taTeams'),teamsEn:av('taTeamsEn'),registrationDeadline:av('taDeadline'),posterUrls:(()=>{try{return JSON.parse(av('taPoster')||'[]')}catch{return av('taPoster')?[av('taPoster')]:[]}})(),contact:av('taContact'),contactEn:av('taContactEn'),status:av('taStatus')};
+  const r=await fetch(editingAnnouncement?'../api/admin/tournament-announcements/'+encodeURIComponent(editingAnnouncement):'../api/admin/tournament-announcements',{method:editingAnnouncement?'PUT':'POST',headers:{'content-type':'application/json','x-admin-key':key},body:JSON.stringify(item)});
+  const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.error||'ذخیره اعلان ناموفق بود.');
+  editingAnnouncement=null;announcementForm.reset();document.getElementById('taPoster').value='';await loadAnnouncements();alert('اعلان با موفقیت ذخیره شد.');
+ }catch(error){alert(error.message||'ذخیره اعلان ناموفق بود. اتصال را بررسی کنید.');}
+ finally{button.disabled=false;button.textContent=oldLabel;}
 });
-announcementRows.addEventListener('click',async e=>{const del=e.target.closest('[data-ann-delete]');if(del){const x=announcementRecords.find(v=>v.id===del.dataset.annDelete);if(!x||!confirm('اعلان «'+x.title+'» برای همیشه حذف شود؟ اگر می‌خواهید در آرشیف بماند، وضعیت آن را آرشیف کنید.'))return;const key=val('adminKey');const r=await fetch('../api/admin/tournament-announcements/'+encodeURIComponent(x.id),{method:'DELETE',headers:{'x-admin-key':key}});const d=await r.json().catch(()=>({}));if(!r.ok){alert(d.error||'حذف اعلان ناموفق بود.');return;}if(editingAnnouncement===x.id){editingAnnouncement=null;announcementForm.reset();}await loadAnnouncements();return;}const b=e.target.closest('[data-ann-edit]');if(!b)return;const x=announcementRecords.find(v=>v.id===b.dataset.annEdit);if(!x)return;editingAnnouncement=x.id;const map={taTitle:'title',taTitleEn:'titleEn',taRound:'roundName',taRoundEn:'roundNameEn',taDate:'eventDate',taTime:'eventTime',taVenue:'venue',taVenueEn:'venueEn',taDescription:'description',taDescriptionEn:'descriptionEn',taTeams:'teams',taTeamsEn:'teamsEn',taDeadline:'registrationDeadline',taPoster:'posterUrls',taContact:'contact',taContactEn:'contactEn',taStatus:'status'};Object.entries(map).forEach(([id,k])=>{const v=x[k];document.getElementById(id).value=id==='taPoster'?JSON.stringify(Array.isArray(v)?v:(v?[v]:[])):(v||'');});announcementForm.scrollIntoView({behavior:'smooth'});});
+announcementRows.addEventListener('click',async e=>{const del=e.target.closest('[data-ann-delete]');if(del){const x=announcementRecords.find(v=>v.id===del.dataset.annDelete);if(!x||!confirm('اعلان «'+x.title+'» به سطل زباله منتقل شود؟ از بخش سطل زباله امکان بازیابی یا حذف همیشگی وجود دارد.'))return;const key=val('adminKey');del.disabled=true;try{const r=await fetch('../api/admin/tournament-announcements/'+encodeURIComponent(x.id),{method:'DELETE',headers:{'x-admin-key':key}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'حذف اعلان ناموفق بود.');if(editingAnnouncement===x.id){editingAnnouncement=null;announcementForm.reset();}await loadAnnouncements();}catch(error){alert(error.message||'حذف اعلان ناموفق بود. اتصال را بررسی کنید.');}finally{del.disabled=false;}return;}const b=e.target.closest('[data-ann-edit]');if(!b)return;const x=announcementRecords.find(v=>v.id===b.dataset.annEdit);if(!x)return;editingAnnouncement=x.id;const map={taTitle:'title',taTitleEn:'titleEn',taRound:'roundName',taRoundEn:'roundNameEn',taDate:'eventDate',taTime:'eventTime',taVenue:'venue',taVenueEn:'venueEn',taDescription:'description',taDescriptionEn:'descriptionEn',taTeams:'teams',taTeamsEn:'teamsEn',taDeadline:'registrationDeadline',taPoster:'posterUrls',taContact:'contact',taContactEn:'contactEn',taStatus:'status'};Object.entries(map).forEach(([id,k])=>{const v=x[k];document.getElementById(id).value=id==='taPoster'?JSON.stringify(Array.isArray(v)?v:(v?[v]:[])):(v||'');});announcementForm.scrollIntoView({behavior:'smooth'});});
 announcementForm.addEventListener('reset',()=>{editingAnnouncement=null;document.getElementById('taPosterFile').value='';document.getElementById('taPoster').value='';});
 
 loadAnnouncements().catch(e=>console.warn(e));
@@ -613,15 +709,16 @@ const ccLabels={
  staff:{sub:'وظیفه در کلپ',subEn:'Club role',body:'معرفی و مسئولیت‌ها',bodyEn:'Biography and responsibilities',date:'سال آغاز همکاری',venue:'تجربه یا سازمان‌های قبلی',venueEn:'Previous experience / organizations',extra:'تخصص و دستاوردها',extraEn:'Specialities and achievements',image:'عکس مسئول'},
  gallery:{sub:'نوع گزارش (تمرینات / مسابقات / برنامه کلپ)',subEn:'Coverage type (Training / Match / Club event)',body:'شرح جریان تمرین یا مسابقه به دری',bodyEn:'Training or match coverage in English',date:'تاریخ تمرین یا مسابقه',venue:'محل تمرین یا مسابقه',venueEn:'Training or match venue',extra:'لینک ویدیوی YouTube یا Vimeo (اختیاری)',extraEn:'نام برنامه یا توضیحات اضافی به انگلیسی',image:'آپلود عکس‌های تمرینات و مسابقات (حداکثر ۲۰ عکس)'}
 };
-const structuredFieldDefs={"coach":[["birthDate","تاریخ تولد","Date of birth"],["birthplace","محل تولد","Place of birth"],["role","سمت مربی","Coaching role"],["specialty","تخصص","Speciality"],["basketballStartYear","سال آغاز فعالیت در بسکتبال","Year started basketball"],["ariaJoinYear","سال پیوستن به آریا","Year joined Aria"],["ariaEndYear","سال پایان همکاری با آریا (در صورت سابقه)","Year left Aria (if former)"],["previousClubs","تیم‌ها و باشگاه‌های قبلی","Previous teams and clubs"],["experience","سوابق کاری و تجربه مربی‌گری","Coaching experience"],["education","تحصیلات و مدارک آموزشی","Education and qualifications"],["certificates","دوره‌ها و تصدیق‌نامه‌ها","Courses and certificates"],["achievements","افتخارات و دستاوردها","Honours and achievements"],["nationalTeamHistory","سابقه مربی‌گری تیم ملی","National team coaching history"],["status","وضعیت فعالیت: فعلی یا سابق","Current or former status"]],"referee":[["birthDate","تاریخ تولد","Date of birth"],["birthplace","محل تولد","Place of birth"],["nationality","تابعیت","Nationality"],["refereeingStartYear","سال آغاز داوری","Year started refereeing"],["internationalLicenseYear","سال دریافت جواز بین‌المللی","Year received international licence"],["grade","درجه یا سطح داوری","Referee grade / level"],["licenseNumber","شماره جواز بین‌المللی","International licence number"],["issuingBody","مرجع صادرکننده جواز","Licensing authority"],["expiryDate","تاریخ اعتبار جواز","Licence expiry date"],["courses","دوره‌ها و آموزش‌های داوری","Refereeing courses and training"],["internationalMatches","مسابقات بین‌المللی قضاوت‌شده","International matches officiated"],["nationalMatches","مسابقات ملی قضاوت‌شده","National matches officiated"],["achievements","افتخارات و دستاوردها","Honours and achievements"],["institutionHistory","سوابق کاری در فدراسیون یا نهادهای ورزشی","Federation / sports institution history"],["status","وضعیت فعالیت: فعال یا غیرفعال","Active or inactive status"]]};
-function renderStructuredFields(type,values={}){const panel=document.getElementById('ccStructuredFields'),host=document.getElementById('ccStructuredInputs'),defs=structuredFieldDefs[type];if(!defs){panel.hidden=true;host.innerHTML='';return;}panel.hidden=false;document.getElementById('ccStructuredTitle').textContent=type==='coach'?'معلومات اختصاصی مربی / Coach details':'معلومات داور بین‌المللی عضو کلپ آریا / Aria international referee details';document.getElementById('ccStructuredHint').textContent='هر معلومات را در خانه دری و انگلیسی جداگانه وارد کنید. خانه‌های غیرضروری را می‌توانید خالی بگذارید.';host.innerHTML=defs.map(([key,fa,en])=>'<div class="field"><label for="ccProfile_'+key+'_fa">'+fa+'</label><input id="ccProfile_'+key+'_fa" data-profile-key="'+key+'" data-profile-lang="fa" value="'+escapeText(values[key]?.fa||'')+'"></div><div class="field"><label for="ccProfile_'+key+'_en">'+en+'</label><input id="ccProfile_'+key+'_en" data-profile-key="'+key+'" data-profile-lang="en" value="'+escapeText(values[key]?.en||'')+'"></div>').join('');}
+const structuredFieldDefs={"coach":[["firstName","نام","First name"],["lastName","تخلص","Surname"],["birthDate","تاریخ تولد","Date of birth"],["birthplace","محل تولد","Place of birth"],["role","سمت مربی","Coaching role"],["specialty","تخصص","Speciality"],["basketballStartYear","سال آغاز فعالیت در بسکتبال","Year started basketball"],["ariaJoinYear","سال پیوستن به آریا","Year joined Aria"],["ariaEndYear","سال پایان همکاری با آریا (در صورت سابقه)","Year left Aria (if former)"],["previousClubs","تیم‌ها و باشگاه‌های قبلی","Previous teams and clubs"],["experience","سوابق کاری و تجربه مربی‌گری","Coaching experience"],["education","تحصیلات و مدارک آموزشی","Education and qualifications"],["certificates","دوره‌ها و تصدیق‌نامه‌ها","Courses and certificates"],["achievements","افتخارات و دستاوردها","Honours and achievements"],["nationalTeamHistory","سابقه مربی‌گری تیم ملی","National team coaching history"],["status","وضعیت فعالیت: فعلی یا سابق","Current or former status"]],"referee":[["firstName","نام","First name"],["lastName","تخلص","Surname"],["birthDate","تاریخ تولد","Date of birth"],["birthplace","محل تولد","Place of birth"],["nationality","تابعیت","Nationality"],["refereeingStartYear","سال آغاز داوری","Year started refereeing"],["internationalLicenseYear","سال دریافت جواز بین‌المللی","Year received international licence"],["grade","درجه یا سطح داوری","Referee grade / level"],["licenseNumber","شماره جواز بین‌المللی","International licence number"],["issuingBody","مرجع صادرکننده جواز","Licensing authority"],["expiryDate","تاریخ اعتبار جواز","Licence expiry date"],["courses","دوره‌ها و آموزش‌های داوری","Refereeing courses and training"],["internationalMatches","مسابقات بین‌المللی قضاوت‌شده","International matches officiated"],["nationalMatches","مسابقات ملی قضاوت‌شده","National matches officiated"],["achievements","افتخارات و دستاوردها","Honours and achievements"],["institutionHistory","سوابق کاری در فدراسیون یا نهادهای ورزشی","Federation / sports institution history"],["status","وضعیت فعالیت: فعال یا غیرفعال","Active or inactive status"]]};
+function renderStructuredFields(type,values={}){const panel=document.getElementById('ccStructuredFields'),host=document.getElementById('ccStructuredInputs'),defs=structuredFieldDefs[type];if(!defs){panel.hidden=true;host.innerHTML='';return;}panel.hidden=false;document.getElementById('ccStructuredTitle').textContent=type==='coach'?'معلومات اختصاصی مربی / Coach details':'معلومات داور بین‌المللی عضو کلپ آریا / Aria international referee details';document.getElementById('ccStructuredHint').textContent='نام و تخلص به دری الزامی است. معلومات دیگر را در خانه‌های دری و انگلیسی وارد کنید؛ خانه‌های غیرضروری می‌توانند خالی بمانند.';host.innerHTML=defs.map(([key,fa,en])=>'<div class="field"><label for="ccProfile_'+key+'_fa">'+fa+(key==='firstName'||key==='lastName'?' *':'')+'</label><input id="ccProfile_'+key+'_fa" data-profile-key="'+key+'" data-profile-lang="fa" '+(['firstName','lastName'].includes(key)?'required':'')+' value="'+escapeText(values[key]?.fa||'')+'"></div><div class="field"><label for="ccProfile_'+key+'_en">'+en+'</label><input id="ccProfile_'+key+'_en" data-profile-key="'+key+'" data-profile-lang="en" value="'+escapeText(values[key]?.en||'')+'"></div>').join('');}
 function readStructuredFields(){const out={};document.querySelectorAll('#ccStructuredInputs [data-profile-key]').forEach(el=>{const key=el.dataset.profileKey;out[key]=out[key]||{};out[key][el.dataset.profileLang]=el.value.trim();});return out;}
-function fillStructuredFields(type,raw){let values={};try{const parsed=JSON.parse(raw||'{}');if(parsed&&parsed.kind==='aria_profile_v1'&&parsed.type===type)values=parsed.fields||{};else if(type==='coach'&&raw)values={experience:{fa:raw,en:''}};}catch{if(type==='coach'&&raw)values={experience:{fa:raw,en:''}};}renderStructuredFields(type,values);}
-function updateClubFields(){const x=ccLabels[ccType.value]||ccLabels.news;renderStructuredFields(ccType.value);matchDetailsPanel.hidden=ccType.value!=='match';document.getElementById('ccTournamentFa').required=ccType.value==='match';document.getElementById('ccOpponentLogoField').hidden=ccType.value!=='match';document.getElementById('ccImageFile').multiple=!['coach','referee'].includes(ccType.value);document.getElementById('ccVideoUploadField').style.display=ccType.value==='gallery'?'block':'none';const labels={ccSubtitle:x.sub,ccSubtitleEn:x.subEn,ccBody:x.body,ccBodyEn:x.bodyEn,ccDate:x.date,ccVenue:x.venue,ccVenueEn:x.venueEn,ccExtra:x.extra,ccExtraEn:x.extraEn,ccImage:x.image};Object.entries(labels).forEach(([id,t])=>{const el=document.getElementById(id);const label=el?.closest('.field')?.querySelector('label');if(label)label.textContent=t;});document.getElementById('ccExtra').placeholder=ccType.value==='gallery'?'لینک YouTube/Vimeo (در صورت آپلود فایل، خودکار پر می‌شود)':'معلومات اضافی';const structured=['coach','referee'].includes(ccType.value);document.getElementById('ccExtra').closest('.field').hidden=structured;document.getElementById('ccExtraEn').closest('.field').hidden=structured;document.getElementById('ccImageFile').closest('.field').querySelector('.hint').textContent=structured?'برای هر مربی یا داور فقط یک عکس انتخاب کنید.':'برای سایر بخش‌ها حداکثر ۲۰ عکس را انتخاب کنید.';}
+function syncStructuredNameTitles(values=readStructuredFields()){const fa=[values.firstName?.fa,values.lastName?.fa].filter(Boolean).join(' ').trim();if(!fa)return values;const en=[values.firstName?.en||values.firstName?.fa,values.lastName?.en||values.lastName?.fa].filter(Boolean).join(' ').trim();document.getElementById('ccTitle').value=fa;document.getElementById('ccTitleEn').value=en||fa;return values;}
+function fillStructuredFields(type,raw){let values={};try{const parsed=JSON.parse(raw||'{}');if(parsed&&parsed.kind==='aria_profile_v1'&&parsed.type===type)values=parsed.fields||{};else if(type==='coach'&&raw)values={experience:{fa:raw,en:''}};}catch{if(type==='coach'&&raw)values={experience:{fa:raw,en:''}};}renderStructuredFields(type,values);if(['coach','referee'].includes(type))syncStructuredNameTitles(values);}
+function updateClubFields(){const x=ccLabels[ccType.value]||ccLabels.news;renderStructuredFields(ccType.value);matchDetailsPanel.hidden=ccType.value!=='match';document.getElementById('ccTournamentFa').required=ccType.value==='match';document.getElementById('ccOpponentLogoField').hidden=ccType.value!=='match';document.getElementById('ccImageFile').multiple=!['coach','referee'].includes(ccType.value);document.getElementById('ccVideoUploadField').style.display=ccType.value==='gallery'?'block':'none';const structured=['coach','referee'].includes(ccType.value);['ccTitle','ccTitleEn','ccSubtitle','ccSubtitleEn'].forEach(id=>{const input=document.getElementById(id);if(id==='ccTitle'||id==='ccTitleEn')input.required=!structured;input.closest('.field').hidden=structured;});const labels={ccSubtitle:x.sub,ccSubtitleEn:x.subEn,ccBody:x.body,ccBodyEn:x.bodyEn,ccDate:x.date,ccVenue:x.venue,ccVenueEn:x.venueEn,ccExtra:x.extra,ccExtraEn:x.extraEn,ccImage:x.image};Object.entries(labels).forEach(([id,t])=>{const el=document.getElementById(id);const label=el?.closest('.field')?.querySelector('label');if(label)label.textContent=t;});document.getElementById('ccExtra').placeholder=ccType.value==='gallery'?'لینک YouTube/Vimeo (در صورت آپلود فایل، خودکار پر می‌شود)':'معلومات اضافی';document.getElementById('ccExtra').closest('.field').hidden=structured;document.getElementById('ccExtraEn').closest('.field').hidden=structured;document.getElementById('ccImageFile').closest('.field').querySelector('.hint').textContent=structured?'برای هر مربی یا داور فقط یک عکس انتخاب کنید.':'برای سایر بخش‌ها حداکثر ۲۰ عکس را انتخاب کنید.';}
 ccType.addEventListener('change',updateClubFields);updateClubFields();
 document.getElementById('ccPreviewButton').addEventListener('click',()=>{
  const panel=document.getElementById('ccPreviewPanel'),host=document.getElementById('ccPreviewContent');
- const title=cv('ccTitle'),titleEn=cv('ccTitleEn'),body=cv('ccBody'),bodyEn=cv('ccBodyEn');
+ if(['coach','referee'].includes(ccType.value))syncStructuredNameTitles();const title=cv('ccTitle'),titleEn=cv('ccTitleEn'),body=cv('ccBody'),bodyEn=cv('ccBodyEn');
  const selected=Array.from(document.getElementById('ccImageFile').files);
  let saved=[];try{const raw=cv('ccImage');saved=JSON.parse(raw||'[]');if(!Array.isArray(saved))saved=raw?[raw]:[];}catch{saved=cv('ccImage')?[cv('ccImage')]:[];}
  const photos=selected.map(file=>URL.createObjectURL(file)).concat(saved);
@@ -636,17 +733,17 @@ document.getElementById('ccPreviewButton').addEventListener('click',()=>{
  panel.hidden=false;panel.scrollIntoView({behavior:'smooth',block:'start'});
 });
 document.getElementById('ccPreviewClose').addEventListener('click',()=>{document.getElementById('ccPreviewPanel').hidden=true;});
-ccType.addEventListener('change',updateClubFields);updateClubFields();
+/* The type-change handler was registered above; do not register it twice. */
 document.getElementById('coverageSectionButton').addEventListener('click',()=>{ccType.value='gallery';updateClubFields();});
 const ccTypes={history:'تاریخچه',staff:'مسئول/کادر',coach:'مربی',referee:'داور بین‌المللی آریا',team:'تیم',match:'مسابقه',achievement:'افتخار',news:'خبر',gallery:'گالری'};
 function renderClubContentRows(){const q=(document.getElementById('ccSearch').value||'').trim().toLowerCase(),type=document.getElementById('ccFilterType').value,status=document.getElementById('ccFilterStatus').value;const rows=ccItems.filter(x=>(!type||x.type===type)&&(!status||x.status===status)&&(!q||[x.title,x.titleEn,x.subtitle,x.subtitleEn,x.body,x.bodyEn].some(v=>String(v||'').toLowerCase().includes(q))));ccRows.innerHTML=rows.length?rows.map(x=>'<tr><td>'+escapeText(ccTypes[x.type]) + '</td><td>'+escapeText(x.title)+' / '+escapeText(x.titleEn)+'</td><td>'+escapeText(x.status)+'</td><td><button class="btn secondary" type="button" data-cc-edit="'+escapeText(x.id)+'">ویرایش</button> <button class="btn secondary" type="button" data-cc-delete="'+escapeText(x.id)+'">حذف</button></td></tr>').join(''):'<tr><td colspan="4">محتوایی با این فیلتر پیدا نشد.</td></tr>';}
 async function loadClubContent(){const key=val('adminKey');if(!key)return;const r=await fetch('../api/admin/club-content',{headers:{'x-admin-key':key}});if(!r.ok){const err=await r.json().catch(()=>({}));throw new Error(err.error||('خطای بارگیری بخش‌های دیگر: HTTP '+r.status));}ccItems=await r.json();refreshTournamentOptions();loadDashboardStats().catch(e=>console.warn(e));renderClubContentRows();}
 async function uploadAdminVideo(file){const key=val('adminKey');if(!key)throw new Error('ابتدا وارد پنل مدیریت شوید.');if(file.size>50*1024*1024)throw new Error('حجم ویدیو باید کمتر از ۵۰ مگابایت باشد.');const fd=new FormData();fd.append('photo',file,file.name);const r=await fetch('../api/uploads',{method:'POST',headers:{'x-admin-key':key},body:fd});const d=await r.json();if(!r.ok)throw new Error(d.error||'آپلود ویدیو ناموفق بود.');return d.url;}
-ccForm.addEventListener('submit',async e=>{e.preventDefault();const key=val('adminKey');if(!key){alert('ابتدا وارد پنل مدیریت شوید.');return;}try{const selected=Array.from(document.getElementById('ccImageFile').files);if(selected.length){const limit=['coach','referee'].includes(ccType.value)?1:20;if(selected.length>limit)throw new Error('برای هر مربی یا داور فقط یک عکس انتخاب کنید.');const urls=await Promise.all(selected.map(uploadAdminImage));document.getElementById('ccImage').value=JSON.stringify(urls);}const videoFile=document.getElementById('ccVideoFile').files[0];if(videoFile){if(ccType.value!=='gallery')throw new Error('آپلود مستقیم ویدیو فقط در بخش گزارش تصویری فعال است.');const progress=document.getElementById('ccVideoProgress');progress.style.display='block';progress.value=0;document.getElementById('ccExtra').value=await uploadAdminVideo(videoFile);progress.value=100;}if(ccType.value==='match'&&opponentLogoFile.files[0])showOpponentLogo(await uploadAdminImage(opponentLogoFile.files[0]));}catch(err){alert(err.message);return;}let extraValue=cv('ccExtra'),extraEnValue=cv('ccExtraEn');
+ccForm.addEventListener('submit',async e=>{e.preventDefault();const key=val('adminKey');if(!key){alert('ابتدا وارد پنل مدیریت شوید.');return;}if(['coach','referee'].includes(ccType.value)){const fields=readStructuredFields();if(!fields.firstName?.fa||!fields.lastName?.fa){alert('لطفاً نام و تخلص را به دری تکمیل کنید.');return;}syncStructuredNameTitles(fields);}if(ccType.value==='match'){const opponent=cv('ccSubtitle'),tournament=cv('ccTournamentFa'),ariaScore=cv('ccScoreAria'),opponentScore=cv('ccScoreOpponent');if(!opponent){alert('نام تیم حریف را به دری وارد کنید.');return;}if(!tournament){alert('نام جام یا رقابت را وارد کنید.');return;}if((ariaScore==='')!==(opponentScore==='')){alert('امتیاز آریا و حریف باید هر دو وارد شوند یا هر دو خالی بمانند.');return;}if(ariaScore!==''&&(!Number.isInteger(Number(ariaScore))||!Number.isInteger(Number(opponentScore))||Number(ariaScore)<0||Number(opponentScore)<0||Number(ariaScore)>300||Number(opponentScore)>300)){alert('امتیاز هر تیم باید عدد صحیح بین صفر تا ۳۰۰ باشد.');return;}}try{const selected=Array.from(document.getElementById('ccImageFile').files);if(selected.length){const limit=['coach','referee'].includes(ccType.value)?1:20;if(selected.length>limit)throw new Error('برای هر مربی یا داور فقط یک عکس انتخاب کنید.');const urls=await Promise.all(selected.map(uploadAdminImage));document.getElementById('ccImage').value=JSON.stringify(urls);}const videoFile=document.getElementById('ccVideoFile').files[0];if(videoFile){if(ccType.value!=='gallery')throw new Error('آپلود مستقیم ویدیو فقط در بخش گزارش تصویری فعال است.');const progress=document.getElementById('ccVideoProgress');progress.style.display='block';progress.value=0;document.getElementById('ccExtra').value=await uploadAdminVideo(videoFile);progress.value=100;}if(ccType.value==='match'&&opponentLogoFile.files[0])showOpponentLogo(await uploadAdminImage(opponentLogoFile.files[0]));}catch(err){alert(err.message);return;}let extraValue=cv('ccExtra'),extraEnValue=cv('ccExtraEn');
 if(['coach','referee'].includes(ccType.value)){extraValue=JSON.stringify({kind:'aria_profile_v1',type:ccType.value,fields:readStructuredFields()});extraEnValue='';}
 if(ccType.value==='match'){const opponentLogo=opponentLogoUrl.value;const details={kind:'aria_match_v1',tournamentFa:cv('ccTournamentFa'),tournamentEn:cv('ccTournamentEn'),stageFa:cv('ccStageFa'),stageEn:cv('ccStageEn'),scoreAria:cv('ccScoreAria'),scoreOpponent:cv('ccScoreOpponent'),opponentLogoUrl:opponentLogo,mvp:cv('ccMvp'),mvpNumber:cv('ccMvpNumber'),players:readMatchStats()};extraValue=JSON.stringify(details);extraEnValue=details.tournamentEn||'';}
-const item={type:cv('ccType'),status:cv('ccStatus'),title:cv('ccTitle'),titleEn:cv('ccTitleEn'),subtitle:cv('ccSubtitle'),subtitleEn:cv('ccSubtitleEn'),eventDate:cv('ccDate'),venue:cv('ccVenue'),venueEn:cv('ccVenueEn'),body:cv('ccBody'),bodyEn:cv('ccBodyEn'),imageUrls:(()=>{try{return JSON.parse(cv('ccImage')||'[]')}catch{return cv('ccImage')?[cv('ccImage')]:[]}})(),extra:extraValue,extraEn:extraEnValue};const r=await fetch(ccEditing?'../api/admin/club-content/'+encodeURIComponent(ccEditing):'../api/admin/club-content',{method:ccEditing?'PUT':'POST',headers:{'content-type':'application/json','x-admin-key':key},body:JSON.stringify(item)});const d=await r.json();if(!r.ok){alert(d.error||'ذخیره انجام نشد.');return;}alert('معلومات ذخیره شد.');ccEditing=null;ccForm.reset();await loadClubContent();});
-ccRows.addEventListener('click',async e=>{const del=e.target.closest('[data-cc-delete]');if(del){const x=ccItems.find(v=>v.id===del.dataset.ccDelete);if(!x||!confirm('این محتوا حذف شود؟ / Delete this content?'))return;const key=val('adminKey');const r=await fetch('../api/admin/club-content/'+encodeURIComponent(x.id),{method:'DELETE',headers:{'x-admin-key':key}});const d=await r.json().catch(()=>({}));if(!r.ok){alert(d.error||'حذف انجام نشد.');return;}if(ccEditing===x.id){ccEditing=null;ccForm.reset();}await loadClubContent();return;}const b=e.target.closest('[data-cc-edit]');if(!b)return;const x=ccItems.find(v=>v.id===b.dataset.ccEdit);if(!x)return;ccEditing=x.id;const m={ccType:'type',ccStatus:'status',ccTitle:'title',ccTitleEn:'titleEn',ccSubtitle:'subtitle',ccSubtitleEn:'subtitleEn',ccDate:'eventDate',ccVenue:'venue',ccVenueEn:'venueEn',ccBody:'body',ccBodyEn:'bodyEn',ccImage:'imageUrls',ccExtra:'extra',ccExtraEn:'extraEn'};Object.entries(m).forEach(([id,k])=>{const v=x[k];document.getElementById(id).value=id==='ccImage'?JSON.stringify(Array.isArray(v)?v:(v?[v]:[])):(v||'');});
+const item={type:cv('ccType'),status:cv('ccStatus'),title:cv('ccTitle'),titleEn:cv('ccTitleEn'),subtitle:cv('ccSubtitle'),subtitleEn:cv('ccSubtitleEn'),eventDate:cv('ccDate'),venue:cv('ccVenue'),venueEn:cv('ccVenueEn'),body:cv('ccBody'),bodyEn:cv('ccBodyEn'),imageUrls:(()=>{try{return JSON.parse(cv('ccImage')||'[]')}catch{return cv('ccImage')?[cv('ccImage')]:[]}})(),extra:extraValue,extraEn:extraEnValue};const saveButton=ccForm.querySelector('button[type="submit"]'),saveLabel=saveButton.textContent;saveButton.disabled=true;saveButton.textContent='در حال ذخیره...';try{const r=await fetch(ccEditing?'../api/admin/club-content/'+encodeURIComponent(ccEditing):'../api/admin/club-content',{method:ccEditing?'PUT':'POST',headers:{'content-type':'application/json','x-admin-key':key},body:JSON.stringify(item)});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'ذخیره انجام نشد.');alert('معلومات با موفقیت ذخیره شد.');ccEditing=null;ccForm.reset();await loadClubContent();}catch(err){alert(err.message||'ذخیره انجام نشد. لطفاً اتصال را بررسی کنید.');}finally{saveButton.disabled=false;saveButton.textContent=saveLabel;}});
+ccRows.addEventListener('click',async e=>{const del=e.target.closest('[data-cc-delete]');if(del){const x=ccItems.find(v=>v.id===del.dataset.ccDelete);if(!x||!confirm('این محتوا به سطل زباله منتقل شود؟ از بخش سطل زباله امکان بازیابی یا حذف همیشگی وجود دارد. / Move this content to Trash?'))return;const key=val('adminKey');del.disabled=true;try{const r=await fetch('../api/admin/club-content/'+encodeURIComponent(x.id),{method:'DELETE',headers:{'x-admin-key':key}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'حذف انجام نشد.');if(ccEditing===x.id){ccEditing=null;ccForm.reset();}await loadClubContent();}catch(error){alert(error.message||'حذف انجام نشد. اتصال را بررسی کنید.');}finally{del.disabled=false;}return;}const b=e.target.closest('[data-cc-edit]');if(!b)return;const x=ccItems.find(v=>v.id===b.dataset.ccEdit);if(!x)return;ccEditing=x.id;const m={ccType:'type',ccStatus:'status',ccTitle:'title',ccTitleEn:'titleEn',ccSubtitle:'subtitle',ccSubtitleEn:'subtitleEn',ccDate:'eventDate',ccVenue:'venue',ccVenueEn:'venueEn',ccBody:'body',ccBodyEn:'bodyEn',ccImage:'imageUrls',ccExtra:'extra',ccExtraEn:'extraEn'};Object.entries(m).forEach(([id,k])=>{const v=x[k];document.getElementById(id).value=id==='ccImage'?JSON.stringify(Array.isArray(v)?v:(v?[v]:[])):(v||'');});
 if(x.type==='match'){const details=parseMatchExtra(x.extra);if(details){showOpponentLogo(details.opponentLogoUrl||'');document.getElementById('ccTournamentFa').value=details.tournamentFa||'';document.getElementById('ccTournamentEn').value=details.tournamentEn||'';document.getElementById('ccStageFa').value=details.stageFa||'';document.getElementById('ccStageEn').value=details.stageEn||'';document.getElementById('ccScoreAria').value=details.scoreAria??'';document.getElementById('ccScoreOpponent').value=details.scoreOpponent??'';document.getElementById('ccMvp').value=details.mvp||'';document.getElementById('ccMvpNumber').value=details.mvpNumber||'';statRowsHost.innerHTML='';(details.players||[]).forEach(addMatchStatRow);}}
 updateClubFields();if(['coach','referee'].includes(x.type))fillStructuredFields(x.type,x.extra);ccForm.scrollIntoView({behavior:'smooth'});});
 ccForm.addEventListener('reset',()=>{ccEditing=null;setTimeout(()=>{renderStructuredFields(ccType.value);statRowsHost.innerHTML='';['ccTournamentFa','ccTournamentEn','ccStageFa','ccStageEn','ccScoreAria','ccScoreOpponent','ccMvp','ccMvpNumber'].forEach(id=>document.getElementById(id).value='');showOpponentLogo('');opponentLogoFile.value='';updateClubFields();},0);document.getElementById('ccImageFile').value='';document.getElementById('ccImage').value='';document.getElementById('ccVideoFile').value='';document.getElementById('ccVideoProgress').style.display='none';document.getElementById('ccVideoProgress').value=0;});
