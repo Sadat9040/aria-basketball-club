@@ -202,12 +202,26 @@ export default {
     const file=form.get("photo");
     if(!file || typeof file.arrayBuffer!=="function") return json({error:"لطفاً یک فایل انتخاب کنید."},400);
     const mime=String(file.type||"").toLowerCase();
-    const isImage=mime.startsWith("image/");
-    const allowedVideos=["video/mp4","video/webm","video/quicktime","video/ogg","video/x-matroska","video/3gpp","video/x-msvideo","video/x-ms-wmv","video/mpeg"];
+    const allowedImages=["image/jpeg","image/png","image/gif","image/webp","image/avif"];
+    const allowedVideos=["video/mp4","video/webm","video/quicktime","video/3gpp"];
+    const isImage=allowedImages.includes(mime);
     const isVideo=allowedVideos.includes(mime);
-    if(!isImage && !isVideo) return json({error:"فرمت فایل پشتیبانی نمی‌شود. برای ویدیو MP4، MOV یا WebM انتخاب کنید."},400);
+    if(!file.size) return json({error:"فایل انتخاب‌شده خالی است."},400);
+    if(!isImage && !isVideo) return json({error:"فرمت فایل پشتیبانی نمی‌شود. عکس: JPG، PNG، GIF، WebP یا AVIF؛ ویدیو: MP4، MOV یا WebM."},400);
     const maxBytes=isVideo?50*1024*1024:10*1024*1024;
     if(file.size>maxBytes) return json({error:isVideo?"حجم ویدیو باید کمتر از ۵۰ مگابایت باشد.":"حجم عکس باید کمتر از ۱۰ مگابایت باشد."},400);
+    if(isImage){
+      const sig=new Uint8Array(await file.slice(0,16).arrayBuffer());
+      const starts=(bytes)=>bytes.every((value,index)=>sig[index]===value);
+      const isJpeg=starts([0xff,0xd8,0xff]);
+      const isPng=starts([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]);
+      const isGif=starts([0x47,0x49,0x46,0x38,0x37,0x61])||starts([0x47,0x49,0x46,0x38,0x39,0x61]);
+      const isWebp=starts([0x52,0x49,0x46,0x46])&&sig[8]===0x57&&sig[9]===0x45&&sig[10]===0x42&&sig[11]===0x50;
+      const brand=String.fromCharCode(...sig.slice(4,12));
+      const isAvif=brand.startsWith("ftypavif")||brand.startsWith("ftypavis");
+      const signatureMatches=(mime==="image/jpeg"&&isJpeg)||(mime==="image/png"&&isPng)||(mime==="image/gif"&&isGif)||(mime==="image/webp"&&isWebp)||(mime==="image/avif"&&isAvif);
+      if(!signatureMatches)return json({error:"محتوای فایل با فرمت عکس اعلام‌شده مطابقت ندارد."},400);
+    }
     const safeName=String(file.name|| (isVideo?"aria-club-video.mp4":"aria-player.jpg")).replace(/[^a-zA-Z0-9._-]/g,"-").slice(-100);
     const auth={"Authorization":"ApiKey "+env.GETPRONTO_API_KEY,"Content-Type":"application/json"};
     try {
