@@ -356,28 +356,41 @@ function addStandingTeamRow(team={}){
 function readStandingTeams(){return Array.from(standingRows.querySelectorAll('tr')).map(tr=>{const o={};tr.querySelectorAll('[data-standing]').forEach(el=>o[el.dataset.standing]=el.type==='checkbox'?el.checked:el.type==='number'?Number(el.value):el.value.trim());return o;}).filter(t=>t.nameFa||t.nameEn);}
 function resetStandingEditor(){standingForm.reset();document.getElementById('standingsCompetitionId').value='';standingRows.innerHTML='';addStandingTeamRow();}
 async function loadStandingsAdmin(){
- const r=await fetch('../api/admin/standings',{cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error||'بارگیری جدول‌ها ناموفق بود.');
+ const r=await fetch('../api/admin/standings',{cache:'no-store'});const d=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error(d.error||'بارگیری جدول‌ها ناموفق بود.');
  standingCompetitions=Array.isArray(d.competitions)?d.competitions:[];
  const host=document.getElementById('standingCompetitionRows');
- host.innerHTML=standingCompetitions.length?standingCompetitions.map(c=>'<tr><td>'+escapeText(c.titleFa)+' / '+escapeText(c.titleEn)+'</td><td>'+c.teams.length+'</td><td>'+(c.published?'منتشرشده':'پیش‌نویس')+'</td><td><button type="button" class="btn secondary" data-standing-edit="'+escapeText(c.id)+'">ویرایش</button> <button type="button" class="btn secondary" data-standing-delete="'+escapeText(c.id)+'">حذف</button></td></tr>').join(''):'<tr><td colspan="4">هنوز جدولی ثبت نشده است.</td></tr>';
+ host.innerHTML=standingCompetitions.length?standingCompetitions.map(c=>'<tr><td>'+escapeText(c.titleFa||'')+' / '+escapeText(c.titleEn||'')+'</td><td>'+(Array.isArray(c.teams)?c.teams.length:0)+'</td><td>'+(c.published?'منتشرشده':'پیش‌نویس')+'</td><td><button type="button" class="btn secondary" data-standing-edit="'+escapeText(c.id||'')+'">ویرایش</button> <button type="button" class="btn secondary" data-standing-delete="'+escapeText(c.id||'')+'">حذف</button></td></tr>').join(''):'<tr><td colspan="4">هنوز جدولی ثبت نشده است.</td></tr>';
 }
 standingForm.addEventListener('submit',async e=>{
  e.preventDefault();
  const titleFa=document.getElementById('standingsTitleFa').value.trim(),titleEn=document.getElementById('standingsTitleEn').value.trim(),teams=readStandingTeams();
+ if(!titleFa||!titleEn){alert('عنوان رقابت را به دری و انگلیسی وارد کنید.');return;}
  if(!teams.length){alert('حداقل یک تیم را ثبت کنید.');return;}
+ if(teams.some(t=>!t.nameFa||!t.nameEn)){alert('نام تمام تیم‌ها باید به دری و انگلیسی تکمیل شود.');return;}
  if(teams.filter(t=>t.isAria).length>1){alert('در هر رقابت فقط یک تیم را به‌عنوان آریا مشخص کنید.');return;}
+ if(teams.some(t=>['played','wins','losses','points'].some(k=>!Number.isInteger(t[k])||t[k]<0||t[k]>999))){alert('آمار بازی، برد، باخت و امتیاز باید عدد صحیح بین صفر تا ۹۹۹ باشد.');return;}
+ if(teams.some(t=>t.wins+t.losses>t.played)){alert('مجموع برد و باخت هر تیم نمی‌تواند از تعداد بازی‌ها بیشتر باشد.');return;}
  const id=document.getElementById('standingsCompetitionId').value||('competition-'+Date.now());
  const entry={id,titleFa,titleEn,published:document.getElementById('standingsPublished').checked,teams};
  const next=standingCompetitions.filter(c=>c.id!==id);next.push(entry);
- const r=await fetch('../api/admin/standings',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({competitions:next})});
- const d=await r.json();if(!r.ok){alert(d.error||'ذخیره جدول ناموفق بود.');return;}
- alert('جدول رده‌بندی ذخیره شد.');resetStandingEditor();await loadStandingsAdmin();
+ const saveButton=standingForm.querySelector('button[type="submit"]'),oldLabel=saveButton.textContent;
+ saveButton.disabled=true;saveButton.textContent='در حال ذخیره...';
+ try{
+  const r=await fetch('../api/admin/standings',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({competitions:next})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||'ذخیره جدول ناموفق بود.');
+  resetStandingEditor();
+  await loadStandingsAdmin();
+  alert('جدول رده‌بندی با موفقیت ذخیره شد.');
+ }catch(error){alert(error.message||'ذخیره جدول ناموفق بود. اتصال را بررسی کنید.');}
+ finally{saveButton.disabled=false;saveButton.textContent=oldLabel;}
 });
 document.getElementById('addStandingTeam').addEventListener('click',()=>addStandingTeamRow());
 document.getElementById('resetStandingForm').addEventListener('click',()=>setTimeout(resetStandingEditor,0));
 document.getElementById('standingCompetitionRows').addEventListener('click',async e=>{
  const edit=e.target.closest('[data-standing-edit]');if(edit){const c=standingCompetitions.find(x=>x.id===edit.dataset.standingEdit);if(!c)return;document.getElementById('standingsCompetitionId').value=c.id;document.getElementById('standingsTitleFa').value=c.titleFa;document.getElementById('standingsTitleEn').value=c.titleEn;document.getElementById('standingsPublished').checked=!!c.published;standingRows.innerHTML='';c.teams.forEach(addStandingTeamRow);standingForm.scrollIntoView({behavior:'smooth',block:'start'});return;}
- const del=e.target.closest('[data-standing-delete]');if(del&&confirm('این جدول رده‌بندی حذف شود؟')){const next=standingCompetitions.filter(c=>c.id!==del.dataset.standingDelete);const r=await fetch('../api/admin/standings',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({competitions:next})});const d=await r.json();if(!r.ok){alert(d.error||'حذف جدول ناموفق بود.');return;}await loadStandingsAdmin();}
+ const del=e.target.closest('[data-standing-delete]');if(del&&confirm('این جدول رده‌بندی حذف شود؟')){try{const next=standingCompetitions.filter(c=>c.id!==del.dataset.standingDelete);const r=await fetch('../api/admin/standings',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({competitions:next})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'حذف جدول ناموفق بود.');await loadStandingsAdmin();alert('جدول رده‌بندی حذف شد.');}catch(error){alert(error.message||'حذف جدول ناموفق بود.');}}
 });
 
 function openAdminSection(name){
