@@ -14,5 +14,17 @@
       "database_name": "aria-basketball-db",
       "database_id": "55da4571-ce09-46ba-91e2-c8ed483939dd"
     }
-  ]
+  ],
+  "previews": {
+    "vars": {
+      "PREVIEW_MODE": "true"
+    },
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "aria-basketball-preview-db",
+        "database_id": "76d3a81a-76c4-4651-81a2-0debd8922367"
+      }
+    ]
+  }
 }
