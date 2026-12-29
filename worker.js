@@ -22,6 +22,20 @@ function toAnnouncement(r){const photos=photoList(r.poster_url);return {id:r.id,
 function toClubContent(r){const photos=photoList(r.image_url);return {id:r.id,type:r.type,title:r.title,titleEn:r.title_en,subtitle:r.subtitle||"",subtitleEn:r.subtitle_en||"",body:r.body||"",bodyEn:r.body_en||"",eventDate:r.event_date||"",venue:r.venue||"",venueEn:r.venue_en||"",imageUrl:photos[0]||"",imageUrls:photos,extra:r.extra||"",extraEn:r.extra_en||"",status:r.status};}
 function clean(v) { return v == null ? null : String(v).trim().slice(0,5000); }
 function cleanPhoto(v) { return v == null ? null : String(v).trim().slice(0,1500000); }
+function trustedProntoUploadUrl(value){
+ try{const u=new URL(value);return u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&u.hostname.endsWith(".backblazeb2.com");}
+ catch{return false;}
+}
+function trustedProntoFileUrl(value){
+ try{const u=new URL(value);return u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&["cdn.getpronto.io","api.getpronto.io"].includes(u.hostname);}
+ catch{return false;}
+}
+function validStoredPhoto(value){
+ if(value==null||String(value).trim()==="")return true;
+ let items=[String(value).trim()];
+ try{const parsed=JSON.parse(String(value));if(Array.isArray(parsed))items=parsed;}catch{}
+ return items.every(item=>typeof item==="string"&&(!item.trim()||trustedProntoFileUrl(item.trim())));
+}
 
 const DEFAULT_SITE_CONTENT={
  aboutTitleFa:"درباره کلپ بسکتبال آریا",aboutTitleEn:"ABOUT ARIA BASKETBALL CLUB",
@@ -245,13 +259,15 @@ export default {
         })
       });
       const p=await presign.json();
-      if(!presign.ok || !p.uploadUrl || !p.pendingUploadId) {
+      if(!presign.ok || typeof p.uploadUrl!=="string" || typeof p.pendingUploadId!=="string" || !p.pendingUploadId) {
         const message=p.message||p.error||"Get Pronto آدرس آپلود را نداد. کلید API را بررسی کنید.";
         return json({error:message},presign.status===401||presign.status===403?presign.status:502);
       }
+      if(!trustedProntoUploadUrl(p.uploadUrl))return json({error:"آدرس فضای ذخیره‌سازی از دامنهٔ معتبر دریافت نشد."},502);
       const sent=await fetch(p.uploadUrl,{
         method:"PUT",
-        headers:{"Content-Type":file.type||"application/octet-stream"},
+        redirect:"error",
+        headers:{"Content-Type":mime},
         body:file
       });
       if(!sent.ok) return json({error:"ارسال فایل به فضای ابری ناموفق بود."},502);
@@ -261,11 +277,12 @@ export default {
         body:JSON.stringify({pendingUploadId:p.pendingUploadId})
       });
       const c=await confirmed.json();
-      if(!confirmed.ok || !c.file) {
-        const message=c.message||c.error||"تأیید ذخیره فایل ناموفق بود.";
+      const deliveryUrl=c.file?.rawUrl||c.file?.secureUrl;
+      if(!confirmed.ok || !c.file || typeof c.file.id!=="string" || !trustedProntoFileUrl(deliveryUrl)) {
+        const message=c.message||c.error||"تأیید ذخیره فایل ناموفق بود یا نشانی فایل معتبر نبود.";
         return json({error:message},confirmed.status===401||confirmed.status===403?confirmed.status:502);
       }
-      return json({ok:true,url:c.file.rawUrl||c.file.secureUrl||c.file.secureThumbnailUrl,fileId:c.file.id});
+      return json({ok:true,url:deliveryUrl,fileId:c.file.id});
     } catch(e) {
       return json({error:"ارتباط با Get Pronto برقرار نشد. لطفاً دوباره تلاش کنید."},502);
     }
@@ -315,6 +332,7 @@ export default {
     if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
     const data=await request.json();
     if(!data.name || !["senior","youth","junior","former"].includes(data.category)) return json({error:"نام و کتگوری معتبر الزامی است."},400);
+    if(data.photo&&!trustedProntoFileUrl(String(data.photo).trim()))return json({error:"لینک عکس بازیکن باید از فضای ذخیره‌سازی معتبر کلپ باشد."},400);
     const id=url.pathname==="/api/players" ? crypto.randomUUID() : decodeURIComponent(url.pathname.split("/").pop());
     const vals=[clean(data.name),clean(data.nameEn),clean(data.category),clean(data.position),clean(data.positionEn),clean(data.jerseyNumber),clean(data.dob),clean(data.height),clean(data.basketballStart),clean(data.basketballStartPlace),clean(data.basketballStartPlaceEn),clean(data.joiningYear),clean(data.status)||"current",data.nationalTeamVerified?1:0,clean(data.nationalTeamDetails),clean(data.nationalTeamDetailsEn),clean(data.nationalTeamSelectionYear),clean(data.nationalTeamSelectionCategory),clean(data.nationalTeamSelectionCategoryEn),clean(data.nationalTeamMatches),clean(data.nationalTeamMatchesEn),clean(data.internationalTravel),clean(data.internationalTravelEn),clean(data.tournamentTitles),clean(data.tournamentTitlesEn),clean(data.previousClubs),clean(data.previousClubsEn),clean(data.awards),clean(data.awardsEn),clean(data.bio),clean(data.bioEn),cleanPhoto(data.photo)];
     if(request.method==="POST") {
@@ -365,7 +383,9 @@ export default {
     if(!d.title || !d.titleEn || !d.roundName || !d.roundNameEn || !d.eventDate || !d.venue || !d.venueEn) return json({error:"عنوان، دور مسابقات، تاریخ و محل برگزاری به هر دو زبان الزامی است."},400);
     if(!["draft","published","archived"].includes(d.status)) return json({error:"وضعیت اعلان معتبر نیست."},400);
     const id=url.pathname==="/api/admin/tournament-announcements" ? crypto.randomUUID() : decodeURIComponent(url.pathname.split("/").pop());
-    const values=[clean(d.title),clean(d.titleEn),clean(d.roundName),clean(d.roundNameEn),clean(d.description),clean(d.descriptionEn),clean(d.eventDate),clean(d.eventTime),clean(d.venue),clean(d.venueEn),clean(d.teams),clean(d.teamsEn),clean(d.registrationDeadline),clean(d.contact),clean(d.contactEn),cleanPhoto(JSON.stringify((Array.isArray(d.posterUrls)?d.posterUrls:(d.posterUrl?[d.posterUrl]:[])).filter(x=>typeof x==="string"&&x.trim()).slice(0,20))),clean(d.status)];
+    const posterUrls=(Array.isArray(d.posterUrls)?d.posterUrls:(d.posterUrl?[d.posterUrl]:[])).filter(x=>typeof x==="string"&&x.trim()).slice(0,20);
+    if(posterUrls.some(x=>!trustedProntoFileUrl(x.trim())))return json({error:"عکس اعلان باید از فضای ذخیره‌سازی معتبر کلپ باشد."},400);
+    const values=[clean(d.title),clean(d.titleEn),clean(d.roundName),clean(d.roundNameEn),clean(d.description),clean(d.descriptionEn),clean(d.eventDate),clean(d.eventTime),clean(d.venue),clean(d.venueEn),clean(d.teams),clean(d.teamsEn),clean(d.registrationDeadline),clean(d.contact),clean(d.contactEn),cleanPhoto(JSON.stringify(posterUrls)),clean(d.status)];
     if(request.method==="POST") await env.DB.prepare("INSERT INTO tournament_announcements (id,title,title_en,round_name,round_name_en,description,description_en,event_date,event_time,venue,venue_en,teams,teams_en,registration_deadline,contact,contact_en,poster_url,status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,...values).run();
     else await env.DB.prepare("UPDATE tournament_announcements SET title=?,title_en=?,round_name=?,round_name_en=?,description=?,description_en=?,event_date=?,event_time=?,venue=?,venue_en=?,teams=?,teams_en=?,registration_deadline=?,contact=?,contact_en=?,poster_url=?,status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(...values,id).run();
     await writeAudit(request,env,request.method==="POST"?"create":"update","announcement",id,(request.method==="POST"?"اعلان جدید ثبت شد: ":"اعلان ویرایش شد: ")+clean(d.title));
@@ -390,10 +410,24 @@ export default {
     const tables={player:"players",announcement:"tournament_announcements",club_content:"club_content"};
     const table=tables[item.entity_type];if(!table)return json({error:"نوع اطلاعات قابل بازیابی نیست."},400);
     let record;try{record=JSON.parse(item.record_json);}catch{return json({error:"اطلاعات پشتیبان این مورد خراب است."},500);}
-    if(!record||record.id!==item.entity_id||Object.keys(record).length===0)return json({error:"اطلاعات این مورد معتبر نیست."},500);
+    const allowedColumns={
+     players:["id","name","category","position","jersey_number","dob","height","basketball_start","joining_year","status","national_team_verified","national_team_details","previous_clubs","awards","bio","photo_url","created_at","updated_at","name_en","position_en","national_team_details_en","previous_clubs_en","awards_en","bio_en","basketball_start_place","basketball_start_place_en","national_team_selection_year","national_team_selection_category","national_team_selection_category_en","national_team_matches","national_team_matches_en","international_travel","international_travel_en","tournament_titles","tournament_titles_en"],
+     tournament_announcements:["id","title","title_en","round_name","round_name_en","description","description_en","event_date","event_time","venue","venue_en","teams","teams_en","registration_deadline","contact","contact_en","poster_url","status","created_at","updated_at"],
+     club_content:["id","type","title","title_en","subtitle","subtitle_en","body","body_en","event_date","venue","venue_en","image_url","extra","extra_en","status","created_at","updated_at"]
+    };
+    const requiredColumns={
+     players:["id","name","category","status"],
+     tournament_announcements:["id","title","title_en","round_name","round_name_en","event_date","venue","venue_en","status"],
+     club_content:["id","type","title","title_en","status"]
+    };
+    if(!record||typeof record!=="object"||Array.isArray(record)||record.id!==item.entity_id||Object.keys(record).length===0)return json({error:"اطلاعات این مورد معتبر نیست."},500);
+    const columns=Object.keys(record);
+    if(columns.some(c=>!allowedColumns[table].includes(c))||requiredColumns[table].some(c=>!Object.prototype.hasOwnProperty.call(record,c)))return json({error:"ساختار اطلاعات بازیابی‌شونده با جدول اصلی مطابقت ندارد."},400);
+    const photoField=table==="players"?"photo_url":table==="club_content"?"image_url":"poster_url";
+    if(!validStoredPhoto(record[photoField]))return json({error:"لینک عکس موجود در نسخه بازیابی‌شونده معتبر نیست."},400);
     const existing=await env.DB.prepare('SELECT id FROM "'+table+'" WHERE id=?').bind(item.entity_id).first();
     if(existing)return json({error:"این مورد از قبل در سایت موجود است؛ ابتدا آن را بررسی کنید."},409);
-    const columns=Object.keys(record),quoted=columns.map(c=>'"'+c.replace(/"/g,'""')+'"').join(",");
+    const quoted=columns.map(c=>'"'+c.replace(/"/g,'""')+'"').join(",");
     const placeholders=columns.map(()=>"?").join(",");
     await env.DB.prepare('INSERT INTO "'+table+'" ('+quoted+') VALUES ('+placeholders+')').bind(...columns.map(c=>record[c])).run();
     await env.DB.prepare("DELETE FROM admin_trash WHERE id=?").bind(trashId).run();
@@ -598,6 +632,7 @@ export default {
     if(!["draft","published","archived"].includes(d.status)) return json({error:"وضعیت معتبر نیست."},400);
     const id=url.pathname==="/api/admin/club-content" ? crypto.randomUUID() : decodeURIComponent(url.pathname.split("/").pop());
     const photos=(Array.isArray(d.imageUrls)?d.imageUrls:(d.imageUrl?[d.imageUrl]:[])).filter(x=>typeof x==="string"&&x.trim()).slice(0,["coach","referee"].includes(d.type)?1:20);
+    if(photos.some(x=>!trustedProntoFileUrl(x.trim())))return json({error:"عکس‌های این بخش باید از فضای ذخیره‌سازی معتبر کلپ باشند."},400);
     const vals=[clean(d.type),title,titleEn,clean(d.subtitle),clean(d.subtitleEn),clean(d.body),clean(d.bodyEn),clean(d.eventDate),clean(d.venue),clean(d.venueEn),cleanPhoto(JSON.stringify(photos)),clean(d.extra),clean(d.extraEn),clean(d.status)];
     if(request.method==="POST") await env.DB.prepare("INSERT INTO club_content (id,type,title,title_en,subtitle,subtitle_en,body,body_en,event_date,venue,venue_en,image_url,extra,extra_en,status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,...vals).run();
     else await env.DB.prepare("UPDATE club_content SET type=?,title=?,title_en=?,subtitle=?,subtitle_en=?,body=?,body_en=?,event_date=?,venue=?,venue_en=?,image_url=?,extra=?,extra_en=?,status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(...vals,id).run();
