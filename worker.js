@@ -4,9 +4,15 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), {
 const fields = ["name","category","position","jerseyNumber","dob","height","basketballStart","joiningYear","status","nationalTeamVerified","nationalTeamDetails","previousClubs","awards","bio","photo"];
 function toPublic(row) {
   return { id:row.id, name:row.name, nameEn:row.name_en||"", category:row.category, position:row.position, positionEn:row.position_en||"",
-    jerseyNumber:row.jersey_number, dob:row.dob, height:row.height, basketballStart:row.basketball_start, joiningYear:row.joining_year,
-    status:row.status, nationalTeamVerified:row.national_team_verified===1, nationalTeamDetails:row.national_team_details,
-    nationalTeamDetailsEn:row.national_team_details_en||"", previousClubs:row.previous_clubs, previousClubsEn:row.previous_clubs_en||"",
+    jerseyNumber:row.jersey_number, dob:row.dob, height:row.height, basketballStart:row.basketball_start,
+    basketballStartPlace:row.basketball_start_place||"", basketballStartPlaceEn:row.basketball_start_place_en||"",
+    joiningYear:row.joining_year, status:row.status, nationalTeamVerified:row.national_team_verified===1,
+    nationalTeamDetails:row.national_team_details, nationalTeamDetailsEn:row.national_team_details_en||"",
+    nationalTeamSelectionYear:row.national_team_selection_year||"", nationalTeamSelectionCategory:row.national_team_selection_category||"",
+    nationalTeamMatches:row.national_team_matches||"", nationalTeamMatchesEn:row.national_team_matches_en||"",
+    internationalTravel:row.international_travel||"", internationalTravelEn:row.international_travel_en||"",
+    tournamentTitles:row.tournament_titles||"", tournamentTitlesEn:row.tournament_titles_en||"",
+    previousClubs:row.previous_clubs, previousClubsEn:row.previous_clubs_en||"",
     awards:row.awards, awardsEn:row.awards_en||"", bio:row.bio, bioEn:row.bio_en||"", photo:row.photo_url };
 }
 
@@ -75,7 +81,7 @@ async function ensurePlayerSchema(env){
    )`).run();
    const info=await env.DB.prepare("PRAGMA table_info(players)").all();
    const cols=new Set((info.results||[]).map(row=>row.name));
-   const additions=[["name_en","TEXT"],["position_en","TEXT"],["height","TEXT"],["basketball_start","TEXT"],["national_team_details_en","TEXT"],["previous_clubs_en","TEXT"],["awards_en","TEXT"],["bio_en","TEXT"]];
+   const additions=[["name_en","TEXT"],["position_en","TEXT"],["height","TEXT"],["basketball_start","TEXT"],["basketball_start_place","TEXT"],["basketball_start_place_en","TEXT"],["national_team_selection_year","TEXT"],["national_team_selection_category","TEXT"],["national_team_matches","TEXT"],["national_team_matches_en","TEXT"],["international_travel","TEXT"],["international_travel_en","TEXT"],["tournament_titles","TEXT"],["tournament_titles_en","TEXT"],["national_team_details_en","TEXT"],["previous_clubs_en","TEXT"],["awards_en","TEXT"],["bio_en","TEXT"]];
    for(const [name,type] of additions)if(!cols.has(name))await env.DB.prepare('ALTER TABLE players ADD COLUMN "'+name+'" '+type).run();
    if(cols.has("height_cm")&&!cols.has("height"))await env.DB.prepare("UPDATE players SET height=CAST(height_cm AS TEXT) WHERE height IS NULL AND height_cm IS NOT NULL").run();
    if(cols.has("basketball_start_year")&&!cols.has("basketball_start"))await env.DB.prepare("UPDATE players SET basketball_start=CAST(basketball_start_year AS TEXT) WHERE basketball_start IS NULL AND basketball_start_year IS NOT NULL").run();
@@ -278,11 +284,11 @@ export default {
     const data=await request.json();
     if(!data.name || !["senior","youth","junior","former"].includes(data.category)) return json({error:"نام و کتگوری معتبر الزامی است."},400);
     const id=url.pathname==="/api/players" ? crypto.randomUUID() : decodeURIComponent(url.pathname.split("/").pop());
-    const vals=[clean(data.name),clean(data.nameEn),clean(data.category),clean(data.position),clean(data.positionEn),clean(data.jerseyNumber),clean(data.dob),clean(data.height),clean(data.basketballStart),clean(data.joiningYear),clean(data.status)||"current",data.nationalTeamVerified?1:0,clean(data.nationalTeamDetails),clean(data.nationalTeamDetailsEn),clean(data.previousClubs),clean(data.previousClubsEn),clean(data.awards),clean(data.awardsEn),clean(data.bio),clean(data.bioEn),cleanPhoto(data.photo)];
+    const vals=[clean(data.name),clean(data.nameEn),clean(data.category),clean(data.position),clean(data.positionEn),clean(data.jerseyNumber),clean(data.dob),clean(data.height),clean(data.basketballStart),clean(data.basketballStartPlace),clean(data.basketballStartPlaceEn),clean(data.joiningYear),clean(data.status)||"current",data.nationalTeamVerified?1:0,clean(data.nationalTeamDetails),clean(data.nationalTeamDetailsEn),clean(data.nationalTeamSelectionYear),clean(data.nationalTeamSelectionCategory),clean(data.nationalTeamMatches),clean(data.nationalTeamMatchesEn),clean(data.internationalTravel),clean(data.internationalTravelEn),clean(data.tournamentTitles),clean(data.tournamentTitlesEn),clean(data.previousClubs),clean(data.previousClubsEn),clean(data.awards),clean(data.awardsEn),clean(data.bio),clean(data.bioEn),cleanPhoto(data.photo)];
     if(request.method==="POST") {
-      await env.DB.prepare("INSERT INTO players (id,name,name_en,category,position,position_en,jersey_number,dob,height,basketball_start,joining_year,status,national_team_verified,national_team_details,national_team_details_en,previous_clubs,previous_clubs_en,awards,awards_en,bio,bio_en,photo_url) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,...vals).run();
+      await env.DB.prepare("INSERT INTO players (id,name,name_en,category,position,position_en,jersey_number,dob,height,basketball_start,basketball_start_place,basketball_start_place_en,joining_year,status,national_team_verified,national_team_details,national_team_details_en,national_team_selection_year,national_team_selection_category,national_team_matches,national_team_matches_en,international_travel,international_travel_en,tournament_titles,tournament_titles_en,previous_clubs,previous_clubs_en,awards,awards_en,bio,bio_en,photo_url) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,...vals).run();
     } else {
-      await env.DB.prepare("UPDATE players SET name=?,name_en=?,category=?,position=?,position_en=?,jersey_number=?,dob=?,height=?,basketball_start=?,joining_year=?,status=?,national_team_verified=?,national_team_details=?,national_team_details_en=?,previous_clubs=?,previous_clubs_en=?,awards=?,awards_en=?,bio=?,bio_en=?,photo_url=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(...vals,id).run();
+      await env.DB.prepare("UPDATE players SET name=?,name_en=?,category=?,position=?,position_en=?,jersey_number=?,dob=?,height=?,basketball_start=?,basketball_start_place=?,basketball_start_place_en=?,joining_year=?,status=?,national_team_verified=?,national_team_details=?,national_team_details_en=?,national_team_selection_year=?,national_team_selection_category=?,national_team_matches=?,national_team_matches_en=?,international_travel=?,international_travel_en=?,tournament_titles=?,tournament_titles_en=?,previous_clubs=?,previous_clubs_en=?,awards=?,awards_en=?,bio=?,bio_en=?,photo_url=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(...vals,id).run();
     }
     await writeAudit(request,env,request.method==="POST"?"create":"update","player",id,(request.method==="POST"?"بازیکن جدید ثبت شد: ":"مشخصات بازیکن ویرایش شد: ")+clean(data.name));
     return json({ok:true,id});
