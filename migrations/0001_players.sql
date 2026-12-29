@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS players (
  basketball_start_place_en TEXT,
  national_team_selection_year TEXT,
  national_team_selection_category TEXT,
+ national_team_selection_category_en TEXT,
  national_team_matches TEXT,
  national_team_matches_en TEXT,
  international_travel TEXT,
