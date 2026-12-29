@@ -222,6 +222,13 @@ export default {
       const signatureMatches=(mime==="image/jpeg"&&isJpeg)||(mime==="image/png"&&isPng)||(mime==="image/gif"&&isGif)||(mime==="image/webp"&&isWebp)||(mime==="image/avif"&&isAvif);
       if(!signatureMatches)return json({error:"محتوای فایل با فرمت عکس اعلام‌شده مطابقت ندارد."},400);
     }
+    if(isVideo){
+      const sig=new Uint8Array(await file.slice(0,16).arrayBuffer());
+      const isWebm=sig[0]===0x1a&&sig[1]===0x45&&sig[2]===0xdf&&sig[3]===0xa3;
+      const isIsoBmff=sig[4]===0x66&&sig[5]===0x74&&sig[6]===0x79&&sig[7]===0x70;
+      const signatureMatches=(mime==="video/webm"&&isWebm)||(["video/mp4","video/quicktime","video/3gpp"].includes(mime)&&isIsoBmff);
+      if(!signatureMatches)return json({error:"محتوای فایل با فرمت ویدیوی اعلام‌شده مطابقت ندارد."},400);
+    }
     const safeName=String(file.name|| (isVideo?"aria-club-video.mp4":"aria-player.jpg")).replace(/[^a-zA-Z0-9._-]/g,"-").slice(-100);
     const auth={"Authorization":"ApiKey "+env.GETPRONTO_API_KEY,"Content-Type":"application/json"};
     try {
