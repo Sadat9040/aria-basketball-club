@@ -70,7 +70,7 @@ jobs:
           migration_files = sorted(pathlib.Path('migrations').glob('*.sql'))
           for path in migration_files:
               sql = path.read_text()
-              if re.search(r'\\bBEGIN\\b|\\bCOMMIT\\b|PRAGMA\\s+foreign_keys', sql, re.I):
+              if re.search(r'\bBEGIN\b|\bCOMMIT\b|PRAGMA\s+foreign_keys', sql, re.I):
                   raise SystemExit('D1-incompatible transaction directive found in ' + str(path))
 
           db = sqlite3.connect(':memory:')
