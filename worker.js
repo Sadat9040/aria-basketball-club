@@ -82,7 +82,13 @@ async function ensurePlayerSchema(env){
    const info=await env.DB.prepare("PRAGMA table_info(players)").all();
    const cols=new Set((info.results||[]).map(row=>row.name));
    const additions=[["name_en","TEXT"],["position_en","TEXT"],["height","TEXT"],["basketball_start","TEXT"],["basketball_start_place","TEXT"],["basketball_start_place_en","TEXT"],["national_team_selection_year","TEXT"],["national_team_selection_category","TEXT"],["national_team_matches","TEXT"],["national_team_matches_en","TEXT"],["international_travel","TEXT"],["international_travel_en","TEXT"],["tournament_titles","TEXT"],["tournament_titles_en","TEXT"],["national_team_details_en","TEXT"],["previous_clubs_en","TEXT"],["awards_en","TEXT"],["bio_en","TEXT"]];
-   for(const [name,type] of additions)if(!cols.has(name))await env.DB.prepare('ALTER TABLE players ADD COLUMN "'+name+'" '+type).run();
+   for(const [name,type] of additions)if(!cols.has(name)){
+    try{await env.DB.prepare('ALTER TABLE players ADD COLUMN "'+name+'" '+type).run();}
+    catch(error){
+     const refreshed=await env.DB.prepare("PRAGMA table_info(players)").all();
+     if(!(refreshed.results||[]).some(row=>row.name===name))throw error;
+    }
+   }
    if(cols.has("height_cm")&&!cols.has("height"))await env.DB.prepare("UPDATE players SET height=CAST(height_cm AS TEXT) WHERE height IS NULL AND height_cm IS NOT NULL").run();
    if(cols.has("basketball_start_year")&&!cols.has("basketball_start"))await env.DB.prepare("UPDATE players SET basketball_start=CAST(basketball_start_year AS TEXT) WHERE basketball_start IS NULL AND basketball_start_year IS NOT NULL").run();
    await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_players_national ON players(national_team_verified,category)").run();
