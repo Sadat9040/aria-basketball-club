@@ -109,6 +109,7 @@ export default {
     return json({setupRequired:!owner,ownerEmail:OWNER_EMAIL,user:user?{email:user.email,role:user.role}:null});
    }
    if(url.pathname==="/api/auth/setup" && request.method==="POST"){
+    if(env.PREVIEW_MODE==="true")return json({error:"فعال‌سازی حساب مدیر در محیط آزمایشی غیرفعال است."},403);
     try {
     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
     const existing=await env.DB.prepare("SELECT id FROM admin_users WHERE role='owner' LIMIT 1").first();
