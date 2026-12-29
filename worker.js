@@ -389,10 +389,22 @@ export default {
     const tables={player:"players",announcement:"tournament_announcements",club_content:"club_content"};
     const table=tables[item.entity_type];if(!table)return json({error:"نوع اطلاعات قابل بازیابی نیست."},400);
     let record;try{record=JSON.parse(item.record_json);}catch{return json({error:"اطلاعات پشتیبان این مورد خراب است."},500);}
-    if(!record||record.id!==item.entity_id||Object.keys(record).length===0)return json({error:"اطلاعات این مورد معتبر نیست."},500);
+    const allowedColumns={
+     players:["id","name","category","position","jersey_number","dob","height","basketball_start","joining_year","status","national_team_verified","national_team_details","previous_clubs","awards","bio","photo_url","created_at","updated_at","name_en","position_en","national_team_details_en","previous_clubs_en","awards_en","bio_en","basketball_start_place","basketball_start_place_en","national_team_selection_year","national_team_selection_category","national_team_selection_category_en","national_team_matches","national_team_matches_en","international_travel","international_travel_en","tournament_titles","tournament_titles_en"],
+     tournament_announcements:["id","title","title_en","round_name","round_name_en","description","description_en","event_date","event_time","venue","venue_en","teams","teams_en","registration_deadline","contact","contact_en","poster_url","status","created_at","updated_at"],
+     club_content:["id","type","title","title_en","subtitle","subtitle_en","body","body_en","event_date","venue","venue_en","image_url","extra","extra_en","status","created_at","updated_at"]
+    };
+    const requiredColumns={
+     players:["id","name","category","status"],
+     tournament_announcements:["id","title","title_en","round_name","round_name_en","event_date","venue","venue_en","status"],
+     club_content:["id","type","title","title_en","status"]
+    };
+    if(!record||typeof record!=="object"||Array.isArray(record)||record.id!==item.entity_id||Object.keys(record).length===0)return json({error:"اطلاعات این مورد معتبر نیست."},500);
+    const columns=Object.keys(record);
+    if(columns.some(c=>!allowedColumns[table].includes(c))||requiredColumns[table].some(c=>!Object.prototype.hasOwnProperty.call(record,c)))return json({error:"ساختار اطلاعات بازیابی‌شونده با جدول اصلی مطابقت ندارد."},400);
     const existing=await env.DB.prepare('SELECT id FROM "'+table+'" WHERE id=?').bind(item.entity_id).first();
     if(existing)return json({error:"این مورد از قبل در سایت موجود است؛ ابتدا آن را بررسی کنید."},409);
-    const columns=Object.keys(record),quoted=columns.map(c=>'"'+c.replace(/"/g,'""')+'"').join(",");
+    const quoted=columns.map(c=>'"'+c.replace(/"/g,'""')+'"').join(",");
     const placeholders=columns.map(()=>"?").join(",");
     await env.DB.prepare('INSERT INTO "'+table+'" ('+quoted+') VALUES ('+placeholders+')').bind(...columns.map(c=>record[c])).run();
     await env.DB.prepare("DELETE FROM admin_trash WHERE id=?").bind(trashId).run();
