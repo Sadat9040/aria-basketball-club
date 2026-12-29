@@ -503,10 +503,10 @@ export default {
    if((url.pathname==="/api/admin/club-content" || url.pathname.startsWith("/api/admin/club-content/")) && ["POST","PUT"].includes(request.method)) {
     if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
     const d=await request.json();
-    if(!["history","staff","coach","team","match","achievement","news","gallery"].includes(d.type) || !d.title || !d.titleEn) return json({error:"نوع محتوا و عنوان به هر دو زبان الزامی است."},400);
+    if(!["history","staff","coach","referee","team","match","achievement","news","gallery"].includes(d.type) || !d.title || !d.titleEn) return json({error:"نوع محتوا و عنوان به هر دو زبان الزامی است."},400);
     if(!["draft","published","archived"].includes(d.status)) return json({error:"وضعیت معتبر نیست."},400);
     const id=url.pathname==="/api/admin/club-content" ? crypto.randomUUID() : decodeURIComponent(url.pathname.split("/").pop());
-    const photos=(Array.isArray(d.imageUrls)?d.imageUrls:(d.imageUrl?[d.imageUrl]:[])).filter(x=>typeof x==="string"&&x.trim()).slice(0,d.type==="coach"?1:20);
+    const photos=(Array.isArray(d.imageUrls)?d.imageUrls:(d.imageUrl?[d.imageUrl]:[])).filter(x=>typeof x==="string"&&x.trim()).slice(0,["coach","referee"].includes(d.type)?1:20);
     const vals=[clean(d.type),clean(d.title),clean(d.titleEn),clean(d.subtitle),clean(d.subtitleEn),clean(d.body),clean(d.bodyEn),clean(d.eventDate),clean(d.venue),clean(d.venueEn),cleanPhoto(JSON.stringify(photos)),clean(d.extra),clean(d.extraEn),clean(d.status)];
     if(request.method==="POST") await env.DB.prepare("INSERT INTO club_content (id,type,title,title_en,subtitle,subtitle_en,body,body_en,event_date,venue,venue_en,image_url,extra,extra_en,status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,...vals).run();
     else await env.DB.prepare("UPDATE club_content SET type=?,title=?,title_en=?,subtitle=?,subtitle_en=?,body=?,body_en=?,event_date=?,venue=?,venue_en=?,image_url=?,extra=?,extra_en=?,status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(...vals,id).run();
