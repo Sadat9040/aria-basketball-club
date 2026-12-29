@@ -491,8 +491,32 @@ function enterAdmin(user){openAdminSection('dashboard');currentUser=user;authPan
  loginForm.addEventListener('submit',async e=>{e.preventDefault();const email=document.getElementById('authEmail').value.trim();const password=document.getElementById('authPassword').value;if(email.indexOf('@')<1||email.lastIndexOf('.')<email.indexOf('@')+2||email.endsWith('.')){alert('ایمیل را به شکل درست وارد کنید؛ مانند name@example.com');return;}if(password.length<12){alert('رمز عبور باید حداقل ۱۲ حرف داشته باشد.');return;}const data={email,password};let endpoint='../api/auth/login';try{if(authMode==='setup'){endpoint='../api/auth/setup';const bootstrapKey=document.getElementById('bootstrapKey').value.trim();if(!bootstrapKey){alert('کلید مدیریتی را دوباره وارد کنید.');return;}data.bootstrapKey=bootstrapKey;}const r=await fetch(endpoint,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});const d=await r.json();if(!r.ok)throw new Error(d.error||'ورود انجام نشد.');document.getElementById('authPassword').value='';document.getElementById('bootstrapKey').value='';enterAdmin(d.user);}catch(err){alert(err.message||'ارتباط با سرور برقرار نشد.');}});
 document.getElementById('logoutButton').addEventListener('click',async()=>{await fetch('../api/auth/logout',{method:'POST'});currentUser=null;document.getElementById('adminKey').value='';showAuth('login');});
 async function loadUsers(){const r=await fetch('../api/auth/users');if(!r.ok)throw new Error('فهرست حساب‌ها بارگیری نشد.');const users=await r.json();document.getElementById('userRows').innerHTML=users.map(u=>'<tr><td>'+escapeText(u.email)+'</td><td>'+(u.role==='owner'?'مدیر اصلی':'ویرایشگر')+'</td><td>'+(u.role==='editor'?'<button class="btn secondary" data-user-delete="'+escapeText(u.id)+'" type="button">حذف حساب</button>':'—')+'</td></tr>').join('');}
-document.getElementById('editorForm').addEventListener('submit',async e=>{e.preventDefault();const payload={email:document.getElementById('editorEmail').value.trim(),password:document.getElementById('editorPassword').value};const r=await fetch('../api/auth/users',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok){alert(d.error||'ساخت حساب ناموفق بود.');return;}e.target.reset();alert('حساب ویرایشگر ساخته شد.');await loadUsers();});
-document.getElementById('userRows').addEventListener('click',async e=>{const b=e.target.closest('[data-user-delete]');if(!b)return;if(!confirm('آیا از حذف این حساب و قطع دسترسی آن مطمئن هستید؟'))return;const r=await fetch('../api/auth/users/'+encodeURIComponent(b.dataset.userDelete),{method:'DELETE'});const d=await r.json();if(!r.ok){alert(d.error||'حذف حساب ناموفق بود.');return;}await loadUsers();});
+document.getElementById('editorForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const form=e.currentTarget,button=form.querySelector('button[type="submit"]'),oldLabel=button.textContent;
+ const payload={email:document.getElementById('editorEmail').value.trim(),password:document.getElementById('editorPassword').value};
+ if(!payload.email||payload.password.length<12){alert('ایمیل معتبر و رمز عبور حداقل ۱۲ کاراکتری وارد کنید.');return;}
+ button.disabled=true;button.textContent='در حال ساخت حساب...';
+ try{
+  const r=await fetch('../api/auth/users',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||'ساخت حساب ناموفق بود.');
+  form.reset();await loadUsers();alert('حساب ویرایشگر ساخته شد.');
+ }catch(error){alert(error.message||'ارتباط با سرور برقرار نشد.');}
+ finally{button.disabled=false;button.textContent=oldLabel;}
+});
+document.getElementById('userRows').addEventListener('click',async e=>{
+ const b=e.target.closest('[data-user-delete]');if(!b)return;
+ if(!confirm('آیا از حذف این حساب و قطع دسترسی آن مطمئن هستید؟'))return;
+ b.disabled=true;
+ try{
+  const r=await fetch('../api/auth/users/'+encodeURIComponent(b.dataset.userDelete),{method:'DELETE'});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||'حذف حساب ناموفق بود.');
+  await loadUsers();alert('حساب ویرایشگر حذف شد.');
+ }catch(error){alert(error.message||'ارتباط با سرور برقرار نشد.');}
+ finally{b.disabled=false;}
+});
 authInit();
 
 const form=document.getElementById('playerForm'),body=document.getElementById('players');
@@ -571,14 +595,26 @@ async function loadHomepageSettings(){
 }
 homepageSettingsForm.addEventListener('submit',async e=>{
  e.preventDefault();const key=val('adminKey');if(!key){alert('ابتدا وارد پنل مدیریت شوید.');return;}
- const settings={titleFa:val('homeTitleFa'),titleEn:val('homeTitleEn'),descriptionFa:val('homeDescriptionFa'),descriptionEn:val('homeDescriptionEn'),logoUrl:val('clubLogoUrl'),heroImageUrl:val('heroImageUrl')};
- try{const logoFile=document.getElementById('clubLogoFile').files[0],heroFile=document.getElementById('heroImageFile').files[0];if(logoFile)settings.logoUrl=await uploadAdminImage(logoFile);if(heroFile)settings.heroImageUrl=await uploadAdminImage(heroFile);if(document.getElementById('removeClubLogo').checked)settings.logoUrl='';if(document.getElementById('removeHeroImage').checked)settings.heroImageUrl='';}catch(err){alert(err.message||'آپلود تصویر ناموفق بود.');return;}
- const r=await fetch('../api/admin/site-settings',{method:'PUT',headers:{'content-type':'application/json','x-admin-key':key},body:JSON.stringify(settings)});
- const d=await r.json().catch(()=>({}));if(!r.ok){alert(d.error||'ذخیره تنظیمات انجام نشد.');return;}
- document.getElementById('clubLogoUrl').value=settings.logoUrl;document.getElementById('heroImageUrl').value=settings.heroImageUrl;
- [['clubLogoPreview',settings.logoUrl],['heroImagePreview',settings.heroImageUrl]].forEach(([id,url])=>{const p=document.getElementById(id);p.src=url;p.style.display=url?'block':'none';});document.getElementById('clubLogoFile').value='';document.getElementById('heroImageFile').value='';document.getElementById('removeClubLogo').checked=false;document.getElementById('removeHeroImage').checked=false;
- document.getElementById('homepageSettingsMessage').textContent='متن و تصاویر صفحه اصلی با موفقیت ذخیره شد.';
- alert('تنظیمات و تصاویر صفحه اصلی ذخیره شد. برای دیدن تغییرات، وب‌سایت را تازه‌سازی کنید.');
+ const button=homepageSettingsForm.querySelector('button[type="submit"]'),oldLabel=button.textContent;
+ button.disabled=true;button.textContent='در حال ذخیره...';
+ try{
+  const settings={titleFa:val('homeTitleFa'),titleEn:val('homeTitleEn'),descriptionFa:val('homeDescriptionFa'),descriptionEn:val('homeDescriptionEn'),logoUrl:val('clubLogoUrl'),heroImageUrl:val('heroImageUrl')};
+  const logoFile=document.getElementById('clubLogoFile').files[0],heroFile=document.getElementById('heroImageFile').files[0];
+  if(logoFile)settings.logoUrl=await uploadAdminImage(logoFile);
+  if(heroFile)settings.heroImageUrl=await uploadAdminImage(heroFile);
+  if(document.getElementById('removeClubLogo').checked)settings.logoUrl='';
+  if(document.getElementById('removeHeroImage').checked)settings.heroImageUrl='';
+  const r=await fetch('../api/admin/site-settings',{method:'PUT',headers:{'content-type':'application/json','x-admin-key':key},body:JSON.stringify(settings)});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||'ذخیره تنظیمات انجام نشد.');
+  document.getElementById('clubLogoUrl').value=settings.logoUrl;document.getElementById('heroImageUrl').value=settings.heroImageUrl;
+  [['clubLogoPreview',settings.logoUrl],['heroImagePreview',settings.heroImageUrl]].forEach(([id,url])=>{const p=document.getElementById(id);p.src=url;p.style.display=url?'block':'none';});
+  document.getElementById('clubLogoFile').value='';document.getElementById('heroImageFile').value='';
+  document.getElementById('removeClubLogo').checked=false;document.getElementById('removeHeroImage').checked=false;
+  document.getElementById('homepageSettingsMessage').textContent='متن و تصاویر صفحه اصلی با موفقیت ذخیره شد.';
+  alert('تنظیمات و تصاویر صفحه اصلی ذخیره شد. برای دیدن تغییرات، وب‌سایت را تازه‌سازی کنید.');
+ }catch(error){alert(error.message||'ذخیره تنظیمات انجام نشد. اتصال را بررسی کنید.');}
+ finally{button.disabled=false;button.textContent=oldLabel;}
 });
 ['clubLogo','heroImage'].forEach(key=>{const file=document.getElementById(key+'File'),preview=document.getElementById(key==='clubLogo'?'clubLogoPreview':'heroImagePreview'),remove=document.getElementById(key==='clubLogo'?'removeClubLogo':'removeHeroImage');file.addEventListener('change',()=>{const f=file.files[0];if(f){preview.src=URL.createObjectURL(f);preview.style.display='block';remove.checked=false;}});remove.addEventListener('change',()=>{if(remove.checked){file.value='';preview.style.display='none';}});});
 homepageSettingsForm.addEventListener('reset',()=>{setTimeout(()=>loadHomepageSettings().catch(e=>alert(e.message)),0);});
@@ -587,7 +623,20 @@ async function loadDashboardStats(){const r=await fetch('../api/admin/dashboard'
 const siteContentForm=document.getElementById('siteContentSettingsForm');
 const siteContentFields=['AboutTitleFa','AboutTitleEn','AboutLeadFa','AboutLeadEn','AboutBodyFa','AboutBodyEn','Value1Fa','Value1En','Value2Fa','Value2En','Value3Fa','Value3En','AddressFa','AddressEn','ContactFa','ContactEn','CtaTitleFa','CtaTitleEn','CtaBodyFa','CtaBodyEn','FooterFa','FooterEn','FacebookUrl','InstagramUrl','YoutubeUrl','TiktokUrl'];
 async function loadSiteContentSettings(){const r=await fetch('../api/admin/site-content',{cache:'no-store'});if(!r.ok)throw new Error('بارگیری متن‌های عمومی سایت ناموفق بود.');const d=await r.json();siteContentFields.forEach(k=>{const el=document.getElementById('sc'+k);if(el)el.value=d[k[0].toLowerCase()+k.slice(1)]||'';});}
-siteContentForm.addEventListener('submit',async e=>{e.preventDefault();const payload={};siteContentFields.forEach(k=>payload[k[0].toLowerCase()+k.slice(1)]=document.getElementById('sc'+k).value.trim());const r=await fetch('../api/admin/site-content',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok){alert(d.error||'ذخیره متن‌ها ناموفق بود.');return;}document.getElementById('siteContentSettingsMessage').textContent='تمام متن‌های عمومی سایت ذخیره شد.';});
+siteContentForm.addEventListener('submit',async e=>{
+ e.preventDefault();
+ const button=siteContentForm.querySelector('button[type="submit"]'),oldLabel=button.textContent;
+ button.disabled=true;button.textContent='در حال ذخیره...';
+ try{
+  const payload={};siteContentFields.forEach(k=>payload[k[0].toLowerCase()+k.slice(1)]=document.getElementById('sc'+k).value.trim());
+  const r=await fetch('../api/admin/site-content',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||'ذخیره متن‌ها ناموفق بود.');
+  document.getElementById('siteContentSettingsMessage').textContent='تمام متن‌های عمومی سایت ذخیره شد.';
+  alert('متن‌های عمومی سایت ذخیره شد.');
+ }catch(error){alert(error.message||'ذخیره متن‌ها ناموفق بود. اتصال را بررسی کنید.');}
+ finally{button.disabled=false;button.textContent=oldLabel;}
+});
 siteContentForm.addEventListener('reset',()=>setTimeout(()=>loadSiteContentSettings().catch(e=>alert(e.message)),0));
 
 const announcementForm=document.getElementById('announcementForm'),announcementRows=document.getElementById('announcementsAdmin');
@@ -601,12 +650,21 @@ async function loadAnnouncements(){
  announcementRows.innerHTML=announcementRecords.length?announcementRecords.map(x=>'<tr><td>'+escapeText(x.title)+' / '+escapeText(x.titleEn)+'</td><td>'+escapeText(x.eventDate)+'</td><td>'+escapeText(x.status)+'</td><td><button class="btn secondary" type="button" data-ann-edit="'+escapeText(x.id)+'">ویرایش</button> <button class="btn secondary" type="button" data-ann-delete="'+escapeText(x.id)+'">حذف</button></td></tr>').join(''):'<tr><td colspan="4">هنوز اعلانی ثبت نشده است.</td></tr>';
 }
 announcementForm.addEventListener('submit',async e=>{
- e.preventDefault();const key=val('adminKey');if(!key){alert('ابتدا کلید مدیریتی را وارد کنید.');return;}
- try{const selected=Array.from(document.getElementById('taPosterFile').files);if(selected.length){if(selected.length>20)throw new Error('حداکثر ۲۰ عکس برای هر اعلان قابل آپلود است.');const urls=await Promise.all(selected.map(uploadAdminImage));document.getElementById('taPoster').value=JSON.stringify(urls);}}catch(err){alert(err.message);return;}
- const item={title:av('taTitle'),titleEn:av('taTitleEn'),roundName:av('taRound'),roundNameEn:av('taRoundEn'),eventDate:av('taDate'),eventTime:av('taTime'),venue:av('taVenue'),venueEn:av('taVenueEn'),description:av('taDescription'),descriptionEn:av('taDescriptionEn'),teams:av('taTeams'),teamsEn:av('taTeamsEn'),registrationDeadline:av('taDeadline'),posterUrls:(()=>{try{return JSON.parse(av('taPoster')||'[]')}catch{return av('taPoster')?[av('taPoster')]:[]}})(),contact:av('taContact'),contactEn:av('taContactEn'),status:av('taStatus')};
- const r=await fetch(editingAnnouncement?'../api/admin/tournament-announcements/'+encodeURIComponent(editingAnnouncement):'../api/admin/tournament-announcements',{method:editingAnnouncement?'PUT':'POST',headers:{'content-type':'application/json','x-admin-key':key},body:JSON.stringify(item)});
- const data=await r.json();if(!r.ok){alert(data.error||'ذخیره اعلان ناموفق بود.');return;}
- alert('اعلان ذخیره شد.');editingAnnouncement=null;announcementForm.reset();document.getElementById('taPoster').value='';await loadAnnouncements();
+ e.preventDefault();const key=val('adminKey');if(!key){alert('ابتدا وارد پنل مدیریت شوید.');return;}
+ const button=announcementForm.querySelector('button[type="submit"]'),oldLabel=button.textContent;
+ button.disabled=true;button.textContent='در حال ذخیره...';
+ try{
+  const selected=Array.from(document.getElementById('taPosterFile').files);
+  if(selected.length){
+   if(selected.length>20)throw new Error('حداکثر ۲۰ عکس برای هر اعلان قابل آپلود است.');
+   const urls=await Promise.all(selected.map(uploadAdminImage));document.getElementById('taPoster').value=JSON.stringify(urls);
+  }
+  const item={title:av('taTitle'),titleEn:av('taTitleEn'),roundName:av('taRound'),roundNameEn:av('taRoundEn'),eventDate:av('taDate'),eventTime:av('taTime'),venue:av('taVenue'),venueEn:av('taVenueEn'),description:av('taDescription'),descriptionEn:av('taDescriptionEn'),teams:av('taTeams'),teamsEn:av('taTeamsEn'),registrationDeadline:av('taDeadline'),posterUrls:(()=>{try{return JSON.parse(av('taPoster')||'[]')}catch{return av('taPoster')?[av('taPoster')]:[]}})(),contact:av('taContact'),contactEn:av('taContactEn'),status:av('taStatus')};
+  const r=await fetch(editingAnnouncement?'../api/admin/tournament-announcements/'+encodeURIComponent(editingAnnouncement):'../api/admin/tournament-announcements',{method:editingAnnouncement?'PUT':'POST',headers:{'content-type':'application/json','x-admin-key':key},body:JSON.stringify(item)});
+  const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.error||'ذخیره اعلان ناموفق بود.');
+  editingAnnouncement=null;announcementForm.reset();document.getElementById('taPoster').value='';await loadAnnouncements();alert('اعلان با موفقیت ذخیره شد.');
+ }catch(error){alert(error.message||'ذخیره اعلان ناموفق بود. اتصال را بررسی کنید.');}
+ finally{button.disabled=false;button.textContent=oldLabel;}
 });
 announcementRows.addEventListener('click',async e=>{const del=e.target.closest('[data-ann-delete]');if(del){const x=announcementRecords.find(v=>v.id===del.dataset.annDelete);if(!x||!confirm('اعلان «'+x.title+'» برای همیشه حذف شود؟ اگر می‌خواهید در آرشیف بماند، وضعیت آن را آرشیف کنید.'))return;const key=val('adminKey');const r=await fetch('../api/admin/tournament-announcements/'+encodeURIComponent(x.id),{method:'DELETE',headers:{'x-admin-key':key}});const d=await r.json().catch(()=>({}));if(!r.ok){alert(d.error||'حذف اعلان ناموفق بود.');return;}if(editingAnnouncement===x.id){editingAnnouncement=null;announcementForm.reset();}await loadAnnouncements();return;}const b=e.target.closest('[data-ann-edit]');if(!b)return;const x=announcementRecords.find(v=>v.id===b.dataset.annEdit);if(!x)return;editingAnnouncement=x.id;const map={taTitle:'title',taTitleEn:'titleEn',taRound:'roundName',taRoundEn:'roundNameEn',taDate:'eventDate',taTime:'eventTime',taVenue:'venue',taVenueEn:'venueEn',taDescription:'description',taDescriptionEn:'descriptionEn',taTeams:'teams',taTeamsEn:'teamsEn',taDeadline:'registrationDeadline',taPoster:'posterUrls',taContact:'contact',taContactEn:'contactEn',taStatus:'status'};Object.entries(map).forEach(([id,k])=>{const v=x[k];document.getElementById(id).value=id==='taPoster'?JSON.stringify(Array.isArray(v)?v:(v?[v]:[])):(v||'');});announcementForm.scrollIntoView({behavior:'smooth'});});
 announcementForm.addEventListener('reset',()=>{editingAnnouncement=null;document.getElementById('taPosterFile').value='';document.getElementById('taPoster').value='';});
