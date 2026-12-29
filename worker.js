@@ -614,6 +614,23 @@ export default {
      const ariaScore=match.scoreAria==null?"":String(match.scoreAria).trim(),opponentScore=match.scoreOpponent==null?"":String(match.scoreOpponent).trim();
      if((ariaScore==="")!==(opponentScore===""))return json({error:"امتیاز هر دو تیم باید هم‌زمان ثبت شود."},400);
      if(ariaScore!==""&&(!Number.isInteger(Number(ariaScore))||!Number.isInteger(Number(opponentScore))||Number(ariaScore)<0||Number(opponentScore)<0||Number(ariaScore)>300||Number(opponentScore)>300))return json({error:"امتیاز هر تیم باید عدد صحیح بین صفر تا ۳۰۰ باشد."},400);
+     if(match.opponentLogoUrl&&!trustedProntoFileUrl(match.opponentLogoUrl))return json({error:"لوگوی تیم حریف باید از فضای ذخیره‌سازی معتبر کلپ باشد."},400);
+     const mvpNumber=match.mvpNumber==null?"":String(match.mvpNumber).trim();
+     if(mvpNumber!==""&&(!Number.isInteger(Number(mvpNumber))||Number(mvpNumber)<0||Number(mvpNumber)>99))return json({error:"شماره پیراهن بهترین بازیکن باید عدد صحیح بین صفر تا ۹۹ باشد."},400);
+     if(match.players!=null&&!Array.isArray(match.players))return json({error:"فهرست آمار بازیکنان معتبر نیست."},400);
+     const playerStats=Array.isArray(match.players)?match.players:[];
+     if(playerStats.length>30)return json({error:"برای هر مسابقه حداکثر ۳۰ ردیف آمار بازیکن ثبت کنید."},400);
+     for(const player of playerStats){
+      if(!player||typeof player!=="object")return json({error:"ردیف آمار بازیکن معتبر نیست."},400);
+      const name=String(player.name||"").trim(),number=String(player.number??"").trim();
+      if(!name&&!number)continue;
+      if(!name)return json({error:"نام بازیکن در ردیف آمار الزامی است."},400);
+      if(number!==""&&(!Number.isInteger(Number(number))||Number(number)<0||Number(number)>99))return json({error:"شماره پیراهن باید عدد صحیح بین صفر تا ۹۹ باشد."},400);
+      for(const key of ["points","rebounds","assists","steals","blocks"]){
+       const value=String(player[key]??"").trim();
+       if(value!==""&&(!Number.isInteger(Number(value))||Number(value)<0||Number(value)>100))return json({error:"آمار انفرادی باید عدد صحیح بین صفر تا ۱۰۰ باشد."},400);
+      }
+     }
     }
     let title=clean(d.title),titleEn=clean(d.titleEn);
     if(["coach","referee"].includes(d.type)){
