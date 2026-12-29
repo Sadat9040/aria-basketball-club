@@ -386,7 +386,7 @@ function openAdminSection(name){
  document.querySelectorAll('[data-open-section]').forEach(btn=>btn.classList.toggle('active',btn.dataset.openSection===name));
 }
 document.querySelectorAll('[data-open-section]').forEach(btn=>btn.addEventListener('click',()=>openAdminSection(btn.dataset.openSection)));
-document.querySelector('[data-open-section="standings"]')?.addEventListener('click',()=>loadStandingsAdmin().catch(e=>alert(e.message)));
+/* Standings are loaded by the delegated section-navigation handler below. */
 resetStandingEditor();
 async function loadContactMessages(){
  loadDashboardStats().catch(e=>console.warn(e));
@@ -654,7 +654,7 @@ document.getElementById('ccPreviewButton').addEventListener('click',()=>{
  panel.hidden=false;panel.scrollIntoView({behavior:'smooth',block:'start'});
 });
 document.getElementById('ccPreviewClose').addEventListener('click',()=>{document.getElementById('ccPreviewPanel').hidden=true;});
-ccType.addEventListener('change',updateClubFields);updateClubFields();
+/* The type-change handler was registered above; do not register it twice. */
 document.getElementById('coverageSectionButton').addEventListener('click',()=>{ccType.value='gallery';updateClubFields();});
 const ccTypes={history:'تاریخچه',staff:'مسئول/کادر',coach:'مربی',referee:'داور بین‌المللی آریا',team:'تیم',match:'مسابقه',achievement:'افتخار',news:'خبر',gallery:'گالری'};
 function renderClubContentRows(){const q=(document.getElementById('ccSearch').value||'').trim().toLowerCase(),type=document.getElementById('ccFilterType').value,status=document.getElementById('ccFilterStatus').value;const rows=ccItems.filter(x=>(!type||x.type===type)&&(!status||x.status===status)&&(!q||[x.title,x.titleEn,x.subtitle,x.subtitleEn,x.body,x.bodyEn].some(v=>String(v||'').toLowerCase().includes(q))));ccRows.innerHTML=rows.length?rows.map(x=>'<tr><td>'+escapeText(ccTypes[x.type]) + '</td><td>'+escapeText(x.title)+' / '+escapeText(x.titleEn)+'</td><td>'+escapeText(x.status)+'</td><td><button class="btn secondary" type="button" data-cc-edit="'+escapeText(x.id)+'">ویرایش</button> <button class="btn secondary" type="button" data-cc-delete="'+escapeText(x.id)+'">حذف</button></td></tr>').join(''):'<tr><td colspan="4">محتوایی با این فیلتر پیدا نشد.</td></tr>';}
