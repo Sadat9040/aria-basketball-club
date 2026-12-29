@@ -60,23 +60,24 @@ jobs:
           console.log('Parsed ' + scriptCount + ' inline JavaScript blocks and checked API route references.');
           NODE
 
-      - name: Test international referee migration against legacy data
+      - name: Test all D1 migrations against legacy club data
         run: |
           python - <<'PY'
           import pathlib
+          import re
           import sqlite3
 
-          migration = pathlib.Path('migrations/0007_add_international_referee_type.sql').read_text()
-          forbidden = ('BEGIN TRANSACTION', 'COMMIT;', 'PRAGMA foreign_keys')
-          for token in forbidden:
-              if token.lower() in migration.lower():
-                  raise SystemExit('D1-incompatible migration directive found: ' + token)
+          migration_files = sorted(pathlib.Path('migrations').glob('*.sql'))
+          for path in migration_files:
+              sql = path.read_text()
+              if re.search(r'\\bBEGIN\\b|\\bCOMMIT\\b|PRAGMA\\s+foreign_keys', sql, re.I):
+                  raise SystemExit('D1-incompatible transaction directive found in ' + str(path))
 
           db = sqlite3.connect(':memory:')
           db.executescript("""
           CREATE TABLE club_content (
             id TEXT PRIMARY KEY,
-            type TEXT NOT NULL CHECK(type IN ('history','staff','coach','team','match','achievement','news','gallery')),
+            type TEXT NOT NULL CHECK(type IN ('coach','team','match','achievement','news')),
             title TEXT NOT NULL,
             title_en TEXT NOT NULL,
             subtitle TEXT,
@@ -98,16 +99,20 @@ jobs:
           VALUES ('coach-1','coach','مربی آزمایشی','Test coach','published'),
                  ('match-1','match','مسابقه آزمایشی','Test match','published');
           """)
-          db.executescript(migration)
 
-          rows = db.execute("SELECT id,type,title FROM club_content ORDER BY id").fetchall()
+          for filename in ('0005_expand_club_content_types.sql', '0007_add_international_referee_type.sql'):
+              db.executescript(pathlib.Path('migrations', filename).read_text())
+
+          rows = db.execute("SELECT id,type,title FROM club_content WHERE id IN ('coach-1','match-1') ORDER BY id").fetchall()
           if rows != [('coach-1','coach','مربی آزمایشی'), ('match-1','match','مسابقه آزمایشی')]:
               raise SystemExit('Existing club content was not preserved.')
 
-          db.execute("""
-            INSERT INTO club_content(id,type,title,title_en,status)
-            VALUES ('ref-1','referee','داور آزمایشی','Test referee','published')
-          """)
+          for kind in ('history', 'staff', 'gallery', 'referee'):
+              db.execute(
+                  "INSERT INTO club_content(id,type,title,title_en,status) VALUES(?,?,?,?,?)",
+                  (kind + '-1', kind, 'آزمایشی', 'Test', 'published')
+              )
+
           try:
               db.execute("""
                 INSERT INTO club_content(id,type,title,title_en,status)
@@ -125,5 +130,5 @@ jobs:
           if not index:
               raise SystemExit('Expected club content index was not recreated.')
 
-          print('Migration preserved existing rows, accepts referee, rejects invalid types, and recreates its index.')
+          print('Migrations 0005 and 0007 preserved legacy rows, accept new content types, reject invalid types, and recreate the index.')
           PY
