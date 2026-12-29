@@ -34,23 +34,23 @@ jobs:
 
           for (const file of htmlFiles) {
             const html = fs.readFileSync(file, 'utf8');
-            const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+            const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
             for (let i = 0; i < scripts.length; i++) {
               const attrs = scripts[i][1] || '';
               const source = scripts[i][2] || '';
-              const type = attrs.match(/\\btype\\s*=\\s*["']([^"']+)["']/i)?.[1] || '';
+              const type = attrs.match(/\btype\s*=\s*["']([^"']+)["']/i)?.[1] || '';
               if (type && !['text/javascript', 'application/javascript', 'module'].includes(type)) continue;
               if (!source.trim()) continue;
               new vm.Script(source, { filename: file + ':inline-' + (i + 1) });
               scriptCount++;
             }
 
-            const fetchCalls = [...html.matchAll(/fetch\\(\\s*(['"`])([^'"`]+)\\1/g)];
+            const fetchCalls = [...html.matchAll(/fetch\(\s*(['"])([^'"]+)\1/g)];
             for (const call of fetchCalls) {
               const raw = call[2];
-              const match = raw.match(/(?:\\.\\.\\/|\\/)?api\\/[A-Za-z0-9_./-]+/);
+              const match = raw.match(/(?:\.\.\/|\/)?api\/[A-Za-z0-9_./-]+/);
               if (!match) continue;
-              const route = '/' + match[0].replace(/^(?:\\.\\.\\/|\\/)/, '').replace(/\\/$/, '');
+              const route = '/' + match[0].replace(/^(?:\.\.\/|\/)/, '').replace(/\/$/, '');
               if (!worker.includes(route)) {
                 throw new Error(file + ' calls ' + route + ', but no matching Worker route was found.');
               }
