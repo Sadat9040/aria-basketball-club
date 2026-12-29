@@ -194,6 +194,7 @@ export default {
 
    if(request.method==="OPTIONS") return new Response(null,{headers:{"access-control-allow-origin":"*","access-control-allow-methods":"GET,POST,PUT,DELETE,OPTIONS","access-control-allow-headers":"content-type,x-admin-key"}});
    if(url.pathname==="/api/uploads" && request.method==="POST") {
+    if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
     if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
     if(!env.GETPRONTO_API_KEY) return json({error:"کلید Get Pronto در Cloudflare تنظیم نشده است."},503);
     let form;
@@ -266,10 +267,12 @@ export default {
     const {results=[]}=await env.DB.prepare("SELECT id,name,email,subject,message,status,created_at FROM contact_messages ORDER BY CASE status WHEN 'unread' THEN 0 ELSE 1 END,created_at DESC LIMIT 500").all(); return json(results);
    }
    if(url.pathname.startsWith("/api/admin/contact-messages/") && request.method==="PATCH"){
+     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
     if(!(await authorized(request,env)))return json({error:"ابتدا وارد پنل مدیریت شوید."},401); const d=await request.json(); if(!["read","unread"].includes(d.status))return json({error:"وضعیت نامعتبر است."},400);
     await env.DB.prepare("UPDATE contact_messages SET status=? WHERE id=?").bind(d.status,decodeURIComponent(url.pathname.split("/").pop())).run(); return json({ok:true});
    }
    if(url.pathname.startsWith("/api/admin/contact-messages/") && request.method==="DELETE"){
+     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
     if(!(await authorized(request,env)))return json({error:"ابتدا وارد پنل مدیریت شوید."},401); await env.DB.prepare("DELETE FROM contact_messages WHERE id=?").bind(decodeURIComponent(url.pathname.split("/").pop())).run(); return json({ok:true});
    }
    if(url.pathname==="/api/club-players" && request.method==="GET") {
@@ -286,6 +289,7 @@ export default {
     return json(results.map(toPublic));
    }
    if((url.pathname==="/api/players" || url.pathname.startsWith("/api/players/")) && ["POST","PUT"].includes(request.method)) {
+     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
     if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
     const data=await request.json();
     if(!data.name || !["senior","youth","junior","former"].includes(data.category)) return json({error:"نام و کتگوری معتبر الزامی است."},400);
@@ -333,6 +337,7 @@ export default {
     return json({ok:true,deleted:1,trashed:true});
    }
    if((url.pathname==="/api/admin/tournament-announcements" || url.pathname.startsWith("/api/admin/tournament-announcements/")) && ["POST","PUT"].includes(request.method)) {
+     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
     if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
     const d=await request.json();
     if(!d.title || !d.titleEn || !d.roundName || !d.roundNameEn || !d.eventDate || !d.venue || !d.venueEn) return json({error:"عنوان، دور مسابقات، تاریخ و محل برگزاری به هر دو زبان الزامی است."},400);
@@ -490,6 +495,7 @@ export default {
     return json(content);
    }
    if(url.pathname==="/api/admin/site-content" && request.method==="PUT"){
+     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
     if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
     const d=await request.json();
     const keys=["aboutTitleFa","aboutTitleEn","aboutLeadFa","aboutLeadEn","aboutBodyFa","aboutBodyEn","value1Fa","value1En","value2Fa","value2En","value3Fa","value3En","addressFa","addressEn","contactFa","contactEn","ctaTitleFa","ctaTitleEn","ctaBodyFa","ctaBodyEn","footerFa","footerEn","facebookUrl","instagramUrl","youtubeUrl","tiktokUrl"];
@@ -511,6 +517,7 @@ export default {
     return json(settings);
    }
    if(url.pathname==="/api/admin/site-settings" && request.method==="PUT"){
+     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
     if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
     const d=await request.json();
     const settings={titleFa:clean(d.titleFa),titleEn:clean(d.titleEn),descriptionFa:clean(d.descriptionFa),descriptionEn:clean(d.descriptionEn),logoUrl:clean(d.logoUrl),heroImageUrl:clean(d.heroImageUrl)};
@@ -531,6 +538,7 @@ export default {
     return json(results.map(toClubContent));
    }
    if(url.pathname.startsWith("/api/admin/club-content/") && request.method==="DELETE") {
+     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
     if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
     const id=decodeURIComponent(url.pathname.split("/").pop()),user=await sessionUser(request,env);
     const moved=await moveToTrash(env,"club_content","club_content",id,user);
@@ -538,6 +546,7 @@ export default {
     return json({ok:true,deleted:moved?1:0,trashed:moved});
    }
    if((url.pathname==="/api/admin/club-content" || url.pathname.startsWith("/api/admin/club-content/")) && ["POST","PUT"].includes(request.method)) {
+     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
     if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
     let d;try{d=await request.json();}catch{return json({error:"معلومات ارسالی معتبر نیست."},400);}
     if(!["history","staff","coach","referee","team","match","achievement","news","gallery"].includes(d.type))return json({error:"نوع محتوا معتبر نیست."},400);
