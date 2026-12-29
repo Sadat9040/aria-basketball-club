@@ -175,7 +175,7 @@ export default {
     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
     const user=await sessionUser(request,env);if(!user||user.role!=="owner")return json({error:"این بخش فقط برای مدیر اصلی است."},403);
     const d=await request.json(),email=String(d.email||"").trim().toLowerCase();
-    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||email===OWNER_EMAIL)return json({error:"ایمیل ویرایشگر معتبر نیست."},400);
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email===OWNER_EMAIL)return json({error:"ایمیل ویرایشگر معتبر نیست."},400);
     if(typeof d.password!=="string"||d.password.length<12)return json({error:"رمز عبور باید حداقل ۱۲ حرف داشته باشد."},400);
     const salt=randomToken(16),hash=await passwordHash(d.password,salt);
     try{await env.DB.prepare("INSERT INTO admin_users(id,email,password_hash,password_salt,role,active) VALUES(?,?,?,?,'editor',1)").bind(crypto.randomUUID(),email,hash,salt).run();}catch{return json({error:"این ایمیل قبلاً ثبت شده یا ذخیره ناموفق بود."},409);}
