@@ -141,6 +141,7 @@ footer{padding:32px}
 <button type="button" class="admin-section-button" data-open-section="sitecontent"><strong>متن‌های عمومی سایت</strong><span>معرفی، ارزش‌ها، تماس و فوتر</span></button>
 </div></div>
 <div class="admin-category admin-tools-category"><h3>مدیریت و ابزارهای مدیر</h3><p>امنیت، پیام‌ها و نگهداری اطلاعات</p><div class="admin-section-grid">
+<button type="button" class="admin-section-button" data-open-section="membership" id="membershipSectionButton"><strong>درخواست‌های عضویت</strong><span>بررسی، تأیید یا رد درخواست‌ها</span></button>
 <button type="button" class="admin-section-button" data-open-section="messages" id="messagesSectionButton"><strong>پیام‌های بازدیدکنندگان</strong><span>مشاهده و مدیریت پیام‌های دریافتی</span></button>
 <button type="button" class="admin-section-button" data-open-section="users" id="usersSectionButton"><strong>مدیریت حساب‌ها</strong><span>مدیریت ویرایشگرها</span></button>
 <button type="button" class="admin-section-button" data-open-section="backup" id="backupSectionButton"><strong>نسخه پشتیبان</strong><span>دانلود امن اطلاعات سایت</span></button>
@@ -167,6 +168,11 @@ footer{padding:32px}
  <p class="hint">موارد داخل سطل زباله از سایت عمومی نمایش داده نمی‌شوند. حذف همیشگی قابل برگشت نیست.</p>
  <div class="actions"><button type="button" class="btn secondary" id="refreshTrashButton">تازه‌سازی سطل زباله</button></div>
  <div class="table-wrap" style="margin-top:14px"><table><thead><tr><th>نوع اطلاعات</th><th>عنوان</th><th>حذف‌شده توسط</th><th>تاریخ حذف</th><th>عملیات</th></tr></thead><tbody id="trashRows"><tr><td colspan="5">برای دیدن موارد، این بخش را باز کنید.</td></tr></tbody></table></div>
+</section>
+<section class="panel" data-admin-section="membership" id="membershipPanel" style="margin-top:22px">
+ <h2>درخواست‌های عضویت کلپ</h2><p class="hint">درخواست‌های ارسال‌شده از صفحه عمومی در این بخش دیده می‌شوند. تأیید درخواست به معنی عضویت قطعی نیست؛ تصمیم نهایی را مدیریت کلپ می‌گیرد.</p>
+ <div class="actions"><button type="button" class="btn secondary" id="refreshMemberships">تازه‌سازی درخواست‌ها</button></div>
+ <div class="table-wrap" style="margin-top:14px"><table><thead><tr><th>نام و تماس</th><th>دسته / پُست</th><th>سن و توضیحات</th><th>وضعیت</th><th>تاریخ</th><th>عملیات</th></tr></thead><tbody id="membershipRows"><tr><td colspan="6">برای دیدن درخواست‌ها، تازه‌سازی را بزنید.</td></tr></tbody></table></div>
 </section>
 <section class="panel" data-admin-section="messages" id="contactMessagesPanel" style="margin-top:22px"><h2>پیام‌های بازدیدکنندگان سایت</h2><p class="hint">پیام‌های ارسال‌شده از فرم تماس در این بخش ثبت می‌شوند. این بخش برای مدیران واردشده قابل مشاهده است.</p><div class="actions"><button type="button" class="btn secondary" id="refreshContactMessages">تازه‌سازی پیام‌ها</button></div><div class="table-wrap" style="margin-top:14px"><table><thead><tr><th>فرستنده</th><th>موضوع و پیام</th><th>وضعیت</th><th>تاریخ</th><th>عملیات</th></tr></thead><tbody id="contactMessageRows"><tr><td colspan="5">برای دیدن پیام‌ها این بخش را باز کنید.</td></tr></tbody></table></div></section>
 <section class="panel" data-admin-section="homepage" id="homepageSettingsPanel" style="margin-top:22px">
@@ -273,7 +279,7 @@ footer{padding:32px}
  <h2>مدیریت مربیان، داوران بین‌المللی آریا، تیم‌ها، مسابقات و اخبار</h2>
  <p class="hint">برای مربیان و داوران نام و تخلص را جداگانه ثبت کنید؛ عنوان کارت از همین معلومات ساخته می‌شود. برای سایر بخش‌ها عنوان دری و انگلیسی وارد کنید. عکس را مستقیم از موبایل یا کمپیوتر آپلود کنید.</p>
  <form id="clubContentForm"><div class="fields">
-  <div class="field"><label>نوع بخش *</label><select id="ccType" required><option value="history">تاریخچه / History</option><option value="staff">مسئول و کادر / Staff</option><option value="coach">مربی / Coach</option><option value="referee">داور بین‌المللی عضو کلپ آریا / Aria International Referee</option><option value="team">تیم / Team</option><option value="match">مسابقه / Match</option><option value="achievement">افتخار / Achievement</option><option value="news">خبر / News</option><option value="gallery">گالری تصاویر / Gallery</option></select></div>
+  <div class="field"><label>نوع بخش *</label><select id="ccType" required><option value="history">تاریخچه / History</option><option value="staff">مسئول و کادر / Staff</option><option value="coach">مربی / Coach</option><option value="referee">داور بین‌المللی عضو کلپ آریا / Aria International Referee</option><option value="team">تیم / Team</option><option value="match">مسابقه / Match</option><option value="achievement">افتخار / Achievement</option><option value="news">خبر / News</option><option value="gallery">گالری تصاویر / Gallery</option><option value="sponsor">حامی مالی / Sponsor</option></select></div>
   <div class="field"><label>وضعیت</label><select id="ccStatus"><option value="draft">پیش‌نویس / Draft</option><option value="published">انتشار / Published</option><option value="archived">آرشیف / Archived</option></select></div>
   <div class="field"><label>عنوان به دری *</label><input id="ccTitle" required></div>
   <div class="field"><label>Title in English *</label><input id="ccTitleEn" required></div>
@@ -394,6 +400,7 @@ document.getElementById('standingCompetitionRows').addEventListener('click',asyn
 });
 
 function openAdminSection(name){
+ if(name==='membership')loadMembershipApplications();
  if(name==='users'&&currentUser?.role!=='owner')return;
  document.querySelectorAll('[data-admin-section]').forEach(el=>{el.hidden=el.dataset.adminSection!==name;});
  document.querySelectorAll('[data-open-section]').forEach(btn=>btn.classList.toggle('active',btn.dataset.openSection===name));
@@ -401,6 +408,26 @@ function openAdminSection(name){
 document.querySelectorAll('[data-open-section]').forEach(btn=>btn.addEventListener('click',()=>openAdminSection(btn.dataset.openSection)));
 /* Standings are loaded by the delegated section-navigation handler below. */
 resetStandingEditor();
+async function loadMembershipApplications(){
+ const rows=document.getElementById("membershipRows");rows.innerHTML='<tr><td colspan="6">در حال بارگیری...</td></tr>';
+ try{
+  const response=await fetch("../api/admin/membership-applications",{cache:"no-store"}),data=await response.json();
+  if(!response.ok)throw new Error(data.error||"بارگیری درخواست‌ها ناموفق بود.");
+  if(!data.length){rows.innerHTML='<tr><td colspan="6">هنوز درخواست عضویتی دریافت نشده است.</td></tr>';return;}
+  const cats={senior:"بزرگسالان",youth:"جوانان",junior:"نوجوانان",supporter:"حامی"};
+  const statuses={pending:"در انتظار",approved:"تأییدشده",rejected:"ردشده"};
+  rows.innerHTML=data.map(m=>'<tr><td><strong>'+escapeText(m.name)+'</strong><br>'+escapeText(m.phone)+(m.email?'<br>'+escapeText(m.email):'')+'</td><td>'+escapeText(cats[m.category]||m.category)+'<br>'+escapeText(m.position||'—')+'</td><td>'+escapeText(m.age||'—')+'<br>'+escapeText(m.message||'—')+'</td><td>'+escapeText(statuses[m.status]||m.status)+'</td><td>'+escapeText(m.created_at)+'</td><td><select data-membership-status="'+escapeText(m.id)+'"><option value="pending" '+(m.status==="pending"?"selected":"")+'>در انتظار</option><option value="approved" '+(m.status==="approved"?"selected":"")+'>تأیید</option><option value="rejected" '+(m.status==="rejected"?"selected":"")+'>رد</option></select><button class="btn danger" type="button" data-membership-delete="'+escapeText(m.id)+'">حذف</button></td></tr>').join("");
+ }catch(error){rows.innerHTML='<tr><td colspan="6">'+escapeText(error.message||"خطا در بارگیری")+'</td></tr>';}
+}
+document.getElementById("refreshMemberships").addEventListener("click",loadMembershipApplications);
+document.getElementById("membershipRows").addEventListener("change",async e=>{
+ const select=e.target.closest("[data-membership-status]");if(!select)return;
+ try{const r=await fetch("../api/admin/membership-applications/"+encodeURIComponent(select.dataset.membershipStatus),{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({status:select.value})});const d=await r.json();if(!r.ok)throw new Error(d.error||"ذخیره وضعیت ناموفق بود.");await loadMembershipApplications();}catch(error){alert(error.message||"خطا");}
+});
+document.getElementById("membershipRows").addEventListener("click",async e=>{
+ const b=e.target.closest("[data-membership-delete]");if(!b)return;if(!confirm("این درخواست حذف شود؟"))return;
+ try{const r=await fetch("../api/admin/membership-applications/"+encodeURIComponent(b.dataset.membershipDelete),{method:"DELETE"});const d=await r.json();if(!r.ok)throw new Error(d.error||"حذف ناموفق بود.");await loadMembershipApplications();}catch(error){alert(error.message||"خطا");}
+});
 async function loadContactMessages(){
  loadDashboardStats().catch(e=>console.warn(e));
  const rows=document.getElementById("contactMessageRows");rows.innerHTML='<tr><td colspan="5">در حال بارگیری...</td></tr>';
