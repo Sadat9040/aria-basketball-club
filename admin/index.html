@@ -567,7 +567,7 @@ async function loadHomepageSettings(){
  const d=await r.json();
  const defaults={titleFa:'با هم برای آینده‌ای قوی‌تر',titleEn:'TOGETHER FOR A STRONGER FUTURE',descriptionFa:'کلپ بسکتبال آریا؛ خانه‌ای برای رشد استعدادها، پرورش روحیه تیمی و ساختن نسل آینده بسکتبال.',descriptionEn:'Aria Basketball Club — a home for developing talent, building teamwork and shaping the next generation of basketball.'};
  Object.entries(homepageSettingsFields).forEach(([id,key])=>{document.getElementById(id).value=d[key]||defaults[key];});
- ['clubLogo','heroImage'].forEach(key=>{const url=d[key+'Url']||'';document.getElementById(key+'Url').value=url;const preview=document.getElementById(key==='clubLogo'?'clubLogoPreview':'heroImagePreview');preview.src=url;preview.style.display=url?'block':'none';document.getElementById(key==='clubLogo'?'removeClubLogo':'removeHeroImage').checked=false;document.getElementById(key==='clubLogo'?'clubLogoFile':'heroImageFile').value='';});
+ ['clubLogo','heroImage'].forEach(key=>{const url=(key==='clubLogo'?d.logoUrl:d.heroImageUrl)||'';document.getElementById(key+'Url').value=url;const preview=document.getElementById(key==='clubLogo'?'clubLogoPreview':'heroImagePreview');preview.src=url;preview.style.display=url?'block':'none';document.getElementById(key==='clubLogo'?'removeClubLogo':'removeHeroImage').checked=false;document.getElementById(key==='clubLogo'?'clubLogoFile':'heroImageFile').value='';});
 }
 homepageSettingsForm.addEventListener('submit',async e=>{
  e.preventDefault();const key=val('adminKey');if(!key){alert('ابتدا وارد پنل مدیریت شوید.');return;}
