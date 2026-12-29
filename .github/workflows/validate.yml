@@ -1,0 +1,129 @@
+name: Validate Aria site
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - complete-site-fixes
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Check Worker syntax
+        run: node --check worker.js
+
+      - name: Check inline JavaScript and API route coverage
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import vm from 'node:vm';
+
+          const htmlFiles = ['index.html', 'admin/index.html'];
+          const worker = fs.readFileSync('worker.js', 'utf8');
+          let scriptCount = 0;
+
+          for (const file of htmlFiles) {
+            const html = fs.readFileSync(file, 'utf8');
+            const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+            for (let i = 0; i < scripts.length; i++) {
+              const attrs = scripts[i][1] || '';
+              const source = scripts[i][2] || '';
+              const type = attrs.match(/\\btype\\s*=\\s*["']([^"']+)["']/i)?.[1] || '';
+              if (type && !['text/javascript', 'application/javascript', 'module'].includes(type)) continue;
+              if (!source.trim()) continue;
+              new vm.Script(source, { filename: file + ':inline-' + (i + 1) });
+              scriptCount++;
+            }
+
+            const fetchCalls = [...html.matchAll(/fetch\\(\\s*(['"`])([^'"`]+)\\1/g)];
+            for (const call of fetchCalls) {
+              const raw = call[2];
+              const match = raw.match(/(?:\\.\\.\\/|\\/)?api\\/[A-Za-z0-9_./-]+/);
+              if (!match) continue;
+              const route = '/' + match[0].replace(/^(?:\\.\\.\\/|\\/)/, '').replace(/\\/$/, '');
+              if (!worker.includes(route)) {
+                throw new Error(file + ' calls ' + route + ', but no matching Worker route was found.');
+              }
+            }
+          }
+
+          console.log('Parsed ' + scriptCount + ' inline JavaScript blocks and checked API route references.');
+          NODE
+
+      - name: Test international referee migration against legacy data
+        run: |
+          python - <<'PY'
+          import pathlib
+          import sqlite3
+
+          migration = pathlib.Path('migrations/0007_add_international_referee_type.sql').read_text()
+          forbidden = ('BEGIN TRANSACTION', 'COMMIT;', 'PRAGMA foreign_keys')
+          for token in forbidden:
+              if token.lower() in migration.lower():
+                  raise SystemExit('D1-incompatible migration directive found: ' + token)
+
+          db = sqlite3.connect(':memory:')
+          db.executescript("""
+          CREATE TABLE club_content (
+            id TEXT PRIMARY KEY,
+            type TEXT NOT NULL CHECK(type IN ('history','staff','coach','team','match','achievement','news','gallery')),
+            title TEXT NOT NULL,
+            title_en TEXT NOT NULL,
+            subtitle TEXT,
+            subtitle_en TEXT,
+            body TEXT,
+            body_en TEXT,
+            event_date TEXT,
+            venue TEXT,
+            venue_en TEXT,
+            image_url TEXT,
+            extra TEXT,
+            extra_en TEXT,
+            status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','published','archived')),
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+          );
+          CREATE INDEX idx_club_content_type_status_date ON club_content(type,status,event_date);
+          INSERT INTO club_content(id,type,title,title_en,status)
+          VALUES ('coach-1','coach','مربی آزمایشی','Test coach','published'),
+                 ('match-1','match','مسابقه آزمایشی','Test match','published');
+          """)
+          db.executescript(migration)
+
+          rows = db.execute("SELECT id,type,title FROM club_content ORDER BY id").fetchall()
+          if rows != [('coach-1','coach','مربی آزمایشی'), ('match-1','match','مسابقه آزمایشی')]:
+              raise SystemExit('Existing club content was not preserved.')
+
+          db.execute("""
+            INSERT INTO club_content(id,type,title,title_en,status)
+            VALUES ('ref-1','referee','داور آزمایشی','Test referee','published')
+          """)
+          try:
+              db.execute("""
+                INSERT INTO club_content(id,type,title,title_en,status)
+                VALUES ('bad-1','unknown','نامعتبر','Invalid','draft')
+              """)
+          except sqlite3.IntegrityError:
+              pass
+          else:
+              raise SystemExit('Invalid content type was unexpectedly accepted.')
+
+          index = db.execute("""
+            SELECT 1 FROM sqlite_master
+            WHERE type='index' AND name='idx_club_content_type_status_date'
+          """).fetchone()
+          if not index:
+              raise SystemExit('Expected club content index was not recreated.')
+
+          print('Migration preserved existing rows, accepts referee, rejects invalid types, and recreates its index.')
+          PY
