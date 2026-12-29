@@ -522,7 +522,8 @@ export default {
     const competitions=[];
     for(const c of incoming){
      if(!c||!String(c.titleFa||'').trim()||!String(c.titleEn||'').trim())return json({error:"عنوان هر رقابت باید به دری و انگلیسی تکمیل شود."},400);
-     if(!Array.isArray(c.teams)||c.teams.length>40)return json({error:"برای هر رقابت حداکثر ۴۰ تیم ثبت کنید."},400);
+     if(!Array.isArray(c.teams)||c.teams.length<1||c.teams.length>40)return json({error:"برای هر رقابت حداقل یک و حداکثر ۴۰ تیم ثبت کنید."},400);
+     if(c.teams.filter(t=>t&&t.isAria===true).length>1)return json({error:"در هر رقابت فقط یک تیم را به‌عنوان آریا مشخص کنید."},400);
      const teams=[];
      for(const t of c.teams){
       if(!String(t.nameFa||'').trim()||!String(t.nameEn||'').trim())return json({error:"نام هر تیم باید به دری و انگلیسی تکمیل شود."},400);
