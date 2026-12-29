@@ -314,6 +314,46 @@ export default {
      if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
     if(!(await authorized(request,env)))return json({error:"ابتدا وارد پنل مدیریت شوید."},401); await env.DB.prepare("DELETE FROM contact_messages WHERE id=?").bind(decodeURIComponent(url.pathname.split("/").pop())).run(); return json({ok:true});
    }
+
+   if(url.pathname==="/api/membership" && request.method==="POST"){
+    if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
+    try{
+     const d=await request.json();if(d.website)return json({ok:true});
+     const name=String(d.name||"").trim().slice(0,120),phone=String(d.phone||"").trim().slice(0,40),email=String(d.email||"").trim().slice(0,160),category=String(d.category||"").trim(),position=String(d.position||"").trim().slice(0,80),age=String(d.age||"").trim().slice(0,3),message=String(d.message||"").trim().slice(0,1200);
+     if(name.length<3||phone.length<7||!["senior","youth","junior","supporter"].includes(category))return json({error:"نام، شماره تماس و دسته عضویت را درست تکمیل کنید."},400);
+     if(email&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return json({error:"ایمیل معتبر نیست."},400);
+     if(age&&(!/^\\d{1,2}$/.test(age)||Number(age)<6||Number(age)>99))return json({error:"سن باید بین ۶ تا ۹۹ باشد."},400);
+     if(!d.consent)return json({error:"برای ارسال درخواست، موافقت با بررسی معلومات الزامی است."},400);
+     await env.DB.prepare("CREATE TABLE IF NOT EXISTS membership_applications (id TEXT PRIMARY KEY,name TEXT NOT NULL,phone TEXT NOT NULL,email TEXT NOT NULL DEFAULT '',category TEXT NOT NULL,position TEXT NOT NULL DEFAULT '',age TEXT NOT NULL DEFAULT '',message TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+     const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM membership_applications WHERE created_at>=datetime('now','-10 minutes') AND phone=?").bind(phone).first();
+     if((recent?.n||0)>=2)return json({error:"درخواست شما قبلاً ثبت شده است؛ لطفاً بعداً تلاش کنید."},429);
+     await env.DB.prepare("INSERT INTO membership_applications(id,name,phone,email,category,position,age,message) VALUES(?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),name,phone,email,category,position,age,message).run();
+     return json({ok:true});
+    }catch(e){return json({error:"ثبت درخواست عضویت انجام نشد. لطفاً بعداً دوباره تلاش کنید."},500);}
+   }
+   if(url.pathname==="/api/admin/membership-applications" && request.method==="GET"){
+    if(!(await authorized(request,env)))return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS membership_applications (id TEXT PRIMARY KEY,name TEXT NOT NULL,phone TEXT NOT NULL,email TEXT NOT NULL DEFAULT '',category TEXT NOT NULL,position TEXT NOT NULL DEFAULT '',age TEXT NOT NULL DEFAULT '',message TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+    const {results=[]}=await env.DB.prepare("SELECT id,name,phone,email,category,position,age,message,status,created_at FROM membership_applications ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END,created_at DESC LIMIT 500").all();return json(results);
+   }
+   if(url.pathname.startsWith("/api/admin/membership-applications/") && request.method==="PATCH"){
+    if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
+    if(!(await authorized(request,env)))return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
+    let d;try{d=await request.json();}catch{return json({error:"معلومات نامعتبر است."},400);}
+    if(!["pending","approved","rejected"].includes(d.status))return json({error:"وضعیت نامعتبر است."},400);
+    const id=decodeURIComponent(url.pathname.split("/").pop());
+    const result=await env.DB.prepare("UPDATE membership_applications SET status=? WHERE id=?").bind(d.status,id).run();
+    await writeAudit(request,env,"update","membership_application",id,"وضعیت درخواست عضویت تغییر کرد: "+d.status);
+    return json({ok:true,changes:result.meta?.changes||0});
+   }
+   if(url.pathname.startsWith("/api/admin/membership-applications/") && request.method==="DELETE"){
+    if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
+    if(!(await authorized(request,env)))return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
+    const id=decodeURIComponent(url.pathname.split("/").pop());
+    const result=await env.DB.prepare("DELETE FROM membership_applications WHERE id=?").bind(id).run();
+    await writeAudit(request,env,"delete","membership_application",id,"درخواست عضویت حذف شد.");
+    return json({ok:true,changes:result.meta?.changes||0});
+   }
    if(url.pathname==="/api/club-players" && request.method==="GET") {
     const {results=[]}=await env.DB.prepare("SELECT * FROM players WHERE status IN ('current','former') ORDER BY CASE category WHEN 'senior' THEN 1 WHEN 'youth' THEN 2 WHEN 'junior' THEN 3 WHEN 'former' THEN 4 ELSE 5 END,name").all();
     return json(results.map(toPublic));
@@ -606,7 +646,7 @@ export default {
      if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
     if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
     let d;try{d=await request.json();}catch{return json({error:"معلومات ارسالی معتبر نیست."},400);}
-    if(!["history","staff","coach","referee","team","match","achievement","news","gallery"].includes(d.type))return json({error:"نوع محتوا معتبر نیست."},400);
+    if(!["history","staff","coach","referee","team","match","achievement","news","gallery","sponsor"].includes(d.type))return json({error:"نوع محتوا معتبر نیست."},400);
     if(d.type==="match"){
      let match;try{match=JSON.parse(d.extra||"{}");}catch{return json({error:"جزئیات نتیجه مسابقه معتبر نیست."},400);}
      if(!match||match.kind!=="aria_match_v1")return json({error:"جزئیات مسابقه تکمیل نشده است."},400);
