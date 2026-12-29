@@ -22,6 +22,14 @@ function toAnnouncement(r){const photos=photoList(r.poster_url);return {id:r.id,
 function toClubContent(r){const photos=photoList(r.image_url);return {id:r.id,type:r.type,title:r.title,titleEn:r.title_en,subtitle:r.subtitle||"",subtitleEn:r.subtitle_en||"",body:r.body||"",bodyEn:r.body_en||"",eventDate:r.event_date||"",venue:r.venue||"",venueEn:r.venue_en||"",imageUrl:photos[0]||"",imageUrls:photos,extra:r.extra||"",extraEn:r.extra_en||"",status:r.status};}
 function clean(v) { return v == null ? null : String(v).trim().slice(0,5000); }
 function cleanPhoto(v) { return v == null ? null : String(v).trim().slice(0,1500000); }
+function trustedProntoUploadUrl(value){
+ try{const u=new URL(value);return u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&u.hostname.endsWith(".backblazeb2.com");}
+ catch{return false;}
+}
+function trustedProntoFileUrl(value){
+ try{const u=new URL(value);return u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&["cdn.getpronto.io","api.getpronto.io"].includes(u.hostname);}
+ catch{return false;}
+}
 
 const DEFAULT_SITE_CONTENT={
  aboutTitleFa:"درباره کلپ بسکتبال آریا",aboutTitleEn:"ABOUT ARIA BASKETBALL CLUB",
@@ -244,13 +252,15 @@ export default {
         })
       });
       const p=await presign.json();
-      if(!presign.ok || !p.uploadUrl || !p.pendingUploadId) {
+      if(!presign.ok || typeof p.uploadUrl!=="string" || typeof p.pendingUploadId!=="string" || !p.pendingUploadId) {
         const message=p.message||p.error||"Get Pronto آدرس آپلود را نداد. کلید API را بررسی کنید.";
         return json({error:message},presign.status===401||presign.status===403?presign.status:502);
       }
+      if(!trustedProntoUploadUrl(p.uploadUrl))return json({error:"آدرس فضای ذخیره‌سازی از دامنهٔ معتبر دریافت نشد."},502);
       const sent=await fetch(p.uploadUrl,{
         method:"PUT",
-        headers:{"Content-Type":file.type||"application/octet-stream"},
+        redirect:"error",
+        headers:{"Content-Type":mime},
         body:file
       });
       if(!sent.ok) return json({error:"ارسال فایل به فضای ابری ناموفق بود."},502);
@@ -260,11 +270,12 @@ export default {
         body:JSON.stringify({pendingUploadId:p.pendingUploadId})
       });
       const c=await confirmed.json();
-      if(!confirmed.ok || !c.file) {
-        const message=c.message||c.error||"تأیید ذخیره فایل ناموفق بود.";
+      const deliveryUrl=c.file?.rawUrl||c.file?.secureUrl;
+      if(!confirmed.ok || !c.file || typeof c.file.id!=="string" || !trustedProntoFileUrl(deliveryUrl)) {
+        const message=c.message||c.error||"تأیید ذخیره فایل ناموفق بود یا نشانی فایل معتبر نبود.";
         return json({error:message},confirmed.status===401||confirmed.status===403?confirmed.status:502);
       }
-      return json({ok:true,url:c.file.rawUrl||c.file.secureUrl||c.file.secureThumbnailUrl,fileId:c.file.id});
+      return json({ok:true,url:deliveryUrl,fileId:c.file.id});
     } catch(e) {
       return json({error:"ارتباط با Get Pronto برقرار نشد. لطفاً دوباره تلاش کنید."},502);
     }
