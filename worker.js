@@ -89,8 +89,8 @@ async function ensurePlayerSchema(env){
      if(!(refreshed.results||[]).some(row=>row.name===name))throw error;
     }
    }
-   if(cols.has("height_cm")&&!cols.has("height"))await env.DB.prepare("UPDATE players SET height=CAST(height_cm AS TEXT) WHERE height IS NULL AND height_cm IS NOT NULL").run();
-   if(cols.has("basketball_start_year")&&!cols.has("basketball_start"))await env.DB.prepare("UPDATE players SET basketball_start=CAST(basketball_start_year AS TEXT) WHERE basketball_start IS NULL AND basketball_start_year IS NOT NULL").run();
+   if(cols.has("height_cm"))await env.DB.prepare("UPDATE players SET height=CAST(height_cm AS TEXT) WHERE height IS NULL AND height_cm IS NOT NULL").run();
+   if(cols.has("basketball_start_year"))await env.DB.prepare("UPDATE players SET basketball_start=CAST(basketball_start_year AS TEXT) WHERE basketball_start IS NULL AND basketball_start_year IS NOT NULL").run();
    await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_players_national ON players(national_team_verified,category)").run();
    await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_players_name ON players(name)").run();
   })().catch(error=>{playerSchemaReady=null;throw error;});
