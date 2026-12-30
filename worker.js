@@ -368,8 +368,10 @@ export default {
     }
     if(application.status!=="approved")return json({error:"ابتدا درخواست را تأیید اولیه کنید."},409);
     if(!["senior","youth","junior"].includes(application.category))return json({error:"درخواست حامی به پروفایل بازیکن تبدیل نمی‌شود؛ فقط درخواست بازیکنان بزرگ‌سالان، جوانان و نوجوانان قابل تبدیل است."},400);
+    const duplicate=await env.DB.prepare("SELECT id FROM players WHERE lower(trim(name))=lower(trim(?)) AND category=? LIMIT 1").bind(application.name,application.category).first();
+    if(duplicate)return json({error:"بازیکنی با همین نام و کتگوری قبلاً ثبت شده است. برای جلوگیری از پروفایل تکراری، ابتدا پروفایل موجود را بررسی کنید."},409);
     const playerId=crypto.randomUUID();
-    const insert=env.DB.prepare("INSERT INTO players (id,name,name_en,category,position,position_en,status,national_team_verified,created_at,updated_at,card_number,card_issued_at,card_expires_at) SELECT ?,name,'',category,position,'','current',0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,(SELECT COALESCE(MAX(card_number),0)+1 FROM players),date('now'),date('now','+1 year') FROM membership_applications WHERE id=? AND status='approved' AND player_id IS NULL AND category IN ('senior','youth','junior')").bind(playerId,id);
+    const insert=env.DB.prepare("INSERT INTO players (id,name,name_en,category,position,position_en,status,national_team_verified,created_at,updated_at,card_number,card_issued_at,card_expires_at) SELECT ?,name,'',category,position,'','current',0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,(SELECT COALESCE(MAX(card_number),0)+1 FROM players),date('now'),date('now','+1 year') FROM membership_applications WHERE id=? AND status='approved' AND player_id IS NULL AND category IN ('senior','youth','junior') AND NOT EXISTS(SELECT 1 FROM players existing WHERE lower(trim(existing.name))=lower(trim(membership_applications.name)) AND existing.category=membership_applications.category)").bind(playerId,id);
     const link=env.DB.prepare("UPDATE membership_applications SET player_id=?,status='joined' WHERE id=? AND status='approved' AND player_id IS NULL AND EXISTS(SELECT 1 FROM players WHERE id=?)").bind(playerId,id,playerId);
     await env.DB.batch([insert,link]);
     const linked=await env.DB.prepare("SELECT player_id,status FROM membership_applications WHERE id=?").bind(id).first();
