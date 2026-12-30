@@ -143,7 +143,7 @@ export default {
  async fetch(request, env) {
   const url=new URL(request.url);
   if(url.pathname.startsWith("/api/")) {
-   if(url.pathname==="/api/players" || url.pathname.startsWith("/api/players/") || url.pathname==="/api/national-players" || url.pathname==="/api/club-players") await ensurePlayerSchema(env);
+   if(url.pathname==="/api/players" || url.pathname.startsWith("/api/players/") || url.pathname==="/api/national-players" || url.pathname==="/api/club-players" || url.pathname==="/api/player-stats") await ensurePlayerSchema(env);
    if(url.pathname==="/api/auth/status" && request.method==="GET"){
     const owner=await env.DB.prepare("SELECT id FROM admin_users WHERE role='owner' AND active=1 LIMIT 1").first();
     const user=await sessionUser(request,env);
@@ -757,6 +757,40 @@ export default {
     const result=await env.DB.prepare("UPDATE academy_applications SET status=? WHERE id=?").bind(d.status,id).run();
     if(!(result.meta?.changes||0))return json({error:"درخواست پیدا نشد."},404);
     await writeAudit(request,env,"update","academy_application",id,"وضعیت درخواست آکادمی تغییر کرد: "+d.status);return json({ok:true});
+   }
+
+   if(url.pathname==="/api/player-stats" && request.method==="GET"){
+    const seasonFilter=String(url.searchParams.get("season")||"all").trim().slice(0,4);
+    const [matches,roster]=await Promise.all([
+     env.DB.prepare("SELECT id,event_date,extra FROM club_content WHERE type='match' AND status='published' ORDER BY event_date DESC,created_at DESC").all(),
+     env.DB.prepare("SELECT id,name,name_en,category,photo_url,jersey_number FROM players WHERE status IN ('current','former')").all()
+    ]);
+    const normalizeName=value=>String(value||"").trim().normalize("NFKC").replace(/\\s+/g," ").toLocaleLowerCase();
+    const rosterByName=new Map();
+    for(const player of (roster.results||[])){
+     for(const name of [player.name,player.name_en]){const key=normalizeName(name);if(key&&!rosterByName.has(key))rosterByName.set(key,player);}
+    }
+    const totals=new Map(),seasons=new Set();
+    for(const match of (matches.results||[])){
+     let details;try{details=JSON.parse(match.extra||"{}");}catch{continue;}
+     if(!details||details.kind!=="aria_match_v1"||!Array.isArray(details.players))continue;
+     const year=String(match.event_date||"").slice(0,4);
+     const season=/^\\d{4}$/.test(year)?year:"unknown";
+     seasons.add(season);
+     if(seasonFilter!=="all"&&season!==seasonFilter)continue;
+     const seen=new Set();
+     for(const line of details.players){
+      const name=String(line?.name||"").trim();if(!name)continue;
+      const normalized=normalizeName(name);if(!normalized||seen.has(normalized))continue;seen.add(normalized);
+      const player=rosterByName.get(normalized),key=(player?.id||normalized)+"|"+season;
+      if(!totals.has(key))totals.set(key,{playerId:player?.id||null,name:player?.name||name,nameEn:player?.name_en||"",category:player?.category||"",photo:player?.photo_url||"",jerseyNumber:player?.jersey_number||line.number||"",season,games:0,points:0,rebounds:0,assists:0,steals:0,blocks:0});
+      const row=totals.get(key);row.games++;
+      for(const field of ["points","rebounds","assists","steals","blocks"]){const value=Number(line[field]);if(Number.isFinite(value)&&value>=0)row[field]+=value;}
+     }
+    }
+    const rows=[...totals.values()].map(row=>({...row,pointsPerGame:Number((row.points/row.games).toFixed(1)),reboundsPerGame:Number((row.rebounds/row.games).toFixed(1)),assistsPerGame:Number((row.assists/row.games).toFixed(1))}));
+    rows.sort((a,b)=>b.points-a.points||b.rebounds-a.rebounds||a.name.localeCompare(b.name));
+    return json({season:seasonFilter,seasons:[...seasons].sort((a,b)=>b.localeCompare(a)),players:rows,matches:(matches.results||[]).length});
    }
 
    if(url.pathname==="/api/club-content" && request.method==="GET") {
