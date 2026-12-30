@@ -824,14 +824,14 @@ export default {
     const pattern="%"+query+"%";
     const [players,content,announcements]=await Promise.all([
      env.DB.prepare("SELECT id,name,name_en,category,position,position_en FROM players WHERE status IN ('current','former') AND (name LIKE ? OR name_en LIKE ? OR position LIKE ? OR position_en LIKE ? OR bio LIKE ? OR bio_en LIKE ?) ORDER BY name LIMIT 8").bind(pattern,pattern,pattern,pattern,pattern,pattern).all(),
-     env.DB.prepare("SELECT id,type,title,title_en,subtitle,subtitle_en,body,body_en,event_date FROM club_content WHERE status='published' AND (title LIKE ? OR title_en LIKE ? OR subtitle LIKE ? OR subtitle_en LIKE ? OR body LIKE ? OR body_en LIKE ?) ORDER BY event_date DESC,created_at DESC LIMIT 10").bind(pattern,pattern,pattern,pattern,pattern,pattern).all(),
+     env.DB.prepare("SELECT id,type,title,title_en,subtitle,subtitle_en,body,body_en,extra,extra_en,event_date FROM club_content WHERE status='published' AND (title LIKE ? OR title_en LIKE ? OR subtitle LIKE ? OR subtitle_en LIKE ? OR body LIKE ? OR body_en LIKE ? OR extra LIKE ? OR extra_en LIKE ?) ORDER BY event_date DESC,created_at DESC LIMIT 10").bind(pattern,pattern,pattern,pattern,pattern,pattern,pattern,pattern).all(),
      env.DB.prepare("SELECT id,title,title_en,round_name,round_name_en,description,description_en,event_date FROM tournament_announcements WHERE status='published' AND (title LIKE ? OR title_en LIKE ? OR round_name LIKE ? OR round_name_en LIKE ? OR description LIKE ? OR description_en LIKE ?) ORDER BY event_date DESC LIMIT 5").bind(pattern,pattern,pattern,pattern,pattern,pattern).all()
     ]);
     const anchors={history:"#history",staff:"#staff",coach:"#staff",referee:"#staff",team:"#teams",match:"#matches",announcement:"#matches",achievement:"#records",news:"#club-news",gallery:"#gallery",sponsor:"#sponsors"};
     const results=[
      ...(players.results||[]).map(r=>({kind:"player",title:r.name||"",titleEn:r.name_en||"",detail:r.position||r.position_en||"",href:"#players",category:r.category})),
      ...(content.results||[]).map(r=>({kind:r.type,title:r.title||"",titleEn:r.title_en||"",detail:r.subtitle||r.body||"",href:anchors[r.type]||"#home",date:r.event_date||""})),
-     ...(announcements.results||[]).map(r=>({kind:"announcement",title:r.title||"",titleEn:r.title_en||"",detail:r.round_name||r.description||"",href:"#announcements",date:r.event_date||""}))
+     ...(announcements.results||[]).map(r=>({kind:"announcement",title:r.title||"",titleEn:r.title_en||"",detail:r.round_name||r.description||"",href:"#matches",date:r.event_date||""}))
     ].slice(0,20);
     return json({query,results});
    }
