@@ -127,10 +127,10 @@ async function readTwoFactorChallenge(request,env,purpose){
  const row=await env.DB.prepare("SELECT c.token_hash,c.user_id,c.purpose,c.attempts,u.email,u.role,u.active,u.totp_enabled,u.totp_secret_enc,u.totp_pending_enc,u.totp_last_step FROM admin_login_challenges c JOIN admin_users u ON u.id=c.user_id WHERE c.token_hash=? AND c.expires_at>CURRENT_TIMESTAMP AND u.active=1").bind(hash).first();
  return row&&(!purpose||row.purpose===purpose)?{...row,tokenHash:hash}:null;
 }
-async function issueAdminSession(env,user){
+async function issueAdminSession(env,user,extra={}){
  const token=randomToken(32),hash=await digest(token);
  await env.DB.prepare("INSERT INTO admin_sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,datetime('now','+12 hours'))").bind(crypto.randomUUID(),user.id,hash).run();
- const headers=new Headers({"content-type":"application/json; charset=utf-8","cache-control":"no-store","set-cookie":sessionCookie(token)});headers.append("set-cookie",clearTwoFactorCookie());return new Response(JSON.stringify({ok:true,user:{email:user.email,role:user.role},twoFactorEnabled:true}),{headers});
+ const headers=new Headers({"content-type":"application/json; charset=utf-8","cache-control":"no-store","set-cookie":sessionCookie(token)});headers.append("set-cookie",clearTwoFactorCookie());return new Response(JSON.stringify({ok:true,user:{email:user.email,role:user.role},twoFactorEnabled:true,...extra}),{headers});
 }
 async function makeRecoveryCodes(env,userId){
  const codes=[];
@@ -296,8 +296,7 @@ export default {
     await env.DB.prepare("DELETE FROM admin_sessions WHERE user_id=?").bind(userId).run();
     const recoveryCodes=await makeRecoveryCodes(env,userId);
     if(challenge)await env.DB.prepare("DELETE FROM admin_login_challenges WHERE token_hash=?").bind(challenge.tokenHash).run();
-    const response=await issueAdminSession(env,user),headers=new Headers(response.headers);
-    return new Response(JSON.stringify({ok:true,user:{email:user.email,role:user.role},twoFactorEnabled:true,recoveryCodes}),{status:200,headers});
+    return issueAdminSession(env,user,{recoveryCodes});
    }
    if(url.pathname==="/api/auth/2fa/verify" && request.method==="POST"){
     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
