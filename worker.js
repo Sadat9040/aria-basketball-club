@@ -61,13 +61,17 @@ const bytesToHex = b => Array.from(new Uint8Array(b), x => x.toString(16).padSta
 const randomToken = n => bytesToHex(crypto.getRandomValues(new Uint8Array(n)));
 async function digest(value){return bytesToHex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)));}
 async function passwordHash(password,salt){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:new TextEncoder().encode(salt),iterations:100000,hash:"SHA-256"},key,256);return bytesToHex(bits);}
+let twoFactorSchemaReady=null;
 async function ensureTwoFactorSchema(env){
- await env.DB.prepare("ALTER TABLE admin_users ADD COLUMN totp_enabled INTEGER NOT NULL DEFAULT 0").run().catch(()=>{});
- await env.DB.prepare("ALTER TABLE admin_users ADD COLUMN totp_secret_enc TEXT").run().catch(()=>{});
- await env.DB.prepare("ALTER TABLE admin_users ADD COLUMN totp_pending_enc TEXT").run().catch(()=>{});
- await env.DB.prepare("ALTER TABLE admin_users ADD COLUMN totp_last_step INTEGER NOT NULL DEFAULT 0").run().catch(()=>{});
- await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_login_challenges(token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,purpose TEXT NOT NULL CHECK(purpose IN ('login','enroll')),expires_at TEXT NOT NULL,attempts INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
- await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_totp_recovery_codes(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,code_hash TEXT NOT NULL,used_at TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+ if(!twoFactorSchemaReady){twoFactorSchemaReady=(async()=>{
+  await env.DB.prepare("ALTER TABLE admin_users ADD COLUMN totp_enabled INTEGER NOT NULL DEFAULT 0").run().catch(()=>{});
+  await env.DB.prepare("ALTER TABLE admin_users ADD COLUMN totp_secret_enc TEXT").run().catch(()=>{});
+  await env.DB.prepare("ALTER TABLE admin_users ADD COLUMN totp_pending_enc TEXT").run().catch(()=>{});
+  await env.DB.prepare("ALTER TABLE admin_users ADD COLUMN totp_last_step INTEGER NOT NULL DEFAULT 0").run().catch(()=>{});
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_login_challenges(token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,purpose TEXT NOT NULL CHECK(purpose IN ('login','enroll')),expires_at TEXT NOT NULL,attempts INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_totp_recovery_codes(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,code_hash TEXT NOT NULL,used_at TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+ })().catch(error=>{twoFactorSchemaReady=null;throw error;});}
+ return twoFactorSchemaReady;
 }
 function base32Encode(bytes){
  const alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";let bits=0,value=0,out="";
