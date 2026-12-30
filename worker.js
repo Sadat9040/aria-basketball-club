@@ -239,7 +239,12 @@ export default {
  async fetch(request, env) {
   const url=new URL(request.url);
   if(url.pathname.startsWith("/api/")) {
-   await ensureTwoFactorSchema(env);
+   if(url.pathname!=="/api/auth/status"){
+    try{await ensureTwoFactorSchema(env);}catch(error){
+     console.error("admin_auth_schema_init_failed",error);
+     return json({error:"آماده‌سازی جدول‌های امنیتی مدیر انجام نشد. کد تشخیصی را برای پشتیبانی ارسال کنید.",diagnostic:"AUTH_SCHEMA_INIT_FAILED"},503);
+    }
+   }
    if(url.pathname==="/api/players" || url.pathname.startsWith("/api/players/") || url.pathname==="/api/national-players" || url.pathname==="/api/club-players" || url.pathname==="/api/player-stats") await ensurePlayerSchema(env);
    if(url.pathname==="/api/auth/status" && request.method==="GET"){
     try{
