@@ -770,13 +770,14 @@ export default {
     for(const player of (roster.results||[])){
      for(const name of [player.name,player.name_en]){const key=normalizeName(name);if(key&&!rosterByName.has(key))rosterByName.set(key,player);}
     }
-    const totals=new Map(),seasons=new Set();
+    const totals=new Map(),seasons=new Set(),seasonMatchCounts={};
     for(const match of (matches.results||[])){
      let details;try{details=JSON.parse(match.extra||"{}");}catch{continue;}
      if(!details||details.kind!=="aria_match_v1"||!Array.isArray(details.players))continue;
      const year=String(match.event_date||"").slice(0,4);
      const season=/^\\d{4}$/.test(year)?year:"unknown";
      seasons.add(season);
+     seasonMatchCounts[season]=(seasonMatchCounts[season]||0)+1;
      if(seasonFilter!=="all"&&season!==seasonFilter)continue;
      const seen=new Set();
      for(const line of details.players){
@@ -790,7 +791,7 @@ export default {
     }
     const rows=[...totals.values()].map(row=>({...row,pointsPerGame:Number((row.points/row.games).toFixed(1)),reboundsPerGame:Number((row.rebounds/row.games).toFixed(1)),assistsPerGame:Number((row.assists/row.games).toFixed(1))}));
     rows.sort((a,b)=>b.points-a.points||b.rebounds-a.rebounds||a.name.localeCompare(b.name));
-    return json({season:seasonFilter,seasons:[...seasons].sort((a,b)=>b.localeCompare(a)),players:rows,matches:(matches.results||[]).length});
+    return json({season:seasonFilter,seasons:[...seasons].sort((a,b)=>b.localeCompare(a)),players:rows,matches:Object.values(seasonMatchCounts).reduce((a,b)=>a+b,0),seasonMatchCounts});
    }
 
    if(url.pathname==="/api/club-content" && request.method==="GET") {
