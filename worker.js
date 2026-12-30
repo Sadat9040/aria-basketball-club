@@ -132,6 +132,10 @@ async function readTwoFactorChallenge(request,env,purpose){
  const row=await env.DB.prepare("SELECT c.token_hash,c.user_id,c.purpose,c.attempts,u.email,u.role,u.active,u.totp_enabled,u.totp_secret_enc,u.totp_pending_enc,u.totp_last_step FROM admin_login_challenges c JOIN admin_users u ON u.id=c.user_id WHERE c.token_hash=? AND c.expires_at>CURRENT_TIMESTAMP AND u.active=1").bind(hash).first();
  return row&&(!purpose||row.purpose===purpose)?{...row,tokenHash:hash}:null;
 }
+async function reserveTwoFactorAttempt(env,challenge){
+ const row=await env.DB.prepare("UPDATE admin_login_challenges SET attempts=attempts+1 WHERE token_hash=? AND attempts<5 AND expires_at>CURRENT_TIMESTAMP RETURNING attempts").bind(challenge.tokenHash).first();
+ return Number(row?.attempts||0);
+}
 async function issueAdminSession(env,user,extra={}){
  const token=randomToken(32),hash=await digest(token);
  await env.DB.prepare("INSERT INTO admin_sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,datetime('now','+12 hours'))").bind(crypto.randomUUID(),user.id,hash).run();
@@ -280,24 +284,34 @@ export default {
    }
    if(url.pathname==="/api/auth/2fa/setup" && request.method==="POST"){
     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
-    const challenge=await readTwoFactorChallenge(request,env,"enroll"),session=await sessionUser(request,env),userId=challenge?.user_id||session?.id;
+    let challenge=await readTwoFactorChallenge(request,env,"enroll");
+    const session=await sessionUser(request,env),userId=challenge?.user_id||session?.id;
     if(!userId)return json({error:"مرحله فعال‌سازی دومرحله‌ای منقضی شده است. دوباره وارد شوید."},401);
     const user=await env.DB.prepare("SELECT id,email,role,totp_enabled FROM admin_users WHERE id=? AND active=1").bind(userId).first();
     if(!user||user.totp_enabled===1)return json({error:"تأیید دومرحله‌ای قبلاً فعال شده است."},409);
+    let challengeCookie=null;
+    if(!challenge){
+     await env.DB.prepare("DELETE FROM admin_login_challenges WHERE user_id=? AND purpose='enroll'").bind(userId).run();
+     challengeCookie=await createTwoFactorChallenge(env,userId,"enroll");
+    }
     const secret=base32Encode(crypto.getRandomValues(new Uint8Array(20))),encrypted=await encryptTotpSecret(secret,env);
     await env.DB.prepare("UPDATE admin_users SET totp_pending_enc=? WHERE id=?").bind(encrypted,userId).run();
     const uri="otpauth://totp/"+encodeURIComponent("Aria Basketball Club:"+user.email)+"?secret="+secret+"&issuer="+encodeURIComponent("Aria Basketball Club")+"&algorithm=SHA1&digits=6&period=30";
-    return json({ok:true,secret,otpauthUri:uri,email:user.email});
+    const headers=new Headers({"content-type":"application/json; charset=utf-8","cache-control":"no-store"});
+    if(challengeCookie)headers.set("set-cookie",twoFactorCookie(challengeCookie));
+    return new Response(JSON.stringify({ok:true,secret,otpauthUri:uri,email:user.email}),{headers});
    }
    if(url.pathname==="/api/auth/2fa/confirm" && request.method==="POST"){
     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
-    const challenge=await readTwoFactorChallenge(request,env,"enroll"),session=await sessionUser(request,env),userId=challenge?.user_id||session?.id;
-    if(!userId)return json({error:"مرحله فعال‌سازی دومرحله‌ای منقضی شده است. دوباره وارد شوید."},401);
-    const d=await request.json(),user=await env.DB.prepare("SELECT id,email,role,totp_pending_enc,totp_last_step,totp_enabled FROM admin_users WHERE id=? AND active=1").bind(userId).first();
+    const challenge=await readTwoFactorChallenge(request,env,"enroll");
+    if(!challenge)return json({error:"مرحله فعال‌سازی دومرحله‌ای منقضی شده است. دوباره وارد شوید."},401);
+    const userId=challenge.user_id,d=await request.json(),user=await env.DB.prepare("SELECT id,email,role,totp_pending_enc,totp_last_step,totp_enabled FROM admin_users WHERE id=? AND active=1").bind(userId).first();
     if(!user||user.totp_enabled===1||!user.totp_pending_enc)return json({error:"ابتدا کد راه‌اندازی را دریافت کنید."},400);
+    if(!await reserveTwoFactorAttempt(env,challenge))return json({error:"تعداد تلاش‌ها زیاد شد. دوباره وارد شوید."},429);
     const secret=await decryptTotpSecret(user.totp_pending_enc,env),step=await totpStep(secret,d.code);
     if(step===null||step<=Number(user.totp_last_step||0))return json({error:"کد تأیید نادرست یا قبلاً استفاده‌شده است."},401);
-    await env.DB.prepare("UPDATE admin_users SET totp_enabled=1,totp_secret_enc=totp_pending_enc,totp_pending_enc=NULL,totp_last_step=? WHERE id=?").bind(step,userId).run();
+    const enabled=await env.DB.prepare("UPDATE admin_users SET totp_enabled=1,totp_secret_enc=totp_pending_enc,totp_pending_enc=NULL,totp_last_step=? WHERE id=? AND active=1 AND totp_enabled=0 AND totp_pending_enc=? AND totp_last_step<?").bind(step,userId,user.totp_pending_enc,step).run();
+    if((enabled.meta?.changes||0)!==1)return json({error:"راه‌اندازی هم‌زمان انجام شده یا کد قبلاً استفاده شده است. دوباره وارد شوید."},409);
     await env.DB.prepare("DELETE FROM admin_totp_recovery_codes WHERE user_id=?").bind(userId).run();
     await env.DB.prepare("DELETE FROM admin_sessions WHERE user_id=?").bind(userId).run();
     const recoveryCodes=await makeRecoveryCodes(env,userId);
@@ -308,7 +322,7 @@ export default {
     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
     const challenge=await readTwoFactorChallenge(request,env,"login");
     if(!challenge)return new Response(JSON.stringify({error:"درخواست ورود دومرحله‌ای منقضی شده است. دوباره وارد شوید."}),{status:401,headers:{"content-type":"application/json","set-cookie":clearTwoFactorCookie()}});
-    if(Number(challenge.attempts)>=5){await env.DB.prepare("DELETE FROM admin_login_challenges WHERE token_hash=?").bind(challenge.tokenHash).run();return json({error:"تعداد تلاش‌ها زیاد شد. دوباره وارد شوید."},429);}
+    if(!await reserveTwoFactorAttempt(env,challenge)){await env.DB.prepare("DELETE FROM admin_login_challenges WHERE token_hash=?").bind(challenge.tokenHash).run();return json({error:"تعداد تلاش‌ها زیاد شد. دوباره وارد شوید."},429);}
     const d=await request.json();let accepted=false;
     const rawRecovery=String(d.recoveryCode||"").toUpperCase().replace(/[^A-F0-9]/g,"");
     if(rawRecovery.length===20){
@@ -318,7 +332,7 @@ export default {
      const secret=await decryptTotpSecret(challenge.totp_secret_enc,env),step=await totpStep(secret,d.code);
      if(step!==null&&step>Number(challenge.totp_last_step||0)){const updated=await env.DB.prepare("UPDATE admin_users SET totp_last_step=? WHERE id=? AND totp_last_step<?").bind(step,challenge.user_id,step).run();accepted=(updated.meta?.changes||0)>0;}
     }
-    if(!accepted){await env.DB.prepare("UPDATE admin_login_challenges SET attempts=attempts+1 WHERE token_hash=?").bind(challenge.tokenHash).run();return json({error:"کد تأیید یا کد بازیابی نادرست است."},401);}
+    if(!accepted)return json({error:"کد تأیید یا کد بازیابی نادرست است."},401);
     await env.DB.prepare("DELETE FROM admin_login_challenges WHERE token_hash=?").bind(challenge.tokenHash).run();
     return issueAdminSession(env,{id:challenge.user_id,email:challenge.email,role:challenge.role});
    }
