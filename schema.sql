@@ -32,6 +32,9 @@ CREATE TABLE IF NOT EXISTS players (
   bio TEXT,
   bio_en TEXT,
   photo_url TEXT,
+  card_number INTEGER UNIQUE,
+  card_issued_at TEXT,
+  card_expires_at TEXT,
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
