@@ -100,14 +100,14 @@ jobs:
                  ('match-1','match','مسابقه آزمایشی','Test match','published');
           """)
 
-          for filename in ('0005_expand_club_content_types.sql', '0007_add_international_referee_type.sql'):
+          for filename in ('0005_expand_club_content_types.sql', '0007_add_international_referee_type.sql', '0008_add_sponsor_type.sql'):
               db.executescript(pathlib.Path('migrations', filename).read_text())
 
           rows = db.execute("SELECT id,type,title FROM club_content WHERE id IN ('coach-1','match-1') ORDER BY id").fetchall()
           if rows != [('coach-1','coach','مربی آزمایشی'), ('match-1','match','مسابقه آزمایشی')]:
               raise SystemExit('Existing club content was not preserved.')
 
-          for kind in ('history', 'staff', 'gallery', 'referee'):
+          for kind in ('history', 'staff', 'gallery', 'referee', 'sponsor'):
               db.execute(
                   "INSERT INTO club_content(id,type,title,title_en,status) VALUES(?,?,?,?,?)",
                   (kind + '-1', kind, 'آزمایشی', 'Test', 'published')
