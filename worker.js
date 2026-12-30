@@ -765,7 +765,7 @@ export default {
      env.DB.prepare("SELECT id,event_date,extra FROM club_content WHERE type='match' AND status='published' ORDER BY event_date DESC,created_at DESC").all(),
      env.DB.prepare("SELECT id,name,name_en,category,photo_url,jersey_number FROM players WHERE status IN ('current','former')").all()
     ]);
-    const normalizeName=value=>String(value||"").trim().normalize("NFKC").replace(/\\s+/g," ").toLocaleLowerCase();
+    const normalizeName=value=>String(value||"").trim().normalize("NFKC").replace(/\s+/g," ").toLocaleLowerCase();
     const rosterByName=new Map();
     for(const player of (roster.results||[])){
      for(const name of [player.name,player.name_en]){const key=normalizeName(name);if(key&&!rosterByName.has(key))rosterByName.set(key,player);}
@@ -775,7 +775,7 @@ export default {
      let details;try{details=JSON.parse(match.extra||"{}");}catch{continue;}
      if(!details||details.kind!=="aria_match_v1"||!Array.isArray(details.players))continue;
      const year=String(match.event_date||"").slice(0,4);
-     const season=/^\\d{4}$/.test(year)?year:"unknown";
+     const season=/^\d{4}$/.test(year)?year:"unknown";
      seasons.add(season);
      seasonMatchCounts[season]=(seasonMatchCounts[season]||0)+1;
      if(seasonFilter!=="all"&&season!==seasonFilter)continue;
