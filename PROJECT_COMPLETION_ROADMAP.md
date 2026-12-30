@@ -36,6 +36,7 @@ Legend: Existing = implemented in the current codebase. Partial = a foundation e
 - PR #57: gallery editor supports bilingual album names; public gallery groups images and videos into named albums while preserving legacy media links.
 - PR #59: public news cards have stable direct anchors and bilingual share actions, using the device share sheet with clipboard/manual fallback; validation and Cloudflare deployment succeeded.
 - PR #61: mandatory administrator TOTP 2FA merged and deployed (Worker version `a8676b34-9d6a-4241-b925-ef86f6e6224f`); production D1 migration `0010_admin_two_factor.sql` applied. Owner/editor accounts are active but still need to enroll an authenticator and save their recovery codes.
+- PR #63: hardened administrator 2FA with atomic five-attempt challenge reservations, mandatory short-lived enrollment challenges, and conditional TOTP enrollment updates to prevent concurrent/replayed confirmation. CI validation and Cloudflare deployment succeeded; active owner/editor accounts still need to enroll.
 - Backup drill: isolated empty preview schema was rebuilt in a separate test D1, then insert/read/delete smoke tests passed. This verifies schema compatibility, not a full production-data restore.
 - Added a bilingual visitor FAQ covering application review, academy vs player membership, player statistics and sponsorship enquiries.
 - Added a sponsorship/partnership contact entry point. It uses the existing contact form; no separate sponsor account or new database table was introduced.
