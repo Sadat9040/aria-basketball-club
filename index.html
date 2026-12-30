@@ -500,6 +500,14 @@ document.getElementById('visitorContactForm').addEventListener('submit',async e=
     }else {score.textContent=en?(x.extraEn||'Result details not provided'):(matchDetails?'نتیجه ثبت نشده':'جزئیات نتیجه ثبت نشده');}
     score.style.cssText='font-weight:800;margin:12px 0;color:#17243a';card.append(score);
     if(matchDetails){
+     const quarterScores=Array.isArray(matchDetails.quarterScores)?matchDetails.quarterScores.filter(q=>q&&q.aria!==''&&q.opponent!==''):[];
+     if(quarterScores.length){
+      const qHeading=document.createElement('h4');qHeading.textContent=en?'Quarter-by-quarter score':'نتیجه کوارترها';qHeading.style.margin='12px 0 6px';card.append(qHeading);
+      const qWrap=document.createElement('div');qWrap.style.cssText='overflow-x:auto;width:100%';const qTable=document.createElement('table');qTable.style.cssText='width:100%;border-collapse:collapse;font-size:.9rem';
+      const qLabels=en?['Period','Aria','Opponent']:['کوارتر','آریا','حریف'];
+      const qHead=document.createElement('tr');qLabels.forEach(label=>{const th=document.createElement('th');th.textContent=label;th.style.cssText='padding:7px;border-bottom:1px solid rgba(198,154,67,.45);text-align:start';qHead.append(th);});qTable.append(qHead);
+      quarterScores.forEach(q=>{const tr=document.createElement('tr');[q.quarter||'',q.aria,q.opponent].forEach(value=>{const td=document.createElement('td');td.textContent=value??'';td.style.cssText='padding:7px;border-bottom:1px solid rgba(128,128,128,.2)';tr.append(td);});qTable.append(tr);});qWrap.append(qTable);card.append(qWrap);
+     }
      const details=[];
      const stage=en?(matchDetails.stageEn||matchDetails.stageFa):(matchDetails.stageFa||matchDetails.stageEn);
      if(stage)details.push((en?'Stage: ':'مرحله: ')+stage);
@@ -684,7 +692,13 @@ document.querySelectorAll('.nav-group-title').forEach(function(btn){
  }
  function renderStats(){
   const data=window.ariaSeasonStats;if(!data||!statsHost)return;
-  const selected=statsSeason.value||'all',rows=(data.players||[]).filter(p=>selected==='all'||p.season===selected);
+  const selected=statsSeason.value||'all';
+  let rows=(data.players||[]).filter(p=>selected==='all'||p.season===selected);
+  if(selected==='all'){
+   const combined=new Map();
+   rows.forEach(p=>{const key=p.playerId||String(p.name||'').toLocaleLowerCase();if(!combined.has(key))combined.set(key,{...p,season:'all',games:0,points:0,rebounds:0,assists:0,steals:0,blocks:0});const row=combined.get(key);for(const field of ['games','points','rebounds','assists','steals','blocks'])row[field]+=Number(p[field]||0);});
+   rows=[...combined.values()].map(p=>({...p,pointsPerGame:Number((p.points/p.games).toFixed(1)),reboundsPerGame:Number((p.rebounds/p.games).toFixed(1)),assistsPerGame:Number((p.assists/p.games).toFixed(1))})).sort((a,b)=>b.points-a.points||b.rebounds-a.rebounds);
+  }
   const matches=selected==='all'?data.matches:(data.seasonMatchCounts?.[selected]||'');
   statsCount.textContent=matches!==''?text('مسابقات بررسی‌شده: ','Matches reviewed: ')+matches:'';
   if(!rows.length){statsHost.innerHTML='<p class="national-empty">'+text('برای این فصل هنوز آمار ثبت نشده است.','No statistics have been recorded for this season yet.')+'</p>';return;}
