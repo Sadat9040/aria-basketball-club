@@ -292,7 +292,7 @@ document.getElementById('visitorContactForm').addEventListener('submit',async e=
  try{const saved=localStorage.getItem('aria-site-language');if(saved==='en'||saved==='fa')language=saved;}catch(e){}
  const btn=document.getElementById('langBtn');
  function setLanguage(next){
-  language=next;try{localStorage.setItem('aria-site-language',next);}catch(e){}window.ariaLanguage=next;document.documentElement.lang=next;document.body.dir=next==='fa'?'rtl':'ltr';
+  language=next;try{localStorage.setItem('aria-site-language',next);}catch(e){}window.ariaLanguage=next;document.documentElement.lang=next==='fa'?'prs':'en';document.body.dir=next==='fa'?'rtl':'ltr';
    if(window.renderAriaNationalPlayers&&window.ariaNationalPlayers)window.renderAriaNationalPlayers(window.ariaNationalPlayers);
    if(window.renderAriaClubPlayers&&window.ariaClubPlayers)window.renderAriaClubPlayers(window.ariaClubPlayers);
    if(window.renderTournamentAnnouncements&&window.ariaTournamentAnnouncements)window.renderTournamentAnnouncements(window.ariaTournamentAnnouncements);
