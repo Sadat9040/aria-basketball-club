@@ -537,6 +537,18 @@ document.getElementById('visitorContactForm').addEventListener('submit',async e=
     stats.forEach(item=>{const line=document.createElement('p');line.textContent=(item.season==='unknown'?(en?'Season not specified':'فصل نامشخص'):item.season)+' · '+(en?'GP: ':'بازی: ')+item.games+' · '+(en?'PTS: ':'امتیاز: ')+(item.points??'—')+' · '+(en?'PPG: ':'میانگین: ')+(item.pointsPerGame??'—')+' · '+(en?'REB: ':'ریباند: ')+(item.rebounds??'—')+' · '+(en?'AST: ':'پاس گل: ')+(item.assists??'—');section.append(line);});
     details.append(section);
    }
+   const gameLog=(seasonData.players||[]).filter(row=>p.id?row.playerId===p.id:String(row.name||'').trim().toLocaleLowerCase()===String(p.name||'').trim().toLocaleLowerCase()).flatMap(row=>(row.gameLog||[]).map(game=>({...game,season:row.season}))).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).slice(0,10);
+   if(gameLog.length){
+    const section=document.createElement('section');section.style.cssText='margin-top:18px;padding-top:12px;border-top:1px solid rgba(198,154,67,.5)';
+    const heading=document.createElement('h4');heading.textContent=en?'Game-by-game performance':'کارکرد بازیکن در هر مسابقه';section.append(heading);
+    gameLog.forEach(game=>{
+     const item=document.createElement('article');item.style.cssText='margin:10px 0;padding:11px 13px;border:1px solid #e8e1d4;border-radius:8px;background:#faf9f6;text-align:start';
+     const title=document.createElement('strong');title.textContent=[game.date, en?(game.opponentEn||game.opponentFa||game.titleEn||'Match'):(game.opponentFa||game.opponentEn||game.titleFa||'مسابقه'),game.competitionEn&&en?game.competitionEn:(!en?game.competitionFa:'')].filter(Boolean).join(' · ');item.append(title);
+     const score=document.createElement('p');score.style.cssText='margin:5px 0;color:#172747;font-weight:800';score.textContent=game.scoreAria!=null&&game.scoreOpponent!=null?(en?'Aria ':'آریا ')+game.scoreAria+' : '+game.scoreOpponent+' '+(en?'Opponent':'حریف'):(en?'Score not recorded':'نتیجه ثبت نشده');item.append(score);
+     const stat=document.createElement('p');stat.style.cssText='margin:0;color:#667085;font-size:12px;line-height:1.8';stat.textContent=(en?'PTS ':'امتیاز ')+(game.points??'—')+' · '+(en?'REB ':'ریباند ')+(game.rebounds??'—')+' · '+(en?'AST ':'پاس گل ')+(game.assists??'—')+' · '+(en?'STL ':'توپ‌ربایی ')+(game.steals??'—')+' · '+(en?'BLK ':'بلاک ')+(game.blocks??'—');item.append(stat);section.append(item);
+    });
+    details.append(section);
+   }
   }
   modal.hidden=false;
  }
