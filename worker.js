@@ -1,5 +1,12 @@
+const SECURITY_HEADERS = {
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "permissions-policy": "camera=(), microphone=(), geolocation=()",
+  "strict-transport-security": "max-age=31536000"
+};
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
-  status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": "*" }
+  status, headers: { ...SECURITY_HEADERS, "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": "*" }
 });
 const fields = ["name","category","position","jerseyNumber","dob","height","basketballStart","joiningYear","status","nationalTeamVerified","nationalTeamDetails","previousClubs","awards","bio","photo"];
 function toPublic(row) {
@@ -808,7 +815,7 @@ export default {
      env.DB.prepare("SELECT id,type,title,title_en,subtitle,subtitle_en,body,body_en,event_date FROM club_content WHERE status='published' AND (title LIKE ? OR title_en LIKE ? OR subtitle LIKE ? OR subtitle_en LIKE ? OR body LIKE ? OR body_en LIKE ?) ORDER BY event_date DESC,created_at DESC LIMIT 10").bind(pattern,pattern,pattern,pattern,pattern,pattern).all(),
      env.DB.prepare("SELECT id,title,title_en,round_name,round_name_en,description,description_en,event_date FROM tournament_announcements WHERE status='published' AND (title LIKE ? OR title_en LIKE ? OR round_name LIKE ? OR round_name_en LIKE ? OR description LIKE ? OR description_en LIKE ?) ORDER BY event_date DESC LIMIT 5").bind(pattern,pattern,pattern,pattern,pattern,pattern).all()
     ]);
-    const anchors={history:"#history",staff:"#staff",coach:"#staff",referee:"#staff",team:"#teams",match:"#matches",achievement:"#records",news:"#club-news",gallery:"#gallery",sponsor:"#sponsors"};
+    const anchors={history:"#history",staff:"#staff",coach:"#staff",referee:"#staff",team:"#teams",match:"#matches",announcement:"#matches",achievement:"#records",news:"#club-news",gallery:"#gallery",sponsor:"#sponsors"};
     const results=[
      ...(players.results||[]).map(r=>({kind:"player",title:r.name||"",titleEn:r.name_en||"",detail:r.position||r.position_en||"",href:"#players",category:r.category})),
      ...(content.results||[]).map(r=>({kind:r.type,title:r.title||"",titleEn:r.title_en||"",detail:r.subtitle||r.body||"",href:anchors[r.type]||"#home",date:r.event_date||""})),
@@ -946,8 +953,11 @@ body{margin:0;padding:34px 22px;background:radial-gradient(ellipse at 50% -15%,#
    async function render(p){put("nameFa",p.nameFa||p.name||p.name_fa||p.fullNameFa);put("nameEn",p.nameEn||"");put("roleFa",roleFa(p));put("roleEn",roleEn(p));const serial="ABC-"+String(p.cardNumber||0).padStart(5,"0");put("serialFa",serial);put("serialEn",serial);put("issuedEn",fmt(p.cardIssuedAt));put("expiryEn",fmt(p.cardExpiresAt));put("expiryFa",fmt(p.cardExpiresAt));const expired=p.cardExpiresAt&&new Date(p.cardExpiresAt+"T23:59:59Z")<new Date();put("validStatus",expired?"EXPIRED":"VALID");$("validStatus").style.color=expired?"#b42318":"#16734b";if(p.photo)$("photo").src=p.photo;else $("photo").style.display="none";const url=location.origin+"/player/"+encodeURIComponent(p.id);$("qr").src="https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=2&data="+encodeURIComponent(url);try{const s=await fetch("/api/site-settings",{cache:"no-store"}).then(r=>r.ok?r.json():{});if(s.logoUrl){$("logoFa").src=s.logoUrl;$("logoEn").src=s.logoUrl}else{$("logoFa").style.display="none";$("logoEn").style.display="none"}}catch{$("logoFa").style.display="none";$("logoEn").style.display="none"}$("front").classList.remove("hidden");$("back").classList.remove("hidden")}
    fetch("/api/players/"+encodeURIComponent(playerId),{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("missing");return r.json()}).then(render).catch(()=>{$("error").classList.remove("hidden");$("hint").classList.add("hidden")});
    </script></body></html>`;
-   return new Response(html,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"}});
+   return new Response(html,{headers:{...SECURITY_HEADERS,"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
   }
-  return env.ASSETS.fetch(request);
+  const assetResponse=await env.ASSETS.fetch(request);
+  const assetHeaders=new Headers(assetResponse.headers);
+  for(const [name,value] of Object.entries(SECURITY_HEADERS))assetHeaders.set(name,value);
+  return new Response(assetResponse.body,{status:assetResponse.status,statusText:assetResponse.statusText,headers:assetHeaders});
  }
 };
