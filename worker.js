@@ -73,6 +73,8 @@ async function ensureTwoFactorSchema(env){
    if(!columns.has("totp_last_step"))await env.DB.prepare("ALTER TABLE admin_users ADD COLUMN totp_last_step INTEGER NOT NULL DEFAULT 0").run();
    await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_login_challenges(token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,purpose TEXT NOT NULL CHECK(purpose IN ('login','enroll')),expires_at TEXT NOT NULL,attempts INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
    await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_totp_recovery_codes(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,code_hash TEXT NOT NULL,used_at TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS d1_migrations(name TEXT PRIMARY KEY,applied_at INTEGER NOT NULL DEFAULT (unixepoch()))").run();
+   await env.DB.prepare("INSERT OR IGNORE INTO d1_migrations(name) VALUES('0010_admin_two_factor.sql')").run();
   })().catch(error=>{twoFactorSchemaReady.delete(mode);throw error;});
   twoFactorSchemaReady.set(mode,ready);
  }
