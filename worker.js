@@ -526,7 +526,8 @@ export default {
    if(url.pathname==="/api/admin/dashboard" && request.method==="GET"){
     if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS contact_messages (id TEXT PRIMARY KEY,name TEXT NOT NULL,email TEXT NOT NULL,subject TEXT NOT NULL,message TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'unread',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
-    const [players,announcements,coaches,referees,teams,matches,achievements,news,gallery,staff,history,unreadMessages]=await Promise.all([
+     await env.DB.prepare("CREATE TABLE IF NOT EXISTS membership_applications (id TEXT PRIMARY KEY,name TEXT NOT NULL,phone TEXT NOT NULL,email TEXT NOT NULL DEFAULT '',category TEXT NOT NULL,position TEXT NOT NULL DEFAULT '',age TEXT NOT NULL DEFAULT '',message TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+    const [players,announcements,coaches,referees,teams,matches,achievements,news,gallery,staff,history,unreadMessages,pendingMemberships]=await Promise.all([
      env.DB.prepare("SELECT COUNT(*) AS n FROM players").first(),
      env.DB.prepare("SELECT COUNT(*) AS n FROM tournament_announcements").first(),
      env.DB.prepare("SELECT COUNT(*) AS n FROM club_content WHERE type='coach'").first(),
@@ -538,9 +539,10 @@ export default {
      env.DB.prepare("SELECT COUNT(*) AS n FROM club_content WHERE type='gallery'").first(),
      env.DB.prepare("SELECT COUNT(*) AS n FROM club_content WHERE type='staff'").first(),
      env.DB.prepare("SELECT COUNT(*) AS n FROM club_content WHERE type='history'").first(),
-     env.DB.prepare("SELECT COUNT(*) AS n FROM contact_messages WHERE status='unread'").first()
+     env.DB.prepare("SELECT COUNT(*) AS n FROM contact_messages WHERE status='unread'").first(),
+      env.DB.prepare("SELECT COUNT(*) AS n FROM membership_applications WHERE status='pending'").first()
     ]);
-    return json({players:players?.n||0,announcements:announcements?.n||0,coaches:coaches?.n||0,referees:referees?.n||0,teams:teams?.n||0,matches:matches?.n||0,achievements:achievements?.n||0,news:news?.n||0,gallery:gallery?.n||0,staff:staff?.n||0,history:history?.n||0,unreadMessages:unreadMessages?.n||0});
+    return json({players:players?.n||0,announcements:announcements?.n||0,coaches:coaches?.n||0,referees:referees?.n||0,teams:teams?.n||0,matches:matches?.n||0,achievements:achievements?.n||0,news:news?.n||0,gallery:gallery?.n||0,staff:staff?.n||0,history:history?.n||0,unreadMessages:unreadMessages?.n||0,pendingMemberships:pendingMemberships?.n||0});
    }
 
 
