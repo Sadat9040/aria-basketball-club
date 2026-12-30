@@ -357,7 +357,8 @@ export default {
    if(url.pathname.startsWith("/api/admin/membership-applications/") && url.pathname.endsWith("/convert") && request.method==="POST"){
     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
     const user=await authorized(request,env);if(!user)return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
-    await ensureMembershipSchema(env);
+    await ensurePlayerSchema(env);
+     await ensureMembershipSchema(env);
     const id=decodeURIComponent(url.pathname.split("/").slice(-2,-1)[0]);
     const application=await env.DB.prepare("SELECT * FROM membership_applications WHERE id=?").bind(id).first();
     if(!application)return json({error:"درخواست عضویت پیدا نشد."},404);
