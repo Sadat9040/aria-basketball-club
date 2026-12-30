@@ -60,6 +60,27 @@ jobs:
           console.log('Parsed ' + scriptCount + ' inline JavaScript blocks and checked API route references.');
           NODE
 
+      - name: Verify RFC 6238 TOTP test vector
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import vm from 'node:vm';
+          import { webcrypto } from 'node:crypto';
+
+          const worker = fs.readFileSync('worker.js', 'utf8');
+          const start = worker.indexOf('function base32Decode');
+          const end = worker.indexOf('function twoFactorCookie');
+          if (start < 0 || end < 0) throw new Error('TOTP helpers were not found.');
+          const source = worker.slice(start, end) + '\\nglobalThis.__totpStep = totpStep;';
+          const context = { crypto: webcrypto, TextEncoder, TextDecoder, Uint8Array, Math, String, Number };
+          vm.runInNewContext(source, context);
+          const secret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
+          const valid = await context.__totpStep(secret, '287082', 1);
+          const invalid = await context.__totpStep(secret, '000000', 1);
+          if (valid !== 1 || invalid !== null) throw new Error('RFC 6238 TOTP verification failed.');
+          console.log('RFC 6238 SHA-1 six-digit test vector passed.');
+          NODE
+
       - name: Test all D1 migrations against legacy club data
         run: |
           python - <<'PY'
