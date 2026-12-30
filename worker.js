@@ -123,7 +123,7 @@ export default {
    if(url.pathname==="/api/auth/status" && request.method==="GET"){
     const owner=await env.DB.prepare("SELECT id FROM admin_users WHERE role='owner' AND active=1 LIMIT 1").first();
     const user=await sessionUser(request,env);
-    return json({setupRequired:!owner,ownerEmail:OWNER_EMAIL,user:user?{email:user.email,role:user.role}:null});
+    return json({setupRequired:!owner,user:user?{email:user.email,role:user.role}:null});
    }
    if(url.pathname==="/api/auth/setup" && request.method==="POST"){
     if(env.PREVIEW_MODE==="true")return json({error:"فعال‌سازی حساب مدیر در محیط آزمایشی غیرفعال است."},403);
