@@ -116,7 +116,7 @@ async function ensurePlayerSchema(env){
 }
 
 async function ensureMembershipSchema(env){
- await ensureMembershipSchema(env);
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS membership_applications (id TEXT PRIMARY KEY,name TEXT NOT NULL,phone TEXT NOT NULL,email TEXT NOT NULL DEFAULT '',category TEXT NOT NULL,position TEXT NOT NULL DEFAULT '',age TEXT NOT NULL DEFAULT '',message TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
  const info=await env.DB.prepare("PRAGMA table_info(membership_applications)").all();
  if(!(info.results||[]).some(row=>row.name==="player_id")){
   try{await env.DB.prepare("ALTER TABLE membership_applications ADD COLUMN player_id TEXT").run();}
