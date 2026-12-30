@@ -359,7 +359,7 @@ export default {
    }
    if(url.pathname.startsWith("/api/auth/users/") && request.method==="DELETE"){
     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
-    const user=await sessionUser(request,env);if(!user||user.role!=="owner")return json({error:"این بخش فقط برای مدیر اصلی است."},403);
+    const user=await sessionUser(request,env);if(!user||user.totp_enabled!==1||user.role!=="owner")return json({error:"این بخش فقط برای مدیر اصلی است."},403);
     const id=decodeURIComponent(url.pathname.split("/").pop());
     await env.DB.prepare("DELETE FROM admin_sessions WHERE user_id=?").bind(id).run();
     const result=await env.DB.prepare("DELETE FROM admin_users WHERE id=? AND role='editor'").bind(id).run();
@@ -620,7 +620,7 @@ export default {
 
    if(url.pathname==="/api/admin/trash" && request.method==="GET"){
     const user=await sessionUser(request,env);
-    if(!user||user.role!=="owner")return json({error:"مدیریت سطل زباله فقط برای مدیر اصلی مجاز است."},403);
+    if(!user||user.totp_enabled!==1||user.role!=="owner")return json({error:"مدیریت سطل زباله فقط برای مدیر اصلی مجاز است."},403);
     await ensureTrashTable(env);
     const {results=[]}=await env.DB.prepare("SELECT id,entity_type,entity_id,title,deleted_by_email,deleted_at FROM admin_trash ORDER BY deleted_at DESC LIMIT 500").all();
     return json(results);
@@ -628,7 +628,7 @@ export default {
    if(url.pathname.startsWith("/api/admin/trash/") && request.method==="POST"){
     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
     const user=await sessionUser(request,env);
-    if(!user||user.role!=="owner")return json({error:"بازیابی فقط برای مدیر اصلی مجاز است."},403);
+    if(!user||user.totp_enabled!==1||user.role!=="owner")return json({error:"بازیابی فقط برای مدیر اصلی مجاز است."},403);
     await ensureTrashTable(env);
     const trashId=decodeURIComponent(url.pathname.split("/").pop());
     const item=await env.DB.prepare("SELECT * FROM admin_trash WHERE id=?").bind(trashId).first();
@@ -663,7 +663,7 @@ export default {
    if(url.pathname.startsWith("/api/admin/trash/") && request.method==="DELETE"){
     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
     const user=await sessionUser(request,env);
-    if(!user||user.role!=="owner")return json({error:"حذف همیشگی فقط برای مدیر اصلی مجاز است."},403);
+    if(!user||user.totp_enabled!==1||user.role!=="owner")return json({error:"حذف همیشگی فقط برای مدیر اصلی مجاز است."},403);
     await ensureTrashTable(env);
     const trashId=decodeURIComponent(url.pathname.split("/").pop());
     const item=await env.DB.prepare("SELECT id,entity_type,entity_id,title FROM admin_trash WHERE id=?").bind(trashId).first();
@@ -675,7 +675,7 @@ export default {
 
    if(url.pathname==="/api/admin/activity-log" && request.method==="GET"){
     const user=await sessionUser(request,env);
-    if(!user||user.role!=="owner")return json({error:"مشاهده تاریخچه فقط برای مدیر اصلی مجاز است."},403);
+    if(!user||user.totp_enabled!==1||user.role!=="owner")return json({error:"مشاهده تاریخچه فقط برای مدیر اصلی مجاز است."},403);
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_activity_log (id TEXT PRIMARY KEY, user_id TEXT, user_email TEXT NOT NULL, user_role TEXT NOT NULL, action TEXT NOT NULL, entity_type TEXT NOT NULL, entity_id TEXT, summary TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
     const {results=[]}=await env.DB.prepare("SELECT id,user_email,user_role,action,entity_type,entity_id,summary,created_at FROM admin_activity_log ORDER BY created_at DESC LIMIT 500").all();
     return json(results);
