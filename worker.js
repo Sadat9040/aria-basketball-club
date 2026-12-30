@@ -762,7 +762,7 @@ export default {
    if(url.pathname==="/api/player-stats" && request.method==="GET"){
     const seasonFilter=String(url.searchParams.get("season")||"all").trim().slice(0,4);
     const [matches,roster]=await Promise.all([
-     env.DB.prepare("SELECT id,event_date,extra FROM club_content WHERE type='match' AND status='published' ORDER BY event_date DESC,created_at DESC").all(),
+     env.DB.prepare("SELECT id,title,title_en,subtitle,subtitle_en,venue,venue_en,event_date,extra FROM club_content WHERE type='match' AND status='published' ORDER BY event_date DESC,created_at DESC").all(),
      env.DB.prepare("SELECT id,name,name_en,category,photo_url,jersey_number FROM players WHERE status IN ('current','former')").all()
     ]);
     const normalizeName=value=>String(value||"").trim().normalize("NFKC").replace(/\s+/g," ").toLocaleLowerCase();
@@ -784,8 +784,9 @@ export default {
       const name=String(line?.name||"").trim();if(!name)continue;
       const normalized=normalizeName(name);if(!normalized||seen.has(normalized))continue;seen.add(normalized);
       const player=rosterByName.get(normalized),key=(player?.id||normalized)+"|"+season;
-      if(!totals.has(key))totals.set(key,{playerId:player?.id||null,name:player?.name||name,nameEn:player?.name_en||"",category:player?.category||"",photo:player?.photo_url||"",jerseyNumber:player?.jersey_number||line.number||"",season,games:0,points:0,rebounds:0,assists:0,steals:0,blocks:0,statGames:{}});
+      if(!totals.has(key))totals.set(key,{playerId:player?.id||null,name:player?.name||name,nameEn:player?.name_en||"",category:player?.category||"",photo:player?.photo_url||"",jerseyNumber:player?.jersey_number||line.number||"",season,games:0,points:0,rebounds:0,assists:0,steals:0,blocks:0,statGames:{},gameLog:[]});
       const row=totals.get(key);row.games++;
+      if(row.gameLog.length<15)row.gameLog.push({matchId:match.id,date:match.event_date||"",titleFa:match.title||"",titleEn:match.title_en||"",opponentFa:match.subtitle||"",opponentEn:match.subtitle_en||"",venueFa:match.venue||"",venueEn:match.venue_en||"",competitionFa:details.tournamentFa||"",competitionEn:details.tournamentEn||"",stageFa:details.stageFa||"",stageEn:details.stageEn||"",scoreAria:details.scoreAria??null,scoreOpponent:details.scoreOpponent??null,points:line.points??null,rebounds:line.rebounds??null,assists:line.assists??null,steals:line.steals??null,blocks:line.blocks??null});
       for(const field of ["points","rebounds","assists","steals","blocks"]){const raw=line[field];if(raw==null||String(raw).trim()==="")continue;const value=Number(raw);if(Number.isFinite(value)&&value>=0){row[field]+=value;row.statGames[field]=(row.statGames[field]||0)+1;}}
      }
     }
