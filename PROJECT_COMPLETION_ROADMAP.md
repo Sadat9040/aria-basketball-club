@@ -1,0 +1,82 @@
+# Aria Basketball Club — Elite Digital Platform Roadmap
+
+This document is the implementation and acceptance checklist for the 19-section product brief. Status is based on source-code inspection and the production D1 schema/content snapshot, not merely on a visible label or an untested form.
+
+Legend: Existing = implemented in the current codebase. Partial = a foundation exists but required capabilities remain. Not implemented = no implementation was found. Content needed = code exists but club-approved content has not been entered.
+
+## Current audit
+
+| # | Section | Status | Remaining acceptance work |
+|---|---|---|---|
+| 1 | Visual design and motion | Partial | Finish motion system, reduced-motion support, image optimization, typography and responsive QA at phone/tablet/desktop/large-screen breakpoints. |
+| 2 | Home page | Partial | Complete all hero/feature blocks, make each block data-driven, and hide empty blocks gracefully until approved content exists. |
+| 3 | Player system | Partial | Add verified season statistics, career totals/averages, player search/filtering, comparison and former-player archive. Do not display missing statistics as zero. |
+| 4 | Match center | Partial | Add quarter-by-quarter score, participants and player box score, match report, season archive and standings validation. |
+| 5 | Club history | Partial | Add structured founding/mission/vision/values/leadership fields and accessible year-by-year interactive timeline. Real historical facts must be supplied by the club. |
+| 6 | Honors and trophies | Partial | Add award type/rank/date/competition/media fields and dedicated trophy detail pages; content requires club confirmation. |
+| 7 | News and announcements | Partial | Add category, featured state, related articles, public search/share controls and editorial publish workflow. |
+| 8 | Photo/video gallery | Partial | Add albums, media categories, full-screen viewer, video playback and responsive/lazy image delivery. |
+| 9 | Coaches and management | Partial | Complete staff role taxonomy and individual profiles with biography, tenure, responsibilities and achievements. Real bios/photos required. |
+| 10 | Academy | Not implemented | Build public academy pages, age groups, programs, schedules, coaches and a private application/member-management workflow with access controls. |
+| 11 | Membership and fans | Partial | Existing player membership is not a fan account/newsletter system. Add optional fan signup, preferences, opt-in newsletter and event notifications with consent. |
+| 12 | Sponsors and partners | Partial | Complete sponsor profile pages, external links, partnership opportunities and sponsor inquiry form. |
+| 13 | Contact | Partial | Complete address/map/social links, FAQ and spam-resistant contact workflow. |
+| 14 | Dari and English | Partial | Audit every page and dynamic field, language persistence, correct prs/en metadata, RTL/LTR, translated validation/errors and language-specific URLs where appropriate. |
+| 15 | Admin console | Partial | Complete content workflows and media management; implement and test 2FA, role matrix, audit log, export plus verified restore procedure. |
+| 16 | Global search | Not implemented | Build public search across players, staff, matches, news, honors, videos and seasons with filters, bilingual indexing and keyboard accessibility. |
+| 17 | Analytics and dashboard | Partial | Existing admin counts are not visitor analytics. Add privacy-conscious page views, popular pages, device summaries and reliable club aggregates. |
+| 18 | Security and quality | Partial | Threat-model forms/uploads/auth, add security headers/CSRF protections where needed, backup restore drills, accessibility/performance tests and browser/device regression suite. |
+| 19 | Signature Aria experiences | Partial | Build dedicated Player Experience and Match Center; then Legends, Hall of Fame, Digital Museum, Fan Zone, Talent Development and Season Archive. |
+
+## Production content snapshot (2026-12-30)
+
+- Player profiles: 1.
+- Approved membership requests awaiting administrator conversion: 1.
+- No club-content records were found in the audited content types at the time of review.
+- No tournament announcements or contact messages were found in the production snapshot.
+- Active administrator roles were present in production.
+
+No invented player biographies, match results, coaches, referees, awards, sponsors or club history may be added to production.
+
+## Delivery sequence
+
+### Track A — foundation and data integrity
+1. Keep schema.sql aligned with live D1 tables and ordered migrations.
+2. Add automated checks for schema drift and required API routes.
+3. Establish a repeatable staging/test database and smoke tests.
+4. Verify role permissions and upload ownership before expanding admin UI.
+
+### Track B — core sports data
+1. Structured player statistics by season and match.
+2. Match center with quarter scores, roster, box score and reports.
+3. Competition/season archive and validated standings.
+4. Player search, filters, comparison and former-player archive.
+
+### Track C — club identity and publishing
+1. Structured history timeline and honors/trophy records.
+2. News categories, featured/related news and public search.
+3. Staff profiles and media albums/video playback.
+4. Sponsor pages and inquiry workflow.
+
+### Track D — academy and community
+1. Academy programs, age groups and private applications.
+2. Separate fan signup/newsletter consent and notification preferences.
+3. Fan Zone and Talent Development content.
+
+### Track E — premium experiences and quality
+1. Legends, Hall of Fame and Digital Museum.
+2. Responsive performance, accessibility and reduced-motion polish.
+3. 2FA, backup restore drill, security regression and cross-browser/device tests.
+4. Final content approval and launch acceptance.
+
+## Launch gates
+
+A section is not complete until:
+- public UI works in both Dari and English;
+- authorized admins can create, edit, publish, archive and delete/restore where applicable;
+- data persists in D1 and uploaded media persists in object storage;
+- mobile and desktop flows are tested;
+- empty, validation, error and permission states are tested;
+- no fabricated club facts are used.
+
+A feature that depends on club information remains Content needed, not falsely marked complete.
