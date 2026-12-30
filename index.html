@@ -172,6 +172,26 @@ main,section,header,footer,nav,article,aside,.container,.nav-wrap,.hero-inner,.c
  .heritage-panel h3{font-size:16px;margin-bottom:6px}
  .heritage-panel p{font-size:11px;line-height:1.75}
 }
+
+.global-search-overlay{position:fixed;inset:0;z-index:200;background:rgba(5,12,25,.78);backdrop-filter:blur(8px);display:none;align-items:flex-start;justify-content:center;padding:10vh 18px 24px}
+.global-search-overlay.is-open{display:flex}
+.global-search-panel{width:min(100%,680px);max-height:80vh;overflow:auto;background:#fff;border:1px solid rgba(216,177,94,.65);border-top:5px solid var(--gold);box-shadow:0 24px 80px #0008;padding:22px}
+.global-search-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.global-search-head h2{font-size:20px;color:var(--navy);margin:0}
+.global-search-close{border:0;background:#f0eee8;color:var(--navy);width:38px;height:38px;border-radius:50%;font-size:24px;cursor:pointer}
+.global-search-form{display:flex;gap:8px}
+.global-search-form input{min-width:0;flex:1;border:1px solid #d9d3c7;padding:13px 14px;font:inherit;font-size:14px;outline-color:var(--gold);border-radius:4px}
+.global-search-form button{border:0;background:var(--navy);color:#fff;padding:0 18px;border-radius:4px;font-weight:700;cursor:pointer}
+.global-search-results{display:grid;gap:8px;margin-top:16px}
+.global-search-result{display:block;text-align:start;padding:13px 14px;border:1px solid #e9e5dc;background:#faf9f6;color:var(--navy);border-radius:4px}
+.global-search-result:hover{border-color:var(--gold);background:#fff}
+.global-search-result strong{display:block;font-size:14px}
+.global-search-result small{display:block;color:var(--muted);font-size:11px;margin-top:5px;line-height:1.7}
+.global-search-empty{color:var(--muted);font-size:13px;text-align:center;padding:24px 8px}
+.search-btn{width:38px;height:38px;border:1px solid rgba(255,255,255,.28);border-radius:50%;background:transparent;color:var(--gold);font-size:25px;line-height:1;cursor:pointer}
+.search-btn:hover{background:rgba(216,177,94,.12);border-color:var(--gold)}
+@media(max-width:720px){.global-search-panel{padding:16px}.global-search-form button{padding:0 12px}.search-btn{width:36px;height:36px}}
+
 </style>
 </head>
 <body>
@@ -189,7 +209,7 @@ main,section,header,footer,nav,article,aside,.container,.nav-wrap,.hero-inner,.c
    <div class="nav-group"><button type="button" class="nav-group-title" aria-expanded="false" data-fa="اخبار و افتخارات" data-en="News & Honours">اخبار و افتخارات</button><a href="#records" data-fa="آرشیف و دستاوردها" data-en="Archive & Honours">آرشیف و دستاوردها</a><a href="#club-news" data-fa="خبرها" data-en="News">خبرها</a><a href="#gallery" data-fa="گالری عکس‌ها و ویدیوها" data-en="Photo & Video Gallery">گالری عکس‌ها و ویدیوها</a></div>
    
   </nav>
-  <div class="nav-actions"><button class="lang-btn" id="langBtn" type="button">ENGLISH</button><button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="navLinks" aria-label="باز کردن فهرست">☰</button></div>
+  <div class="nav-actions"><button class="search-btn" id="globalSearchOpen" type="button" aria-label="جستجوی سایت" title="Search">⌕</button><button class="lang-btn" id="langBtn" type="button">ENGLISH</button><button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="navLinks" aria-label="باز کردن فهرست">☰</button></div>
  </div>
 </header>
 <main>
@@ -547,4 +567,45 @@ document.querySelectorAll('.nav-group-title').forEach(function(btn){
 });
 </script>
 
+<div class="global-search-overlay" id="globalSearchOverlay" aria-hidden="true">
+ <section class="global-search-panel" role="dialog" aria-modal="true" aria-labelledby="globalSearchTitle">
+  <div class="global-search-head"><h2 id="globalSearchTitle" data-fa="جستجوی سراسری کلپ آریا" data-en="Search Aria Basketball Club">جستجوی سراسری کلپ آریا</h2><button class="global-search-close" id="globalSearchClose" type="button" aria-label="بستن">×</button></div>
+  <form class="global-search-form" id="globalSearchForm"><input id="globalSearchInput" type="search" minlength="2" maxlength="80" autocomplete="off" placeholder="نام بازیکن، مسابقه، خبر یا مربی..." data-fa-placeholder="نام بازیکن، مسابقه، خبر یا مربی..." data-en-placeholder="Search players, matches, news or coaches..." required><button type="submit" data-fa="جستجو" data-en="Search">جستجو</button></form>
+  <div class="global-search-results" id="globalSearchResults" aria-live="polite"><p class="global-search-empty" data-fa="برای آغاز، حداقل دو حرف بنویسید." data-en="Enter at least two characters to search.">برای آغاز، حداقل دو حرف بنویسید.</p></div>
+ </section>
+</div>
+<script>
+(function(){
+ const overlay=document.getElementById('globalSearchOverlay'),open=document.getElementById('globalSearchOpen'),close=document.getElementById('globalSearchClose'),form=document.getElementById('globalSearchForm'),input=document.getElementById('globalSearchInput'),results=document.getElementById('globalSearchResults');
+ if(!overlay||!open||!close||!form||!input||!results)return;
+ const lang=()=>window.ariaLanguage==='en'?'en':'fa';
+ function syncPlaceholder(){input.placeholder=lang()==='en'?'Search players, matches, news or coaches...':'نام بازیکن، مسابقه، خبر یا مربی...';open.setAttribute('aria-label',lang()==='en'?'Search the website':'جستجوی سایت');}
+ syncPlaceholder();const languageObserver=new MutationObserver(syncPlaceholder);languageObserver.observe(document.documentElement,{attributes:true,attributeFilter:['lang']});const languageButton=document.getElementById('langBtn');if(languageButton)languageButton.addEventListener('click',()=>setTimeout(syncPlaceholder,0));
+ const text=(fa,en)=>lang()==='en'?en:fa;
+ function show(){overlay.classList.add('is-open');overlay.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';setTimeout(()=>input.focus(),30);}
+ function hide(){overlay.classList.remove('is-open');overlay.setAttribute('aria-hidden','true');document.body.style.overflow='';open.focus();}
+ function empty(message){results.replaceChildren();const p=document.createElement('p');p.className='global-search-empty';p.textContent=message;results.append(p);}
+ open.addEventListener('click',show);close.addEventListener('click',hide);
+ overlay.addEventListener('click',e=>{if(e.target===overlay)hide();});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&overlay.classList.contains('is-open'))hide();if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();show();}});
+ form.addEventListener('submit',async e=>{
+  e.preventDefault();const q=input.value.trim();if(q.length<2){empty(text('برای جستجو حداقل دو حرف وارد کنید.','Enter at least two characters.'));return;}
+  empty(text('در حال جستجو...','Searching...'));
+  try{
+   const response=await fetch('/api/search?q='+encodeURIComponent(q),{headers:{'accept':'application/json'}});
+   if(!response.ok)throw new Error('search_failed');
+   const data=await response.json(),items=Array.isArray(data.results)?data.results:[];
+   if(!items.length){empty(text('نتیجه‌ای پیدا نشد.','No results found.'));return;}
+   results.replaceChildren();
+   const labels={player:['بازیکن','Player'],coach:['مربی','Coach'],referee:['داور','Referee'],staff:['کادر کلپ','Club staff'],team:['تیم','Team'],match:['مسابقه','Match'],achievement:['افتخار','Achievement'],news:['خبر','News'],history:['تاریخچه','History'],gallery:['گالری','Gallery'],sponsor:['حامی','Sponsor'],announcement:['اعلان','Announcement']};
+   items.forEach(item=>{
+    const a=document.createElement('a');a.className='global-search-result';a.href=item.href||'#home';
+    const title=document.createElement('strong');title.textContent=lang()==='en'?(item.titleEn||item.title||'Result'):(item.title||item.titleEn||'نتیجه');a.append(title);
+    const meta=document.createElement('small');const label=labels[item.kind]||['محتوا','Content'];meta.textContent=(text(label[0],label[1]))+(item.detail?' · '+item.detail:'')+(item.date?' · '+item.date:'');a.append(meta);
+    a.addEventListener('click',hide);results.append(a);
+   });
+  }catch{empty(text('جستجو انجام نشد؛ اتصال اینترنت را بررسی کنید.','Search failed. Please check your connection.'));}
+ });
+})();
+</script>
 </body></html>
