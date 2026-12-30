@@ -61,9 +61,79 @@ const bytesToHex = b => Array.from(new Uint8Array(b), x => x.toString(16).padSta
 const randomToken = n => bytesToHex(crypto.getRandomValues(new Uint8Array(n)));
 async function digest(value){return bytesToHex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)));}
 async function passwordHash(password,salt){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:new TextEncoder().encode(salt),iterations:100000,hash:"SHA-256"},key,256);return bytesToHex(bits);}
+async function ensureTwoFactorSchema(env){
+ await env.DB.prepare("ALTER TABLE admin_users ADD COLUMN totp_enabled INTEGER NOT NULL DEFAULT 0").run().catch(()=>{});
+ await env.DB.prepare("ALTER TABLE admin_users ADD COLUMN totp_secret_enc TEXT").run().catch(()=>{});
+ await env.DB.prepare("ALTER TABLE admin_users ADD COLUMN totp_pending_enc TEXT").run().catch(()=>{});
+ await env.DB.prepare("ALTER TABLE admin_users ADD COLUMN totp_last_step INTEGER NOT NULL DEFAULT 0").run().catch(()=>{});
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_login_challenges(token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,purpose TEXT NOT NULL CHECK(purpose IN ('login','enroll')),expires_at TEXT NOT NULL,attempts INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_totp_recovery_codes(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,code_hash TEXT NOT NULL,used_at TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+}
+function base32Encode(bytes){
+ const alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";let bits=0,value=0,out="";
+ for(const byte of bytes){value=(value<<8)|byte;bits+=8;while(bits>=5){out+=alphabet[(value>>>(bits-5))&31];bits-=5;}}
+ if(bits)out+=alphabet[(value<<(5-bits))&31];return out;
+}
+function base32Decode(text){
+ const alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";let bits=0,value=0,out=[];
+ for(const c of String(text).toUpperCase().replace(/=|\\s/g,"")){const n=alphabet.indexOf(c);if(n<0)throw new Error("Invalid base32");value=(value<<5)|n;bits+=5;if(bits>=8){out.push((value>>>(bits-8))&255);bits-=8;}}
+ return new Uint8Array(out);
+}
+async function totpEncryptionKey(env){
+ const secret=String(env.ADMIN_API_KEY||"");if(secret.length<24)throw new Error("ADMIN_API_KEY must contain at least 24 characters to protect 2FA secrets.");
+ const material=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),"HKDF",false,["deriveKey"]);
+ return crypto.subtle.deriveKey({name:"HKDF",hash:"SHA-256",salt:new TextEncoder().encode("aria-basketball-club-totp-v1"),info:new TextEncoder().encode("admin TOTP secret encryption")},material,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+}
+async function encryptTotpSecret(secret,env){
+ const key=await totpEncryptionKey(env),iv=crypto.getRandomValues(new Uint8Array(12));
+ const encrypted=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(secret));
+ return bytesToHex(iv)+"."+bytesToHex(encrypted);
+}
+async function decryptTotpSecret(value,env){
+ if(!value)throw new Error("TOTP secret is missing");
+ const [ivHex,dataHex]=String(value).split(".");
+ const fromHex=x=>new Uint8Array((x.match(/.{2}/g)||[]).map(v=>parseInt(v,16)));
+ const key=await totpEncryptionKey(env);
+ const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:fromHex(ivHex)},key,fromHex(dataHex));
+ return new TextDecoder().decode(plain);
+}
+async function totpStep(secret,code,nowStep=Math.floor(Date.now()/30000)){
+ const clean=String(code||"").replace(/\\s|-/g,"");if(!/^\\d{6}$/.test(clean))return null;
+ const key=await crypto.subtle.importKey("raw",base32Decode(secret),{name:"HMAC",hash:"SHA-1"},false,["sign"]);
+ for(const step of [nowStep-1,nowStep,nowStep+1]){
+  const msg=new Uint8Array(8);let n=step;for(let i=7;i>=0;i--){msg[i]=n&255;n=Math.floor(n/256);}
+  const mac=new Uint8Array(await crypto.subtle.sign("HMAC",key,msg)),offset=mac[mac.length-1]&15;
+  const binary=((mac[offset]&127)<<24)|(mac[offset+1]<<16)|(mac[offset+2]<<8)|mac[offset+3];
+  if(String(binary%1000000).padStart(6,"0")===clean)return step;
+ }
+ return null;
+}
+function twoFactorCookie(token){return "aria_admin_2fa="+encodeURIComponent(token)+"; Path=/api/auth; HttpOnly; Secure; SameSite=Strict; Max-Age=300";}
+function clearTwoFactorCookie(){return "aria_admin_2fa=; Path=/api/auth; HttpOnly; Secure; SameSite=Strict; Max-Age=0";}
+async function createTwoFactorChallenge(env,userId,purpose){
+ const token=randomToken(32),hash=await digest(token);
+ await env.DB.prepare("INSERT INTO admin_login_challenges(token_hash,user_id,purpose,expires_at,attempts) VALUES(?,?,?,datetime('now','+5 minutes'),0)").bind(hash,userId,purpose).run();
+ return token;
+}
+async function readTwoFactorChallenge(request,env,purpose){
+ const token=cookieValue(request,"aria_admin_2fa");if(!token)return null;
+ const hash=await digest(token);
+ const row=await env.DB.prepare("SELECT c.token_hash,c.user_id,c.purpose,c.attempts,u.email,u.role,u.active,u.totp_enabled,u.totp_secret_enc,u.totp_pending_enc,u.totp_last_step FROM admin_login_challenges c JOIN admin_users u ON u.id=c.user_id WHERE c.token_hash=? AND c.expires_at>CURRENT_TIMESTAMP AND u.active=1").bind(hash).first();
+ return row&&(!purpose||row.purpose===purpose)?{...row,tokenHash:hash}:null;
+}
+async function issueAdminSession(env,user){
+ const token=randomToken(32),hash=await digest(token);
+ await env.DB.prepare("INSERT INTO admin_sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,datetime('now','+12 hours'))").bind(crypto.randomUUID(),user.id,hash).run();
+ return new Response(JSON.stringify({ok:true,user:{email:user.email,role:user.role},twoFactorEnabled:true}),{headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","set-cookie":sessionCookie(token)+"; "+clearTwoFactorCookie()}});
+}
+async function makeRecoveryCodes(env,userId){
+ const codes=[];
+ for(let i=0;i<10;i++){const raw=randomToken(10).toUpperCase(),code=raw.match(/.{1,5}/g).join("-");codes.push(code);await env.DB.prepare("INSERT INTO admin_totp_recovery_codes(id,user_id,code_hash) VALUES(?,?,?)").bind(crypto.randomUUID(),userId,await digest(raw)).run();}
+ return codes;
+}
 function cookieValue(request,name){const raw=request.headers.get("Cookie")||"";const part=raw.split(";").map(x=>x.trim()).find(x=>x.startsWith(name+"="));return part?decodeURIComponent(part.slice(name.length+1)):"";}
 function sameOrigin(request){const origin=request.headers.get("Origin");if(!origin)return request.method==="GET";try{return new URL(origin).host===new URL(request.url).host;}catch{return false;}}
-async function sessionUser(request,env){const token=cookieValue(request,"aria_admin_session");if(!token)return null;const hash=await digest(token);const row=await env.DB.prepare("SELECT u.id,u.email,u.role,u.active FROM admin_sessions s JOIN admin_users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>CURRENT_TIMESTAMP AND u.active=1").bind(hash).first();return row||null;}
+async function sessionUser(request,env){const token=cookieValue(request,"aria_admin_session");if(!token)return null;const hash=await digest(token);const row=await env.DB.prepare("SELECT u.id,u.email,u.role,u.active,u.totp_enabled,u.totp_last_step FROM admin_sessions s JOIN admin_users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>CURRENT_TIMESTAMP AND u.active=1").bind(hash).first();return row||null;}
 async function ensureTrashTable(env){
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_trash (id TEXT PRIMARY KEY, entity_type TEXT NOT NULL, entity_id TEXT NOT NULL, title TEXT NOT NULL, record_json TEXT NOT NULL, deleted_by_email TEXT NOT NULL, deleted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
 }
@@ -87,7 +157,7 @@ async function writeAudit(request,env,action,entityType,entityId,summary){
    .bind(crypto.randomUUID(),user.id,user.email,user.role,action,entityType,entityId||"",String(summary||"").slice(0,220)).run();
  }catch(error){console.error("Audit log write failed",String(error?.message||error));}
 }
-async function authorized(request,env){const user=await sessionUser(request,env);if(user)return user;const owner=await env.DB.prepare("SELECT id FROM admin_users WHERE role='owner' LIMIT 1").first();if(!owner&&env.ADMIN_API_KEY&&request.headers.get("x-admin-key")===env.ADMIN_API_KEY)return {id:"legacy",email:OWNER_EMAIL,role:"owner",legacy:true};return null;}
+async function authorized(request,env){const user=await sessionUser(request,env);if(user&&user.totp_enabled===1)return user;const owner=await env.DB.prepare("SELECT id FROM admin_users WHERE role='owner' LIMIT 1").first();if(!owner&&env.ADMIN_API_KEY&&request.headers.get("x-admin-key")===env.ADMIN_API_KEY)return {id:"legacy",email:OWNER_EMAIL,role:"owner",legacy:true};return null;}
 function sessionCookie(token){return "aria_admin_session="+encodeURIComponent(token)+"; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age="+(SESSION_HOURS*3600);}
 let playerSchemaReady=null;
 async function ensurePlayerSchema(env){
