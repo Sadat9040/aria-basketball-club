@@ -229,7 +229,8 @@ async function ensureAcademySchema(env){
 export default {
  async fetch(request, env) {
   const url=new URL(request.url);
-  if(url.pathname.startsWith("/api/")) {\n   await ensureTwoFactorSchema(env);
+  if(url.pathname.startsWith("/api/")) {
+   await ensureTwoFactorSchema(env);
    if(url.pathname==="/api/players" || url.pathname.startsWith("/api/players/") || url.pathname==="/api/national-players" || url.pathname==="/api/club-players" || url.pathname==="/api/player-stats") await ensurePlayerSchema(env);
    if(url.pathname==="/api/auth/status" && request.method==="GET"){
     const owner=await env.DB.prepare("SELECT id FROM admin_users WHERE role='owner' AND active=1 LIMIT 1").first();
