@@ -17,7 +17,7 @@ Legend: Existing = implemented in the current codebase. Partial = a foundation e
 | 7 | News and announcements | Partial | Add category, featured state, related articles, public search/share controls and editorial publish workflow. |
 | 8 | Photo/video gallery | Partial | Add albums, media categories, full-screen viewer, video playback and responsive/lazy image delivery. |
 | 9 | Coaches and management | Partial | Complete staff role taxonomy and individual profiles with biography, tenure, responsibilities and achievements. Real bios/photos required. |
-| 10 | Academy | Not implemented | Build public academy pages, age groups, programs, schedules, coaches and a private application/member-management workflow with access controls. |
+| 10 | Academy | Partial — core workflow implemented | Public bilingual programme cards and application form; private programme CRUD and application review/status workflow. Remaining: club-approved programmes, schedule details, coach assignments, and mobile/desktop end-to-end QA. |
 | 11 | Membership and fans | Partial | Existing player membership is not a fan account/newsletter system. Add optional fan signup, preferences, opt-in newsletter and event notifications with consent. |
 | 12 | Sponsors and partners | Partial | Complete sponsor profile pages, external links, partnership opportunities and sponsor inquiry form. |
 | 13 | Contact | Partial | Complete address/map/social links, FAQ and spam-resistant contact workflow. |
