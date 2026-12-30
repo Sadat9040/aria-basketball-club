@@ -705,52 +705,51 @@ export default {
   if(url.pathname.startsWith("/player/") && request.method==="GET"){
    const playerId=decodeURIComponent(url.pathname.slice("/player/".length));
    if(!playerId||playerId.includes("/"))return new Response("Not found",{status:404});
-   const html=`<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>کارت هویت بازیکن | آریا</title><style>
-*{box-sizing:border-box}
-:root{--navy:#071a33;--navy2:#102d50;--gold:#d9b568;--gold2:#f4dfaa;--ink:#10213a}
-body{margin:0;padding:28px 18px;background:radial-gradient(circle at 15% 0%,#dce6f1 0,#f4f6f9 42%,#e8edf3 100%);font-family:Tahoma,Arial,sans-serif;color:var(--ink)}
-.wrap{max-width:1120px;margin:auto}
-.tools{display:flex;justify-content:center;margin:0 0 24px}
-.btn{border:1px solid #d9b568;border-radius:999px;padding:13px 25px;background:linear-gradient(135deg,#102d50,#071a33);color:#fff;font-weight:800;letter-spacing:.2px;cursor:pointer;box-shadow:0 10px 25px #071a3330}
-.preview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}
-.card{position:relative;isolation:isolate;overflow:hidden;width:100%;aspect-ratio:1.585;border:1px solid #d9b568;border-radius:22px;padding:5.2%;color:#fff;background:linear-gradient(135deg,#071a33 0%,#102d50 58%,#173b62 100%);box-shadow:0 22px 55px #0a203b30}
-.card:before{content:"";position:absolute;z-index:-1;width:72%;height:150%;right:-27%;top:-80%;border:1px solid #d9b56855;border-radius:50%;box-shadow:0 0 0 18px #d9b5680c,0 0 0 38px #d9b56808}
-.card:after{content:"";position:absolute;z-index:-1;left:-8%;bottom:-52%;width:75%;height:85%;border-radius:50%;background:radial-gradient(ellipse,#d9b56820,transparent 68%)}
-.head{display:flex;align-items:center;gap:13px;min-height:20%;padding-bottom:3.2%;border-bottom:1px solid #d9b56870}
-.logo{width:54px;height:54px;object-fit:contain;border-radius:50%;background:#fff;padding:4px;border:2px solid var(--gold);flex:none;box-shadow:0 3px 14px #0004}
+   const html=`<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>کارت هویت بازیکن | آریا</title><style>*{box-sizing:border-box}
+:root{--navy:#06162c;--navy2:#0b2544;--navy3:#153b61;--gold:#d9b568;--gold2:#f6e5b8;--paper:#f8f6ef;--ink:#10213a}
+body{margin:0;padding:34px 22px;background:radial-gradient(ellipse at 50% -15%,#ffffff 0,#e9eef5 43%,#dce4ed 100%);font-family:Tahoma,Arial,sans-serif;color:var(--ink)}
+.wrap{max-width:1160px;margin:auto}
+.tools{display:flex;justify-content:center;margin:0 0 28px}
+.btn{border:1px solid #e7c982;border-radius:999px;padding:14px 30px;background:linear-gradient(135deg,#17395d,#06162c);color:#fff;font-weight:900;letter-spacing:.2px;cursor:pointer;box-shadow:0 12px 28px #071a3340}
+.preview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;align-items:start}
+.card{position:relative;isolation:isolate;overflow:hidden;width:100%;aspect-ratio:1.585;border:1px solid #d8b46b;border-radius:25px;padding:5.1%;color:#fff;background:linear-gradient(122deg,#06162c 0%,#0b2544 56%,#17436a 100%);box-shadow:0 24px 60px #071a3330}
+.card:before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(115deg,transparent 0 48%,#ffffff06 48.2% 48.8%,transparent 49%),radial-gradient(circle at 92% 8%,#d9b56820,transparent 32%)}
+.card:after{content:"";position:absolute;z-index:-1;width:62%;height:150%;right:-32%;top:-82%;border:1px solid #d9b56865;border-radius:50%;box-shadow:0 0 0 13px #d9b5680b,0 0 0 28px #d9b56808,0 0 0 44px #d9b56805}
+.head{display:flex;align-items:center;gap:14px;min-height:20%;padding-bottom:3%;border-bottom:1px solid #d9b56870;position:relative}
+.head:after{content:"";position:absolute;bottom:-2px;right:0;width:24%;height:3px;background:linear-gradient(90deg,transparent,var(--gold));border-radius:9px}
+.logo{width:58px;height:58px;object-fit:contain;border-radius:50%;background:#fff;padding:4px;border:2px solid var(--gold);flex:none;box-shadow:0 5px 18px #0005}
 .brand{flex:1;min-width:0}
-.brand strong{display:block;color:var(--gold2);font-size:clamp(12px,1.6vw,19px);font-weight:900;letter-spacing:.1px}
-.brand small{display:block;color:#c7d4e4;font-size:clamp(8px,1vw,11px);margin-top:5px;letter-spacing:.8px}
-.front-main{display:flex;gap:5%;align-items:center;padding-top:4%;height:59%}
-.portrait{width:29%;height:100%;object-fit:cover;border:3px solid var(--gold);border-radius:15px;background:#dce2ea;box-shadow:0 8px 24px #0005}
-.front-info{flex:1;min-width:0;color:#14243a!important;text-align:right;direction:rtl;font-family:Tahoma,Arial,sans-serif;position:relative;z-index:2;background:linear-gradient(145deg,#fff 0%,#f2f5f8 100%);padding:4.5%;border-radius:14px;border-right:4px solid var(--gold);box-shadow:0 9px 25px #0002}
-.front-info *{color:#14243a!important;visibility:visible!important;opacity:1!important}
-.front-info .name-label{font-size:clamp(8px,1vw,11px);font-weight:800;color:#9a7129!important;margin:0 0 2%}
-.front-info h1{font-size:clamp(15px,2.15vw,25px);line-height:1.45;margin:0 0 5%;overflow-wrap:anywhere;font-weight:900;color:#0a1d35!important}
-.front-info .field{margin:3.5% 0;font-size:clamp(8px,1.08vw,13px);line-height:1.7;color:#233b57!important}
-.front-info .field b{font-weight:900;color:#9a7129!important}
-.foot{position:absolute;bottom:5%;left:6%;right:6%;display:flex;justify-content:space-between;align-items:end;color:#d7e1ed;font-size:clamp(7px,.9vw,10px);gap:8px}
-.serial{font-weight:900;color:var(--gold2);direction:ltr;white-space:nowrap;letter-spacing:1px}
-.back{direction:ltr;text-align:left;background:linear-gradient(135deg,#071a33,#0e2949 60%,#173b62)}
-.back:before{right:-20%;top:-110%;width:90%;height:190%;border-color:#d9b56866}
-.back:after{background:linear-gradient(90deg,#d9b56818,transparent);height:100%;width:38%;left:auto;right:0;bottom:0;border-radius:0;clip-path:polygon(100% 0,100% 100%,0 100%)}
+.brand strong{display:block;color:var(--gold2);font-size:clamp(13px,1.7vw,20px);font-weight:900;letter-spacing:.1px}
+.brand small{display:block;color:#c4d2e1;font-size:clamp(8px,1vw,11px);margin-top:5px;letter-spacing:1.1px}
+.front-main{display:flex;gap:5%;align-items:stretch;padding-top:4%;height:61%;position:relative}
+.portrait{width:32%;height:100%;object-fit:cover;border:3px solid var(--gold);border-radius:17px;background:#dce2ea;box-shadow:0 10px 28px #0007}
+.front-info{flex:1;min-width:0;color:#fff!important;text-align:right;direction:rtl;font-family:Tahoma,Arial,sans-serif;position:relative;z-index:2;background:linear-gradient(145deg,#ffffff12,#ffffff06);padding:4.3%;border-radius:16px;border:1px solid #d9b56870;border-right:4px solid var(--gold);box-shadow:inset 0 1px #ffffff12,0 10px 26px #0002;display:flex;flex-direction:column;justify-content:center}
+.front-info *{color:#fff!important;visibility:visible!important;opacity:1!important}
+.front-info .name-label{font-size:clamp(8px,1vw,11px);font-weight:800;color:var(--gold2)!important;margin:0 0 2%;letter-spacing:.2px}
+.front-info h1{font-size:clamp(17px,2.35vw,28px);line-height:1.5;margin:0 0 6%;overflow-wrap:anywhere;font-weight:900;color:#fff!important;text-shadow:0 2px 10px #0005}
+.front-info .field{margin:2.8% 0;font-size:clamp(8px,1.08vw,13px);line-height:1.7;color:#e7edf5!important}
+.front-info .field b{font-weight:900;color:var(--gold2)!important}
+.foot{position:absolute;bottom:5%;left:6%;right:6%;display:flex;justify-content:space-between;align-items:end;color:#c7d5e4;font-size:clamp(7px,.9vw,10px);gap:8px}
+.serial{font-weight:900;color:var(--gold2);direction:ltr;white-space:nowrap;letter-spacing:1px;border:1px solid #d9b56870;border-radius:999px;padding:4px 10px;background:#ffffff0b}
+.back{direction:ltr;text-align:left;background:linear-gradient(125deg,#06162c,#0c294a 58%,#173b5f)}
+.back:before{background:radial-gradient(circle at 5% 100%,#d9b5681c,transparent 35%),linear-gradient(115deg,transparent 0 48%,#ffffff06 48.2% 48.8%,transparent 49%)}
+.back:after{right:-22%;top:-115%;width:85%;height:190%;border-color:#d9b56865}
 .back .head{direction:ltr}
 .back .brand strong{letter-spacing:1.3px}
-.back-content{display:flex;align-items:center;gap:6%;padding-top:5%;height:60%}
+.back-content{display:flex;align-items:center;gap:6%;padding-top:4.5%;height:61%;position:relative}
 .back-fields{flex:1;min-width:0}
-.back-fields h2{color:var(--gold2);font-size:clamp(12px,1.7vw,19px);letter-spacing:1.5px;margin:0 0 5%;font-weight:900}
-.en-field{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #ffffff25;padding:2.2% 0;font-size:clamp(8px,1.05vw,12px)}
+.back-fields h2{color:var(--gold2);font-size:clamp(13px,1.8vw,20px);letter-spacing:1.8px;margin:0 0 5%;font-weight:900}
+.en-field{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #ffffff25;padding:2.35% 0;font-size:clamp(8px,1.05vw,12px)}
 .en-field span{color:#b8c8da}
 .en-field strong{text-align:right;color:#fff;overflow-wrap:anywhere}
-.qr{width:26%;aspect-ratio:1;object-fit:contain;background:#fff;padding:7px;border:2px solid var(--gold);border-radius:12px;flex:none;box-shadow:0 8px 24px #0004}
-.validity{position:absolute;left:6%;right:6%;bottom:5%;display:flex;justify-content:space-between;gap:8px;color:#cbd8e6;font-size:clamp(7px,.9vw,10px);border-top:1px solid #d9b56855;padding-top:2.5%}
+.qr{width:27%;aspect-ratio:1;object-fit:contain;background:#fff;padding:8px;border:2px solid var(--gold);border-radius:14px;flex:none;box-shadow:0 10px 28px #0005}
+.validity{position:absolute;left:6%;right:6%;bottom:5%;display:flex;justify-content:space-between;gap:8px;color:#cbd8e6;font-size:clamp(7px,.9vw,10px);border-top:1px solid #d9b56865;padding-top:2.5%}
 .validity strong{color:var(--gold2)}
 .error{text-align:center;color:#a12;padding:35px}.hidden{display:none!important}.hint{text-align:center;color:#66758a;font-size:12px;margin:20px auto}
-@media(max-width:760px){body{padding:16px 10px}.preview{grid-template-columns:1fr;max-width:560px;margin:auto;gap:16px}.card{border-radius:18px}.brand strong{font-size:15px}.brand small{font-size:9px}.front-info h1{font-size:19px}.front-info .field,.en-field{font-size:11px}.foot,.validity{font-size:9px}}
-@media(max-width:390px){.head{gap:8px}.logo{width:43px;height:43px}.front-info{padding:3%}.front-info h1{font-size:16px}.front-info .field{font-size:8px}}
+@media(max-width:760px){body{padding:18px 10px}.preview{grid-template-columns:1fr;max-width:590px;margin:auto;gap:18px}.card{border-radius:20px}.brand strong{font-size:15px}.brand small{font-size:9px}.front-info h1{font-size:clamp(16px,4vw,22px)}.front-info .field,.en-field{font-size:clamp(8px,2.2vw,11px)}.foot,.validity{font-size:9px}}
+@media(max-width:390px){.head{gap:8px}.logo{width:44px;height:44px}.front-info{padding:3.2%}.front-info h1{font-size:15px}.front-info .field{font-size:8px}.portrait{width:30%}}
 @page{size:85.6mm 54mm;margin:0}
-@media print{html,body{width:85.6mm;margin:0;padding:0;background:#fff}.wrap{width:85.6mm;margin:0}.tools,.hint{display:none!important}.preview{display:block}.card{width:85.6mm;height:54mm;aspect-ratio:auto;border-radius:0;box-shadow:none;break-after:page;page-break-after:always;print-color-adjust:exact;-webkit-print-color-adjust:exact}.card:last-child{break-after:auto;page-break-after:auto}}
-</style></head><body><main class="wrap"><div class="tools"><button class="btn" onclick="window.print()">چاپ دوطرفه کارت / Print both sides</button></div><section class="preview">
+@media print{html,body{width:85.6mm;margin:0;padding:0;background:#fff}.wrap{width:85.6mm;margin:0}.tools,.hint{display:none!important}.preview{display:block}.card{width:85.6mm;height:54mm;aspect-ratio:auto;border-radius:0;box-shadow:none;break-after:page;page-break-after:always;print-color-adjust:exact;-webkit-print-color-adjust:exact}.card:last-child{break-after:auto;page-break-after:auto}}</style></head><body><main class="wrap"><div class="tools"><button class="btn" onclick="window.print()">چاپ دوطرفه کارت / Print both sides</button></div><section class="preview">
    <article id="front" class="card hidden"><header class="head"><img id="logoFa" class="logo" alt="لوگوی آریا"><div class="brand"><strong>باشگاه بسکتبال آریا</strong><small>کارت هویت بازیکن</small></div></header><div class="front-main"><img id="photo" class="portrait" alt="عکس بازیکن"><div class="front-info" dir="rtl" lang="fa"><div class="field name-label">نام و تخلص:</div><h1 id="nameFa" dir="rtl"></h1><div class="field"><b>نام کلپ:</b> باشگاه بسکتبال آریا</div><div class="field"><b>فدراسیون مربوطه:</b> فدراسیون بسکتبال افغانستان</div><div class="field"><b>موقف بازیکن:</b> <span id="roleFa"></span></div></div></div><footer class="foot"><span>هرات، افغانستان</span><span class="serial" id="serialFa"></span><span>ختم اعتبار: <b id="expiryFa"></b></span></footer></article>
    <article id="back" class="card back hidden"><header class="head"><img id="logoEn" class="logo" alt="Aria logo"><div class="brand"><strong>ARIA BASKETBALL CLUB</strong><small>OFFICIAL PLAYER IDENTIFICATION CARD</small></div></header><div class="back-content"><div class="back-fields"><h2>PLAYER DETAILS</h2><div class="en-field"><span>Full name</span><strong id="nameEn"></strong></div><div class="en-field"><span>Club</span><strong>Aria Basketball Club</strong></div><div class="en-field"><span>Federation</span><strong>Basketball</strong></div><div class="en-field"><span>Position / Role</span><strong id="roleEn"></strong></div><div class="en-field"><span>Card number</span><strong id="serialEn"></strong></div></div><img id="qr" class="qr" alt="Scan to verify player profile"></div><footer class="validity"><span>Issue date: <strong id="issuedEn"></strong></span><span>Expiry date: <strong id="expiryEn"></strong></span><span id="validStatus"></span></footer></article></section><p class="hint" id="hint">روی کارت به دری و پشت کارت به انگلیسی چاپ می‌شود. برای چاپ دوطرفه، گزینه چاپ پشت‌ورو را فعال کنید.</p><p id="error" class="error hidden">مشخصات بازیکن پیدا نشد.</p></main><script>
    const playerId=${JSON.stringify(playerId)};const $=id=>document.getElementById(id);const put=(id,v)=>$(id).textContent=v||"—";
