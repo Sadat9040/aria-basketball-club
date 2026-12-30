@@ -88,6 +88,23 @@ footer{padding:32px}
   <div class="field full"><label for="authPassword">رمز عبور</label><input id="authPassword" type="password" autocomplete="current-password" required minlength="12"></div>
   <div class="field full" id="bootstrapField" hidden><label for="bootstrapKey">کلید مدیریتی فعلی فقط برای فعال‌سازی نخستین حساب</label><input id="bootstrapKey" type="password" autocomplete="off"></div>
  </div><div class="actions"><button class="btn primary" id="authSubmit" type="submit">ورود</button></div></form>
+ <section id="twoFactorPanel" hidden style="margin-top:18px;padding-top:16px;border-top:1px solid var(--line)">
+  <h2 style="font-size:17px">تأیید هویت دومرحله‌ای</h2>
+  <p class="hint" id="twoFactorHelp">برای محافظت از حساب مدیریت، برنامه Authenticator را وصل کنید.</p>
+  <div id="twoFactorSetupBox" hidden class="notice" style="margin:12px 0">
+   <strong>کلید راه‌اندازی شما</strong>
+   <p class="hint">این کلید را در Google Authenticator، Microsoft Authenticator یا برنامه مشابه به‌صورت دستی اضافه کنید.</p>
+   <p id="twoFactorSecret" dir="ltr" style="font-weight:800;letter-spacing:2px;overflow-wrap:anywhere"></p>
+   <p class="hint">نام حساب: Aria Basketball Club · نوع کد: ۶ رقمی و هر ۳۰ ثانیه تازه می‌شود.</p>
+  </div>
+  <form id="twoFactorCodeForm"><div class="field full"><label for="twoFactorCode">کد شش‌رقمی برنامه</label><input id="twoFactorCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required></div><div class="actions"><button class="btn primary" id="twoFactorSubmit" type="submit">تأیید و ادامه</button></div></form>
+  <form id="twoFactorRecoveryForm" hidden style="margin-top:12px"><div class="field full"><label for="twoFactorRecoveryCode">کد بازیابی یک‌بارمصرف</label><input id="twoFactorRecoveryCode" autocomplete="off" dir="ltr" maxlength="24"></div><div class="actions"><button class="btn secondary" type="submit">استفاده از کد بازیابی</button></div></form>
+  <div id="twoFactorRecoveryCodes" hidden style="margin-top:14px">
+   <p class="hint"><strong>کدهای بازیابی را اکنون ذخیره کنید.</strong> هر کد فقط یک‌بار قابل استفاده است و بعداً دوباره نمایش داده نمی‌شود.</p>
+   <pre id="twoFactorRecoveryList" dir="ltr" style="white-space:pre-wrap;background:#f4f6fa;padding:12px;border-radius:10px;font-size:14px"></pre>
+   <div class="actions"><button type="button" class="btn secondary" id="copyTwoFactorCodes">کاپی کدها</button><button type="button" class="btn primary" id="twoFactorContinue">کدها را ذخیره کردم؛ ادامه</button></div>
+  </div>
+ </section>
  <div class="actions" style="margin-top:10px"><button class="btn secondary" id="showRecovery" type="button">رمز عبور را فراموش کرده‌اید؟</button></div>
  <section id="recoveryPanel" hidden style="margin-top:18px;padding-top:16px;border-top:1px solid var(--line)">
   <h2 style="font-size:15px">بازیابی رمز مدیر اصلی</h2>
