@@ -72,13 +72,18 @@ jobs:
           const end = worker.indexOf('function twoFactorCookie');
           if (start < 0 || end < 0) throw new Error('TOTP helpers were not found.');
           const source = worker.slice(start, end) + ';globalThis.__totpStep = totpStep;';
-          const context = { crypto: webcrypto, TextEncoder, TextDecoder, Uint8Array, Math, String, Number };
+          const bytesToHex = bytes => Array.from(new Uint8Array(bytes), value => value.toString(16).padStart(2, '0')).join('');
+          const context = { crypto: webcrypto, TextEncoder, TextDecoder, Uint8Array, Math, String, Number, bytesToHex };
           vm.runInNewContext(source, context);
           const secret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
           const valid = await context.__totpStep(secret, '287082', 1);
           const invalid = await context.__totpStep(secret, '000000', 1);
           if (valid !== 1 || invalid !== null) throw new Error('RFC 6238 TOTP verification failed.');
-          console.log('RFC 6238 SHA-1 six-digit test vector passed.');
+          const env = { ADMIN_API_KEY: 'test-only-high-entropy-key-0123456789abcdef' };
+          const encrypted = await context.encryptTotpSecret(secret, env);
+          const decrypted = await context.decryptTotpSecret(encrypted, env);
+          if (decrypted !== secret) throw new Error('AES-GCM TOTP seed encryption round-trip failed.');
+          console.log('RFC 6238 TOTP vector and AES-GCM/HKDF seed encryption round-trip passed.');
           NODE
 
       - name: Test all D1 migrations against legacy club data
