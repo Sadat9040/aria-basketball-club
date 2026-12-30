@@ -483,7 +483,7 @@ async function loadActivityLog(){
 }
 document.getElementById('refreshActivityButton').addEventListener('click',loadActivityLog);
 const originalOpenAdminSection=openAdminSection;
-openAdminSection=function(name){if((name==='activity'||name==='trash'||name==='users')&&currentUser?.role!=='owner')return;originalOpenAdminSection(name);if(name==='activity'&&currentUser?.role==='owner')loadActivityLog();if(name==='trash'&&currentUser?.role==='owner')loadTrash();if(name==='messages')loadContactMessages();};
+openAdminSection=function(name){if((name==='activity'||name==='trash'||name==='users'||name==='backup')&&currentUser?.role!=='owner')return;originalOpenAdminSection(name);if(name==='activity'&&currentUser?.role==='owner')loadActivityLog();if(name==='trash'&&currentUser?.role==='owner')loadTrash();if(name==='messages')loadContactMessages();};
 
 document.getElementById('downloadBackupButton').addEventListener('click',()=>{
  const button=document.getElementById('downloadBackupButton'),message=document.getElementById('backupMessage');
@@ -788,7 +788,7 @@ document.addEventListener('click',function(event){
  event.preventDefault();
  const section=button.getAttribute('data-open-section');
  if(!section)return;
- if(section==='users')return; // Owner access is handled by the authenticated primary menu handler.
+ if(['users','backup','activity','trash'].includes(section))return; // Owner-only sections are handled by the authenticated primary menu handler.
  document.querySelectorAll('[data-admin-section]').forEach(function(panel){
   panel.hidden=panel.getAttribute('data-admin-section')!==section;
  });
