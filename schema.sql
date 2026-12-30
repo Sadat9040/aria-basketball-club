@@ -116,3 +116,11 @@ CREATE TABLE IF NOT EXISTS academy_applications (
  FOREIGN KEY(program_id) REFERENCES academy_programs(id) ON DELETE SET NULL
 );
 CREATE INDEX IF NOT EXISTS idx_academy_applications_status ON academy_applications(status,created_at);
+
+
+-- Anonymous aggregate page-view counts. No visitor identifiers are stored.
+CREATE TABLE IF NOT EXISTS site_analytics_daily (
+ day TEXT NOT NULL, section TEXT NOT NULL, views INTEGER NOT NULL DEFAULT 0,
+ PRIMARY KEY(day,section)
+);
+CREATE INDEX IF NOT EXISTS idx_site_analytics_day ON site_analytics_daily(day);
