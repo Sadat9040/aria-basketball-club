@@ -694,7 +694,7 @@ export default {
     if(!user||user.totp_enabled!==1||user.role!=="owner") return json({error:"دانلود نسخه پشتیبان فقط برای مدیر اصلی با تأیید دومرحله‌ای فعال است."},403);
     try {
      const {results:listed=[]}=await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all();
-     const excluded=new Set(["admin_users","admin_sessions","admin_login_attempts"]);
+     const excluded=new Set(["admin_users","admin_sessions","admin_login_attempts","admin_login_challenges","admin_totp_recovery_codes"]);
      const tables={};
      for(const item of listed){
       const name=String(item.name||"");
