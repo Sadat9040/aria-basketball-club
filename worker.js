@@ -82,7 +82,7 @@ function base32Encode(bytes){
 }
 function base32Decode(text){
  const alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";let bits=0,value=0,out=[];
- for(const c of String(text).toUpperCase().replace(/=|\\s/g,"")){const n=alphabet.indexOf(c);if(n<0)throw new Error("Invalid base32");value=(value<<5)|n;bits+=5;if(bits>=8){out.push((value>>>(bits-8))&255);bits-=8;}}
+ for(const c of String(text).toUpperCase().replace(/=|\s/g,"")){const n=alphabet.indexOf(c);if(n<0)throw new Error("Invalid base32");value=(value<<5)|n;bits+=5;if(bits>=8){out.push((value>>>(bits-8))&255);bits-=8;}}
  return new Uint8Array(out);
 }
 async function totpEncryptionKey(env){
@@ -104,7 +104,7 @@ async function decryptTotpSecret(value,env){
  return new TextDecoder().decode(plain);
 }
 async function totpStep(secret,code,nowStep=Math.floor(Date.now()/30000)){
- const clean=String(code||"").replace(/\\s|-/g,"");if(!/^\\d{6}$/.test(clean))return null;
+ const clean=String(code||"").replace(/\s|-/g,"");if(!/^\d{6}$/.test(clean))return null;
  const key=await crypto.subtle.importKey("raw",base32Decode(secret),{name:"HMAC",hash:"SHA-1"},false,["sign"]);
  for(const step of [nowStep-1,nowStep,nowStep+1]){
   const msg=new Uint8Array(8);let n=step;for(let i=7;i>=0;i--){msg[i]=n&255;n=Math.floor(n/256);}
