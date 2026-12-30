@@ -132,7 +132,13 @@ export default {
     const existing=await env.DB.prepare("SELECT id FROM admin_users WHERE role='owner' LIMIT 1").first();
     if(existing)return json({error:"حساب مدیر اصلی قبلاً ساخته شده است."},409);
     const d=await request.json();
-    const submittedEmail=String(d.email||"").trim().toLowerCase(); if(submittedEmail!==OWNER_EMAIL)return json({error:"ایمیل واردشده با ایمیل مدیر اصلی در تنظیمات سایت برابر نیست. ایمیل باید "+OWNER_EMAIL+" باشد."},401); const configuredKey=String(env.ADMIN_API_KEY||"").trim(); const suppliedKey=String(d.bootstrapKey||"").trim(); if(!configuredKey)return json({error:"در Worker فعال سایت، Secret با نام دقیق ADMIN_API_KEY تنظیم نشده است. آن را در تنظیمات خود Worker اضافه کنید."},500); if(!suppliedKey || suppliedKey!==configuredKey)return json({error:"کلید واردشده با Secret فعال ADMIN_API_KEY در Worker یکسان نیست. مقدار Secret را تغییر ندهید؛ ابتدا مطمئن شوید در همان Worker با نام دقیق ADMIN_API_KEY ثبت شده است."},401);
+    const submittedEmail=String(d.email||"").trim().toLowerCase(),ip=request.headers.get("CF-Connecting-IP")||"unknown";
+    const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM admin_login_attempts WHERE email=? AND ip_address=? AND attempted_at>datetime('now','-15 minutes') AND success=0").bind(submittedEmail,ip).first();
+    if((recent?.n||0)>=5)return json({error:"تلاش‌های فعال‌سازی زیاد بوده است. ۱۵ دقیقه بعد دوباره تلاش کنید."},429);
+    const configuredKey=String(env.ADMIN_API_KEY||"").trim(),suppliedKey=String(d.bootstrapKey||"").trim();
+    if(!configuredKey)return json({error:"در Worker فعال سایت، Secret با نام دقیق ADMIN_API_KEY تنظیم نشده است. آن را در تنظیمات خود Worker اضافه کنید."},500);
+    if(submittedEmail!==OWNER_EMAIL){await env.DB.prepare("INSERT INTO admin_login_attempts(email,ip_address,success) VALUES(?,?,0)").bind(submittedEmail,ip).run();return json({error:"ایمیل واردشده با ایمیل مدیر اصلی در تنظیمات سایت برابر نیست. ایمیل باید "+OWNER_EMAIL+" باشد."},401);}
+    if(!suppliedKey||suppliedKey!==configuredKey){await env.DB.prepare("INSERT INTO admin_login_attempts(email,ip_address,success) VALUES(?,?,0)").bind(submittedEmail,ip).run();return json({error:"کلید واردشده با Secret فعال ADMIN_API_KEY در Worker یکسان نیست. مقدار Secret را تغییر ندهید؛ ابتدا مطمئن شوید در همان Worker با نام دقیق ADMIN_API_KEY ثبت شده است."},401);}
     if(typeof d.password!=="string"||d.password.length<12)return json({error:"رمز عبور باید حداقل ۱۲ حرف داشته باشد."},400);
     const salt=randomToken(16),hash=await passwordHash(d.password,salt),id=crypto.randomUUID();
     await env.DB.prepare("INSERT INTO admin_users(id,email,password_hash,password_salt,role,active) VALUES(?,?,?,?,'owner',1)").bind(id,OWNER_EMAIL,hash,salt).run();
@@ -161,12 +167,13 @@ export default {
     try {
      if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
      const d=await request.json();
-     const email=String(d.email||"").trim().toLowerCase();
-     const configuredKey=String(env.ADMIN_API_KEY||"").trim();
-     const suppliedKey=String(d.recoveryKey||"").trim();
-     if(email!==OWNER_EMAIL)return json({error:"ایمیل مدیر اصلی درست نیست."},401);
+     const email=String(d.email||"").trim().toLowerCase(),ip=request.headers.get("CF-Connecting-IP")||"unknown";
+     const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM admin_login_attempts WHERE email=? AND ip_address=? AND attempted_at>datetime('now','-15 minutes') AND success=0").bind(email,ip).first();
+     if((recent?.n||0)>=5)return json({error:"تلاش‌های بازیابی زیاد بوده است. ۱۵ دقیقه بعد دوباره تلاش کنید."},429);
+     const configuredKey=String(env.ADMIN_API_KEY||"").trim(),suppliedKey=String(d.recoveryKey||"").trim();
      if(!configuredKey)return json({error:"کلید ADMIN_API_KEY در تنظیمات Worker موجود نیست."},500);
-     if(!suppliedKey||suppliedKey!==configuredKey)return json({error:"کلید بازیابی با ADMIN_API_KEY برابر نیست."},401);
+     if(email!==OWNER_EMAIL){await env.DB.prepare("INSERT INTO admin_login_attempts(email,ip_address,success) VALUES(?,?,0)").bind(email,ip).run();return json({error:"ایمیل مدیر اصلی درست نیست."},401);}
+     if(!suppliedKey||suppliedKey!==configuredKey){await env.DB.prepare("INSERT INTO admin_login_attempts(email,ip_address,success) VALUES(?,?,0)").bind(email,ip).run();return json({error:"کلید بازیابی با ADMIN_API_KEY برابر نیست."},401);}
      if(typeof d.password!=="string"||d.password.length<12)return json({error:"رمز جدید باید حداقل ۱۲ کاراکتر داشته باشد."},400);
      const owner=await env.DB.prepare("SELECT id,email FROM admin_users WHERE role='owner' AND active=1 LIMIT 1").first();
      if(!owner)return json({error:"حساب مدیر اصلی هنوز ساخته نشده است."},404);
