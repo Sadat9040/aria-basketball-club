@@ -429,6 +429,16 @@ document.getElementById('visitorContactForm').addEventListener('submit',async e=
   ];
   const details=document.getElementById('nationalProfileDetails');details.innerHTML='';
   fields.forEach(([label,value])=>{if(value){const row=document.createElement('p');const b=document.createElement('strong');b.textContent=label+' : ';row.append(b,document.createTextNode(value));details.append(row);}});
+  const seasonData=window.ariaSeasonStats;
+  if(seasonData&&Array.isArray(seasonData.players)){
+   const stats=seasonData.players.filter(row=>p.id?row.playerId===p.id:String(row.name||'').trim().toLocaleLowerCase()===String(p.name||'').trim().toLocaleLowerCase()).sort((a,b)=>b.season.localeCompare(a.season));
+   if(stats.length){
+    const section=document.createElement('section');section.style.cssText='margin-top:18px;padding-top:12px;border-top:1px solid rgba(198,154,67,.5)';
+    const heading=document.createElement('h4');heading.textContent=en?'Recorded season statistics':'آمار فصل‌های ثبت‌شده';section.append(heading);
+    stats.forEach(item=>{const line=document.createElement('p');line.textContent=(item.season==='unknown'?(en?'Season not specified':'فصل نامشخص'):item.season)+' · '+(en?'GP: ':'بازی: ')+item.games+' · '+(en?'PTS: ':'امتیاز: ')+item.points+' · '+(en?'PPG: ':'میانگین: ')+item.pointsPerGame+' · '+(en?'REB: ':'ریباند: ')+item.rebounds+' · '+(en?'AST: ':'پاس گل: ')+item.assists;section.append(line);});
+    details.append(section);
+   }
+  }
   modal.hidden=false;
  }
  document.getElementById('nationalModalClose').addEventListener('click',()=>document.getElementById('nationalProfileModal').hidden=true);
