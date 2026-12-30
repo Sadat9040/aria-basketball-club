@@ -170,7 +170,7 @@ footer{padding:32px}
  <div class="table-wrap" style="margin-top:14px"><table><thead><tr><th>نوع اطلاعات</th><th>عنوان</th><th>حذف‌شده توسط</th><th>تاریخ حذف</th><th>عملیات</th></tr></thead><tbody id="trashRows"><tr><td colspan="5">برای دیدن موارد، این بخش را باز کنید.</td></tr></tbody></table></div>
 </section>
 <section class="panel" data-admin-section="membership" id="membershipPanel" style="margin-top:22px">
- <h2>درخواست‌های عضویت کلپ</h2><p class="hint">درخواست‌های ارسال‌شده از صفحه عمومی در این بخش دیده می‌شوند. تأیید درخواست به معنی عضویت قطعی نیست؛ تصمیم نهایی را مدیریت کلپ می‌گیرد.</p>
+ <h2>درخواست‌های عضویت کلپ</h2><p class="hint">«تأیید اولیه» فقط به معنی بررسی و پذیرش ابتدایی درخواست است و عضویت رسمی محسوب نمی‌شود. تنها پس از حضور واقعی شخص و پیوستن او به تیم، وضعیت «پیوسته به تیم» را انتخاب کنید.</p>
  <div class="actions"><button type="button" class="btn secondary" id="refreshMemberships">تازه‌سازی درخواست‌ها</button></div>
  <div class="table-wrap" style="margin-top:14px"><table><thead><tr><th>نام و تماس</th><th>دسته / پُست</th><th>سن و توضیحات</th><th>وضعیت</th><th>تاریخ</th><th>عملیات</th></tr></thead><tbody id="membershipRows"><tr><td colspan="6">برای دیدن درخواست‌ها، تازه‌سازی را بزنید.</td></tr></tbody></table></div>
 </section>
@@ -415,8 +415,8 @@ async function loadMembershipApplications(){
   if(!response.ok)throw new Error(data.error||"بارگیری درخواست‌ها ناموفق بود.");
   if(!data.length){rows.innerHTML='<tr><td colspan="6">هنوز درخواست عضویتی دریافت نشده است.</td></tr>';return;}
   const cats={senior:"بزرگسالان",youth:"جوانان",junior:"نوجوانان",supporter:"حامی"};
-  const statuses={pending:"در انتظار",approved:"تأییدشده",rejected:"ردشده"};
-  rows.innerHTML=data.map(m=>'<tr><td><strong>'+escapeText(m.name)+'</strong><br>'+escapeText(m.phone)+(m.email?'<br>'+escapeText(m.email):'')+'</td><td>'+escapeText(cats[m.category]||m.category)+'<br>'+escapeText(m.position||'—')+'</td><td>'+escapeText(m.age||'—')+'<br>'+escapeText(m.message||'—')+'</td><td>'+escapeText(statuses[m.status]||m.status)+'</td><td>'+escapeText(m.created_at)+'</td><td><select data-membership-status="'+escapeText(m.id)+'"><option value="pending" '+(m.status==="pending"?"selected":"")+'>در انتظار</option><option value="approved" '+(m.status==="approved"?"selected":"")+'>تأیید</option><option value="rejected" '+(m.status==="rejected"?"selected":"")+'>رد</option></select><button class="btn danger" type="button" data-membership-delete="'+escapeText(m.id)+'">حذف</button></td></tr>').join("");
+  const statuses={pending:"در انتظار بررسی",approved:"تأیید اولیه",joined:"پیوسته به تیم",rejected:"ردشده"};
+  rows.innerHTML=data.map(m=>'<tr><td><strong>'+escapeText(m.name)+'</strong><br>'+escapeText(m.phone)+(m.email?'<br>'+escapeText(m.email):'')+'</td><td>'+escapeText(cats[m.category]||m.category)+'<br>'+escapeText(m.position||'—')+'</td><td>'+escapeText(m.age||'—')+'<br>'+escapeText(m.message||'—')+'</td><td>'+escapeText(statuses[m.status]||m.status)+'</td><td>'+escapeText(m.created_at)+'</td><td><select data-membership-status="'+escapeText(m.id)+'"><option value="pending" '+(m.status==="pending"?"selected":"")+'>در انتظار بررسی</option><option value="approved" '+(m.status==="approved"?"selected":"")+'>تأیید اولیه</option><option value="joined" '+(m.status==="joined"?"selected":"")+'>پیوسته به تیم</option><option value="rejected" '+(m.status==="rejected"?"selected":"")+'>رد</option></select><button class="btn danger" type="button" data-membership-delete="'+escapeText(m.id)+'">حذف</button></td></tr>').join("");
  }catch(error){rows.innerHTML='<tr><td colspan="6">'+escapeText(error.message||"خطا در بارگیری")+'</td></tr>';}
 }
 document.getElementById("refreshMemberships").addEventListener("click",loadMembershipApplications);
