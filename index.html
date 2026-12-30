@@ -579,6 +579,8 @@ document.querySelectorAll('.nav-group-title').forEach(function(btn){
  const overlay=document.getElementById('globalSearchOverlay'),open=document.getElementById('globalSearchOpen'),close=document.getElementById('globalSearchClose'),form=document.getElementById('globalSearchForm'),input=document.getElementById('globalSearchInput'),results=document.getElementById('globalSearchResults');
  if(!overlay||!open||!close||!form||!input||!results)return;
  const lang=()=>window.ariaLanguage==='en'?'en':'fa';
+ function syncPlaceholder(){input.placeholder=lang()==='en'?'Search players, matches, news or coaches...':'نام بازیکن، مسابقه، خبر یا مربی...';open.setAttribute('aria-label',lang()==='en'?'Search the website':'جستجوی سایت');}
+ syncPlaceholder();const languageObserver=new MutationObserver(syncPlaceholder);languageObserver.observe(document.documentElement,{attributes:true,attributeFilter:['lang']});const languageButton=document.getElementById('langBtn');if(languageButton)languageButton.addEventListener('click',()=>setTimeout(syncPlaceholder,0));
  const text=(fa,en)=>lang()==='en'?en:fa;
  function show(){overlay.classList.add('is-open');overlay.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';setTimeout(()=>input.focus(),30);}
  function hide(){overlay.classList.remove('is-open');overlay.setAttribute('aria-hidden','true');document.body.style.overflow='';open.focus();}
