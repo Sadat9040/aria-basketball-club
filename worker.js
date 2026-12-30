@@ -115,6 +115,14 @@ async function ensurePlayerSchema(env){
  return playerSchemaReady;
 }
 
+async function ensureMembershipSchema(env){
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS membership_applications (id TEXT PRIMARY KEY,name TEXT NOT NULL,phone TEXT NOT NULL,email TEXT NOT NULL DEFAULT '',category TEXT NOT NULL,position TEXT NOT NULL DEFAULT '',age TEXT NOT NULL DEFAULT '',message TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+ const info=await env.DB.prepare("PRAGMA table_info(membership_applications)").all();
+ if(!(info.results||[]).some(row=>row.name==="player_id")){
+  try{await env.DB.prepare("ALTER TABLE membership_applications ADD COLUMN player_id TEXT").run();}
+  catch(error){const refreshed=await env.DB.prepare("PRAGMA table_info(membership_applications)").all();if(!(refreshed.results||[]).some(row=>row.name==="player_id"))throw error;}
+ }
+}
 export default {
  async fetch(request, env) {
   const url=new URL(request.url);
@@ -334,7 +342,7 @@ export default {
      if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return json({error:"ایمیل معتبر نیست."},400);
      if(age&&(!/^\d{1,2}$/.test(age)||Number(age)<6||Number(age)>99))return json({error:"سن باید بین ۶ تا ۹۹ باشد."},400);
      if(!d.consent)return json({error:"برای ارسال درخواست، موافقت با بررسی معلومات الزامی است."},400);
-     await env.DB.prepare("CREATE TABLE IF NOT EXISTS membership_applications (id TEXT PRIMARY KEY,name TEXT NOT NULL,phone TEXT NOT NULL,email TEXT NOT NULL DEFAULT '',category TEXT NOT NULL,position TEXT NOT NULL DEFAULT '',age TEXT NOT NULL DEFAULT '',message TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+     await ensureMembershipSchema(env);
      const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM membership_applications WHERE created_at>=datetime('now','-10 minutes') AND phone=?").bind(phone).first();
      if((recent?.n||0)>=2)return json({error:"درخواست شما قبلاً ثبت شده است؛ لطفاً بعداً تلاش کنید."},429);
      await env.DB.prepare("INSERT INTO membership_applications(id,name,phone,email,category,position,age,message) VALUES(?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),name,phone,email,category,position,age,message).run();
@@ -343,18 +351,44 @@ export default {
    }
    if(url.pathname==="/api/admin/membership-applications" && request.method==="GET"){
     if(!(await authorized(request,env)))return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
-    await env.DB.prepare("CREATE TABLE IF NOT EXISTS membership_applications (id TEXT PRIMARY KEY,name TEXT NOT NULL,phone TEXT NOT NULL,email TEXT NOT NULL DEFAULT '',category TEXT NOT NULL,position TEXT NOT NULL DEFAULT '',age TEXT NOT NULL DEFAULT '',message TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
-    const {results=[]}=await env.DB.prepare("SELECT id,name,phone,email,category,position,age,message,status,created_at FROM membership_applications ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END,created_at DESC LIMIT 500").all();return json(results);
+    await ensureMembershipSchema(env);
+    const {results=[]}=await env.DB.prepare("SELECT id,name,phone,email,category,position,age,message,status,created_at,player_id FROM membership_applications ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END,created_at DESC LIMIT 500").all();return json(results);
+   }
+   if(url.pathname.startsWith("/api/admin/membership-applications/") && url.pathname.endsWith("/convert") && request.method==="POST"){
+    if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
+    const user=await authorized(request,env);if(!user)return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
+    await ensurePlayerSchema(env);
+     await ensureMembershipSchema(env);
+    const id=decodeURIComponent(url.pathname.split("/").slice(-2,-1)[0]);
+    const application=await env.DB.prepare("SELECT * FROM membership_applications WHERE id=?").bind(id).first();
+    if(!application)return json({error:"درخواست عضویت پیدا نشد."},404);
+    if(application.player_id){
+     const linked=await env.DB.prepare("SELECT id FROM players WHERE id=?").bind(application.player_id).first();
+     if(linked)return json({ok:true,id:linked.id,alreadyConverted:true});
+     return json({error:"پیوند بازیکن قبلی پیدا نشد؛ برای جلوگیری از پروفایل تکراری، نیاز به بررسی مدیر دارد."},409);
+    }
+    if(application.status!=="approved")return json({error:"ابتدا درخواست را تأیید اولیه کنید."},409);
+    if(!["senior","youth","junior"].includes(application.category))return json({error:"درخواست حامی به پروفایل بازیکن تبدیل نمی‌شود؛ فقط درخواست بازیکنان بزرگ‌سالان، جوانان و نوجوانان قابل تبدیل است."},400);
+    const duplicate=await env.DB.prepare("SELECT id FROM players WHERE lower(trim(name))=lower(trim(?)) AND category=? LIMIT 1").bind(application.name,application.category).first();
+    if(duplicate)return json({error:"بازیکنی با همین نام و کتگوری قبلاً ثبت شده است. برای جلوگیری از پروفایل تکراری، ابتدا پروفایل موجود را بررسی کنید."},409);
+    const playerId=crypto.randomUUID();
+    const insert=env.DB.prepare("INSERT INTO players (id,name,name_en,category,position,position_en,status,national_team_verified,created_at,updated_at,card_number,card_issued_at,card_expires_at) SELECT ?,name,'',category,position,'','current',0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,(SELECT COALESCE(MAX(card_number),0)+1 FROM players),date('now'),date('now','+1 year') FROM membership_applications WHERE id=? AND status='approved' AND player_id IS NULL AND category IN ('senior','youth','junior') AND NOT EXISTS(SELECT 1 FROM players existing WHERE lower(trim(existing.name))=lower(trim(membership_applications.name)) AND existing.category=membership_applications.category)").bind(playerId,id);
+    const link=env.DB.prepare("UPDATE membership_applications SET player_id=?,status='joined' WHERE id=? AND status='approved' AND player_id IS NULL AND EXISTS(SELECT 1 FROM players WHERE id=?)").bind(playerId,id,playerId);
+    await env.DB.batch([insert,link]);
+    const linked=await env.DB.prepare("SELECT player_id,status FROM membership_applications WHERE id=?").bind(id).first();
+    if(!linked || linked.player_id!==playerId || linked.status!=="joined")return json({error:"تبدیل انجام نشد؛ درخواست یا وضعیت آن تغییر کرده است. فهرست را تازه‌سازی کنید."},409);
+    await writeAudit(request,env,"create","player",playerId,"درخواست عضویت به پروفایل بازیکن تبدیل شد: "+application.name);
+    return json({ok:true,id:playerId});
    }
    if(url.pathname.startsWith("/api/admin/membership-applications/") && request.method==="PATCH"){
     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
     if(!(await authorized(request,env)))return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
     let d;try{d=await request.json();}catch{return json({error:"معلومات نامعتبر است."},400);}
-    if(!["pending","approved","joined","rejected"].includes(d.status))return json({error:"وضعیت نامعتبر است."},400);
+    if(!["pending","approved","rejected"].includes(d.status))return json({error:"برای پیوستن رسمی، درخواست تأییدشده را با دکمه «تبدیل به بازیکن» به پروفایل تبدیل کنید."},400);
     const id=decodeURIComponent(url.pathname.split("/").pop());
-    const result=await env.DB.prepare("UPDATE membership_applications SET status=? WHERE id=?").bind(d.status,id).run();
+    const result=await env.DB.prepare("UPDATE membership_applications SET status=? WHERE id=? AND player_id IS NULL AND status!='joined'").bind(d.status,id).run();
     await writeAudit(request,env,"update","membership_application",id,"وضعیت درخواست عضویت تغییر کرد: "+d.status);
-    return json({ok:true,changes:result.meta?.changes||0});
+    return (result.meta?.changes||0)>0?json({ok:true,changes:result.meta.changes}):json({error:"درخواست پیدا نشد یا قبلاً به بازیکن تبدیل شده است."},409);
    }
    if(url.pathname.startsWith("/api/admin/membership-applications/") && request.method==="DELETE"){
     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
@@ -533,7 +567,7 @@ export default {
    if(url.pathname==="/api/admin/dashboard" && request.method==="GET"){
     if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS contact_messages (id TEXT PRIMARY KEY,name TEXT NOT NULL,email TEXT NOT NULL,subject TEXT NOT NULL,message TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'unread',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
-     await env.DB.prepare("CREATE TABLE IF NOT EXISTS membership_applications (id TEXT PRIMARY KEY,name TEXT NOT NULL,phone TEXT NOT NULL,email TEXT NOT NULL DEFAULT '',category TEXT NOT NULL,position TEXT NOT NULL DEFAULT '',age TEXT NOT NULL DEFAULT '',message TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+     await ensureMembershipSchema(env);
     const [players,announcements,coaches,referees,teams,matches,achievements,news,gallery,staff,history,unreadMessages,pendingMemberships]=await Promise.all([
      env.DB.prepare("SELECT COUNT(*) AS n FROM players").first(),
      env.DB.prepare("SELECT COUNT(*) AS n FROM tournament_announcements").first(),

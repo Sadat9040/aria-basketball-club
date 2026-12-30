@@ -416,9 +416,13 @@ async function loadMembershipApplications(){
   const response=await fetch("../api/admin/membership-applications",{cache:"no-store"}),data=await response.json();
   if(!response.ok)throw new Error(data.error||"بارگیری درخواست‌ها ناموفق بود.");
   if(!data.length){rows.innerHTML='<tr><td colspan="6">هنوز درخواست عضویتی دریافت نشده است.</td></tr>';return;}
-  const cats={senior:"بزرگسالان",youth:"جوانان",junior:"نوجوانان",supporter:"حامی"};
-  const statuses={pending:"در انتظار بررسی",approved:"تأیید اولیه",joined:"پیوسته به تیم",rejected:"ردشده"};
-  rows.innerHTML=data.map(m=>'<tr><td><strong>'+escapeText(m.name)+'</strong><br>'+escapeText(m.phone)+(m.email?'<br>'+escapeText(m.email):'')+'</td><td>'+escapeText(cats[m.category]||m.category)+'<br>'+escapeText(m.position||'—')+'</td><td>'+escapeText(m.age||'—')+'<br>'+escapeText(m.message||'—')+'</td><td>'+escapeText(statuses[m.status]||m.status)+'</td><td>'+escapeText(m.created_at)+'</td><td><select data-membership-status="'+escapeText(m.id)+'"><option value="pending" '+(m.status==="pending"?"selected":"")+'>در انتظار بررسی</option><option value="approved" '+(m.status==="approved"?"selected":"")+'>تأیید اولیه</option><option value="joined" '+(m.status==="joined"?"selected":"")+'>پیوسته به تیم</option><option value="rejected" '+(m.status==="rejected"?"selected":"")+'>رد</option></select><button class="btn danger" type="button" data-membership-delete="'+escapeText(m.id)+'">حذف</button></td></tr>').join("");
+  const cats={senior:"بزرگ‌سالان",youth:"جوانان",junior:"نوجوانان",supporter:"حامی"};
+  const statuses={pending:"در انتظار بررسی",approved:"تأیید اولیه",joined:"عضو کلپ",rejected:"ردشده"};
+  rows.innerHTML=data.map(m=>{
+   const canConvert=m.status==="approved"&&!m.player_id&&["senior","youth","junior"].includes(m.category);
+   const playerLink=m.player_id?'<a class="btn secondary" target="_blank" rel="noopener" href="../player/'+encodeURIComponent(m.player_id)+'">مشاهده / کارت بازیکن</a>':(canConvert?'<button class="btn primary" type="button" data-membership-convert="'+escapeText(m.id)+'">تبدیل به بازیکن</button>':(m.status==="approved"&&m.category==="supporter"?' <small>درخواست حامی؛ قابل تبدیل به بازیکن نیست.</small>':''));
+   return '<tr><td><strong>'+escapeText(m.name)+'</strong><br>'+escapeText(m.phone)+(m.email?'<br>'+escapeText(m.email):'')+'</td><td>'+escapeText(cats[m.category]||m.category)+'<br>'+escapeText(m.position||'—')+'</td><td>'+escapeText(m.age||'—')+'<br>'+escapeText(m.message||'—')+'</td><td>'+escapeText(statuses[m.status]||m.status)+'</td><td>'+escapeText(m.created_at)+'</td><td><select data-membership-status="'+escapeText(m.id)+'" '+(m.player_id||m.status==="joined"?'disabled':'')+'><option value="pending" '+(m.status==="pending"?"selected":"")+'>در انتظار بررسی</option><option value="approved" '+(m.status==="approved"?"selected":"")+'>تأیید اولیه</option><option value="rejected" '+(m.status==="rejected"?"selected":"")+'>رد</option></select>'+playerLink+' <button class="btn danger" type="button" data-membership-delete="'+escapeText(m.id)+'">حذف</button></td></tr>';
+  }).join("");
  }catch(error){rows.innerHTML='<tr><td colspan="6">'+escapeText(error.message||"خطا در بارگیری")+'</td></tr>';}
 }
 document.getElementById("refreshMemberships").addEventListener("click",loadMembershipApplications);
@@ -427,9 +431,22 @@ document.getElementById("membershipRows").addEventListener("change",async e=>{
  try{const r=await fetch("../api/admin/membership-applications/"+encodeURIComponent(select.dataset.membershipStatus),{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({status:select.value})});const d=await r.json();if(!r.ok)throw new Error(d.error||"ذخیره وضعیت ناموفق بود.");await loadMembershipApplications();}catch(error){alert(error.message||"خطا");}
 });
 document.getElementById("membershipRows").addEventListener("click",async e=>{
+ const convert=e.target.closest("[data-membership-convert]");
+ if(convert){
+  if(!confirm("این درخواست تأییدشده به پروفایل رسمی بازیکن تبدیل شود؟ شماره کارت به‌صورت خودکار ساخته می‌شود."))return;
+  convert.disabled=true;convert.textContent="در حال تبدیل...";
+  try{
+   const r=await fetch("../api/admin/membership-applications/"+encodeURIComponent(convert.dataset.membershipConvert)+"/convert",{method:"POST",headers:{"content-type":"application/json"}});
+   const d=await r.json();if(!r.ok)throw new Error(d.error||"تبدیل درخواست ناموفق بود.");
+   await loadMembershipApplications();loadDashboardStats().catch(()=>{});
+   alert("درخواست با موفقیت به پروفایل بازیکن تبدیل شد. شماره کارت به‌صورت خودکار اختصاص یافت.");
+  }catch(error){convert.disabled=false;convert.textContent="تبدیل به بازیکن";alert(error.message||"خطا");}
+  return;
+ }
  const b=e.target.closest("[data-membership-delete]");if(!b)return;if(!confirm("این درخواست حذف شود؟"))return;
  try{const r=await fetch("../api/admin/membership-applications/"+encodeURIComponent(b.dataset.membershipDelete),{method:"DELETE"});const d=await r.json();if(!r.ok)throw new Error(d.error||"حذف ناموفق بود.");await loadMembershipApplications();}catch(error){alert(error.message||"خطا");}
 });
+
 async function loadContactMessages(){
  loadDashboardStats().catch(e=>console.warn(e));
  const rows=document.getElementById("contactMessageRows");rows.innerHTML='<tr><td colspan="5">در حال بارگیری...</td></tr>';
