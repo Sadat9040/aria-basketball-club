@@ -538,7 +538,7 @@ fetch('/api/club-content').then(r=>{if(!r.ok)throw new Error('no content');retur
 <script>
 /* Organize the public homepage into a visitor-first sequence. */
 (function(){
-  var order=['home','about','values','teams','players','national-players','matches','standings','club-news','records','staff','gallery','history','contact'];
+  var order=['home','about','values','teams','academy','players','national-players','matches','standings','club-news','records','staff','gallery','history','contact'];
   var main=document.querySelector('main');
   if(!main)return;
   order.forEach(function(id){
