@@ -340,7 +340,7 @@ export default {
     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
     if(!(await authorized(request,env)))return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
     let d;try{d=await request.json();}catch{return json({error:"معلومات نامعتبر است."},400);}
-    if(!["pending","approved","rejected"].includes(d.status))return json({error:"وضعیت نامعتبر است."},400);
+    if(!["pending","approved","joined","rejected"].includes(d.status))return json({error:"وضعیت نامعتبر است."},400);
     const id=decodeURIComponent(url.pathname.split("/").pop());
     const result=await env.DB.prepare("UPDATE membership_applications SET status=? WHERE id=?").bind(d.status,id).run();
     await writeAudit(request,env,"update","membership_application",id,"وضعیت درخواست عضویت تغییر کرد: "+d.status);
