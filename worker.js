@@ -250,7 +250,17 @@ export default {
     try{
      const owner=await env.DB.prepare("SELECT id FROM admin_users WHERE role='owner' AND active=1 LIMIT 1").first();
      const user=await sessionUser(request,env);
-     return json({ok:true,setupRequired:!owner,user:user?{email:user.email,role:user.role,twoFactorEnabled:user.totp_enabled===1}:null});
+     // Safe diagnostics: never return or log the secret or its length.
+     const configured=typeof env.ADMIN_API_KEY==="string" && env.ADMIN_API_KEY.trim().length>0;
+     let encryptionReady=false, secretLengthValid=false;
+     if(configured){
+      secretLengthValid=env.ADMIN_API_KEY.trim().length>=24;
+      if(secretLengthValid){
+       try{await totpEncryptionKey(env);encryptionReady=true;}
+       catch(error){console.error("admin_totp_key_diagnostic_failed",String(error?.name||"Error"));}
+      }
+     }
+     return json({ok:true,setupRequired:!owner,user:user?{email:user.email,role:user.role,twoFactorEnabled:user.totp_enabled===1}:null,totpDiagnostics:{adminApiKeyConfigured:configured,secretLengthValid,encryptionKeyDerivationReady:encryptionReady}});
     }catch(error){
      console.error("admin_auth_status_failed",error);
      return json({ok:false,error:"وضعیت ورود مدیر از دیتابیس خوانده نشد. اتصال D1 و جدول‌های امنیتی را بررسی کنید.",diagnostic:"AUTH_STATUS_READ_FAILED"},503);
