@@ -888,4 +888,18 @@ document.querySelectorAll('.nav-group-title').forEach(function(btn){
  dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close();});
  dialog.addEventListener('close',()=>{image.removeAttribute('src');image.alt='';caption.textContent='';});
 })();
+</script><script>
+/* Privacy-friendly aggregate analytics: section and daily totals only. */
+(function(){
+ const allowed=new Set(['home','about','values','teams','academy','players','national-players','matches','standings','club-news','records','staff','gallery','history','faq','contact']);
+ let last='';
+ function record(){
+  const path=location.pathname;
+  let section=path.startsWith('/player/')?'player-profile':(location.hash.replace(/^#/,'')||'home');
+  if(!allowed.has(section)&&section!=='player-profile')return;
+  if(section===last)return;last=section;
+  fetch('/api/analytics/view',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({section}),keepalive:true}).catch(()=>{});
+ }
+ record();window.addEventListener('hashchange',record);
+})();
 </script></body></html>
