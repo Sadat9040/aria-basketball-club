@@ -18,14 +18,14 @@ Legend: Existing = implemented in the current codebase. Partial = a foundation e
 | 8 | Photo/video gallery | Partial — multiple image uploads, embedded/hosted video playback, accessible full-screen viewer and bilingual named albums implemented in PR #57 | Remaining: optional album cover/ordering controls, responsive/lazy-media and device QA. |
 | 9 | Coaches and management | Structured bilingual profiles implemented; approved content and QA remain | Admin supports separate bilingual structured profiles for coaches, referees and club staff, including role, department, service years, responsibilities, experience, education, certificates and achievements; public profiles display available verified fields. Real biographies, roles and photos must be supplied and approved by the club. Remaining: management taxonomy review and responsive/accessibility QA. |
 | 10 | Academy | Partial — core workflow implemented | Public bilingual programme cards and application form; private programme CRUD and application review/status workflow. Remaining: club-approved programmes, schedule details, coach assignments, and mobile/desktop end-to-end QA. |
-| 11 | Membership and fans | Partial | Existing player membership is not a fan account/newsletter system. Add optional fan signup, preferences, opt-in newsletter and event notifications with consent. |
+| 11 | Membership and fans | Partial | Existing player membership is not a fan account/newsletter system. Fan signup and double opt-in email remain blocked until a verified sender domain and email provider are configured; no Cloudflare DNS zone/custom domain is currently attached to this account. Do not collect newsletter subscriptions without working confirmation and unsubscribe delivery. |
 | 12 | Sponsors and partners | Partial — sponsor profile cards and safe HTTPS website links supported | Add approved sponsor details, logo/media, partnership opportunity content and complete sponsor enquiry workflow. |
 | 13 | Contact | Partial — contact form, bilingual FAQ and sponsor enquiry entry point implemented | Verify approved address/map/social links and complete spam/security regression. |
 | 14 | Dari and English | Partial — bilingual public navigation, FAQ and core modules implemented | Complete page-by-page dynamic-field, persistence, RTL/LTR, validation/error and language metadata QA on real devices. |
-| 15 | Admin console | Partial | Complete content workflows and media management; implement and test 2FA, role matrix, audit log, export plus verified restore procedure. |
+| 15 | Admin console | Partial — mandatory TOTP 2FA deployed in PR #61 | Password + authenticator-code login, encrypted TOTP seeds, one-time hashed recovery codes, rate-limited challenges and replay protection are implemented. Production D1 schema is applied. Existing owner/editor accounts must still enroll. Remaining: role-matrix review and full production-data backup/restore drill. |
 | 16 | Global search | Partial — bilingual public search implemented | Searches players, published club content (including staff, match reports, honours, news, gallery and sponsor records) and tournament announcements. Announcement results route to the Match Center; searchable content includes extra bilingual details. Dedicated filters and deeper season indexing remain. |
 | 17 | Analytics and dashboard | Partial — anonymous daily page-view totals and popular sections for the last 30 days implemented | Counts are aggregated by section and day without IP addresses, cookies, account IDs or visitor profiles; 400-day retention cleanup runs on page-view writes. Device summaries and deeper club aggregates remain. |
-| 18 | Security and quality | Partial — same-origin mutation checks, secure session cookies, upload MIME/signature checks, rate limits and baseline response security headers implemented | Remaining: full threat-model and CSRF regression, 2FA, verified backup restore drill, accessibility/performance and browser/device regression suite. |
+| 18 | Security and quality | Partial — same-origin mutation checks, secure session cookies, upload MIME/signature checks, rate limits, baseline response security headers and mandatory TOTP 2FA implemented | RFC 6238 TOTP vector, AES-GCM/HKDF seed-encryption round-trip, Worker syntax, API route coverage and D1 migration tests pass. An isolated schema-level restore smoke test passed; a full restore of production data has not yet been proven. Remaining: administrator enrollment, full threat-model/CSRF review, production-data restore drill, accessibility/performance and real-device regression. |
 | 19 | Signature Aria experiences | Partial — Player Experience, Match Center and season archive foundations implemented | Remaining: Legends, Hall of Fame, Digital Museum, Fan Zone and Talent Development, subject to approved content. |
 
 ## Latest implementation checkpoint (2026-12-30)
@@ -35,6 +35,8 @@ Legend: Existing = implemented in the current codebase. Partial = a foundation e
 - PR #56: news editor supports bilingual category labels and a featured toggle; public news displays the active-language category and prioritizes featured items.
 - PR #57: gallery editor supports bilingual album names; public gallery groups images and videos into named albums while preserving legacy media links.
 - PR #59: public news cards have stable direct anchors and bilingual share actions, using the device share sheet with clipboard/manual fallback; validation and Cloudflare deployment succeeded.
+- PR #61: mandatory administrator TOTP 2FA merged and deployed (Worker version `a8676b34-9d6a-4241-b925-ef86f6e6224f`); production D1 migration `0010_admin_two_factor.sql` applied. Owner/editor accounts are active but still need to enroll an authenticator and save their recovery codes.
+- Backup drill: isolated empty preview schema was rebuilt in a separate test D1, then insert/read/delete smoke tests passed. This verifies schema compatibility, not a full production-data restore.
 - Added a bilingual visitor FAQ covering application review, academy vs player membership, player statistics and sponsorship enquiries.
 - Added a sponsorship/partnership contact entry point. It uses the existing contact form; no separate sponsor account or new database table was introduced.
 - Public global search indexes players, published club content and tournament announcements; results link to the matching public sections. Dedicated filters and deeper season indexing remain.
@@ -45,7 +47,8 @@ Legend: Existing = implemented in the current codebase. Partial = a foundation e
 - Approved membership requests awaiting administrator conversion: 1.
 - No club-content records were found in the audited content types at the time of review.
 - No tournament announcements or contact messages were found in the production snapshot.
-- Active administrator roles were present in production.
+- Active administrator roles were present in production; both are now required to enroll TOTP before accessing admin functions.
+- No Cloudflare DNS zone/custom domain is attached to this account, so a verified sender domain for double-opt-in newsletter email is not configured.
 
 No invented player biographies, match results, coaches, referees, awards, sponsors or club history may be added to production.
 
