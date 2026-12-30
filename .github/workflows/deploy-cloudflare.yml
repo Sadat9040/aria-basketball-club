@@ -1,4 +1,5 @@
 name: Deploy Aria Basketball Club to Cloudflare
+# This workflow deploys the Worker and its static assets after server-route changes.
 
 on:
   push:
