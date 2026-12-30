@@ -130,5 +130,23 @@ jobs:
           if not index:
               raise SystemExit('Expected club content index was not recreated.')
 
-          print('Migrations 0005 and 0007 preserved legacy rows, accept new content types, reject invalid types, and recreate the index.')
+          db2 = sqlite3.connect(':memory:')
+          db2.execute("""CREATE TABLE admin_users (
+            id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL,
+            password_salt TEXT NOT NULL, role TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1
+          )""")
+          db2.execute("INSERT INTO admin_users(id,email,password_hash,password_salt,role) VALUES('owner-1','owner@example.test','hash','salt','owner')")
+          db2.executescript(pathlib.Path('migrations/0010_admin_two_factor.sql').read_text())
+          columns = {row[1] for row in db2.execute("PRAGMA table_info(admin_users)")}
+          required = {'totp_enabled','totp_secret_enc','totp_pending_enc','totp_last_step'}
+          if not required.issubset(columns):
+              raise SystemExit('The 2FA migration did not add all administrator columns.')
+          owner = db2.execute("SELECT totp_enabled,totp_last_step FROM admin_users WHERE id='owner-1'").fetchone()
+          if owner != (0,0):
+              raise SystemExit('Existing administrators must remain enrolled as disabled until first-time setup.')
+          for table in ('admin_login_challenges','admin_totp_recovery_codes'):
+              if not db2.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone():
+                  raise SystemExit('Missing 2FA table: ' + table)
+
+          print('Migrations 0005/0007/0008 preserve legacy content; migration 0010 adds 2FA fields and recovery tables safely.')
           PY
