@@ -10,8 +10,8 @@ Legend: Existing = implemented in the current codebase. Partial = a foundation e
 |---|---|---|---|
 | 1 | Visual design and motion | Partial | Finish motion system, reduced-motion support, image optimization, typography and responsive QA at phone/tablet/desktop/large-screen breakpoints. |
 | 2 | Home page | Partial | Complete all hero/feature blocks, make each block data-driven, and hide empty blocks gracefully until approved content exists. |
-| 3 | Player system | Partial | Add verified season statistics, career totals/averages, player search/filtering, comparison and former-player archive. Do not display missing statistics as zero. |
-| 4 | Match center | Partial | Add quarter-by-quarter score, participants and player box score, match report, season archive and standings validation. |
+| 3 | Player system | Partial — season statistics implemented | Public statistics are aggregated from published match box scores by calendar season and career totals; player profiles show recorded season performance. Remaining: player directory search/filter, comparison and additional per-game analytics. Missing data is not represented as zero. |
+| 4 | Match center | Partial — results and box-score workflow enhanced | Public match search, season/competition/status filters, quarter-by-quarter score display, per-match player box scores and season archive filters. Admin can record quarter scores and select registered players for box scores. Remaining: future fixture workflow, richer reports, and standings validation. |
 | 5 | Club history | Partial | Add structured founding/mission/vision/values/leadership fields and accessible year-by-year interactive timeline. Real historical facts must be supplied by the club. |
 | 6 | Honors and trophies | Partial | Add award type/rank/date/competition/media fields and dedicated trophy detail pages; content requires club confirmation. |
 | 7 | News and announcements | Partial | Add category, featured state, related articles, public search/share controls and editorial publish workflow. |
