@@ -28,9 +28,17 @@ Legend: Existing = implemented in the current codebase. Partial = a foundation e
 | 18 | Security and quality | Partial — same-origin mutation checks, secure session cookies, upload MIME/signature checks, rate limits and baseline response security headers implemented | Remaining: full threat-model and CSRF regression, 2FA, verified backup restore drill, accessibility/performance and browser/device regression suite. |
 | 19 | Signature Aria experiences | Partial — Player Experience, Match Center and season archive foundations implemented | Remaining: Legends, Hall of Fame, Digital Museum, Fan Zone and Talent Development, subject to approved content. |
 
-## Latest implementation checkpoint (2026-12-30)\n\n- PR #48: structured bilingual management/staff profiles merged.\n- PR #49: clearly separated academy registration and player membership labels merged; underlying forms remain separate.\n- PR #56: news editor supports bilingual category labels and a featured toggle; public news displays the active-language category and prioritizes featured items.
+## Latest implementation checkpoint (2026-12-30)
+
+- PR #48: structured bilingual management/staff profiles merged.
+- PR #49: clearly separated academy registration and player membership labels merged; underlying forms remain separate.
+- PR #56: news editor supports bilingual category labels and a featured toggle; public news displays the active-language category and prioritizes featured items.
 - PR #57: gallery editor supports bilingual album names; public gallery groups images and videos into named albums while preserving legacy media links.
-- Added a bilingual visitor FAQ covering application review, academy vs player membership, player statistics and sponsorship enquiries.\n- Added a sponsorship/partnership contact entry point. It uses the existing contact form; no separate sponsor account or new database table was introduced.\n- Public global search indexes players, published club content and tournament announcements; results link to the matching public sections. Dedicated filters and deeper season indexing remain.\n\n## Production content snapshot (2026-12-30)
+- Added a bilingual visitor FAQ covering application review, academy vs player membership, player statistics and sponsorship enquiries.
+- Added a sponsorship/partnership contact entry point. It uses the existing contact form; no separate sponsor account or new database table was introduced.
+- Public global search indexes players, published club content and tournament announcements; results link to the matching public sections. Dedicated filters and deeper season indexing remain.
+
+## Production content snapshot (2026-12-30)
 
 - Player profiles: 1.
 - Approved membership requests awaiting administrator conversion: 1.
