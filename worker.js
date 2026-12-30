@@ -128,7 +128,7 @@ async function readTwoFactorChallenge(request,env,purpose){
 async function issueAdminSession(env,user){
  const token=randomToken(32),hash=await digest(token);
  await env.DB.prepare("INSERT INTO admin_sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,datetime('now','+12 hours'))").bind(crypto.randomUUID(),user.id,hash).run();
- return new Response(JSON.stringify({ok:true,user:{email:user.email,role:user.role},twoFactorEnabled:true}),{headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","set-cookie":sessionCookie(token)+"; "+clearTwoFactorCookie()}});
+ const headers=new Headers({"content-type":"application/json; charset=utf-8","cache-control":"no-store","set-cookie":sessionCookie(token)});headers.append("set-cookie",clearTwoFactorCookie());return new Response(JSON.stringify({ok:true,user:{email:user.email,role:user.role},twoFactorEnabled:true}),{headers});
 }
 async function makeRecoveryCodes(env,userId){
  const codes=[];
@@ -331,9 +331,8 @@ export default {
      const salt=randomToken(16),hash=await passwordHash(d.password,salt);
      await env.DB.prepare("UPDATE admin_users SET password_hash=?,password_salt=? WHERE id=? AND role='owner'").bind(hash,salt,owner.id).run();
      await env.DB.prepare("DELETE FROM admin_sessions WHERE user_id=?").bind(owner.id).run();
-     const token=randomToken(32),tokenHash=await digest(token);
-     await env.DB.prepare("INSERT INTO admin_sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,datetime('now','+12 hours'))").bind(crypto.randomUUID(),owner.id,tokenHash).run();
-     return new Response(JSON.stringify({ok:true,user:{email:owner.email,role:"owner"}}),{headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","set-cookie":sessionCookie(token)}});
+     await env.DB.prepare("DELETE FROM admin_login_challenges WHERE user_id=?").bind(owner.id).run();
+     return json({ok:true,needsLogin:true,message:"رمز تغییر کرد؛ اکنون با رمز جدید و کد دومرحله‌ای وارد شوید."});
     } catch(error) {
      return json({error:"بازیابی رمز انجام نشد: "+String(error?.message||error||"نامشخص").slice(0,200)},500);
     }
@@ -349,7 +348,7 @@ export default {
    }
    if(url.pathname==="/api/auth/users" && request.method==="POST"){
     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
-    const user=await sessionUser(request,env);if(!user||user.role!=="owner")return json({error:"این بخش فقط برای مدیر اصلی است."},403);
+    const user=await sessionUser(request,env);if(!user||user.totp_enabled!==1||user.role!=="owner")return json({error:"این بخش فقط برای مدیر اصلی است."},403);
     const d=await request.json(),email=String(d.email||"").trim().toLowerCase();
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email===OWNER_EMAIL)return json({error:"ایمیل ویرایشگر معتبر نیست."},400);
     if(typeof d.password!=="string"||d.password.length<12)return json({error:"رمز عبور باید حداقل ۱۲ حرف داشته باشد."},400);
