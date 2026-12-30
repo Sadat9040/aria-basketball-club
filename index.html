@@ -153,6 +153,16 @@ main,section,header,footer,nav,article,aside,.container,.nav-wrap,.hero-inner,.c
 @media(max-width:380px){.match-competition-cards{grid-template-columns:minmax(0,1fr)!important}.match-result-card .match-scoreboard{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important}.match-result-card .match-scoreboard strong{overflow-wrap:anywhere}}
 .match-result-card .match-scoreboard img{flex:0 0 34px}
 .match-result-card table{min-width:520px}
+
+/* Player directory search, filters and side-by-side comparison */
+.player-directory-tools{display:grid;grid-template-columns:minmax(220px,1.5fr) repeat(2,minmax(150px,1fr)) auto;gap:10px;margin:0 0 18px;padding:15px;background:#fff;border:1px solid #e8e1d4;border-radius:7px}
+.player-directory-tools input,.player-directory-tools select{width:100%;min-width:0;min-height:44px;padding:10px 12px;border:1px solid #dcd6ca;border-radius:4px;background:#fff;color:var(--ink);font:inherit;font-size:12px}
+.directory-clear,.player-compare-toolbar button{min-height:40px;padding:9px 13px;border:1px solid #c7a65e;border-radius:4px;background:#fff;color:var(--navy);font:inherit;font-size:11px;font-weight:800;cursor:pointer}
+.player-compare-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:22px;padding:12px 15px;background:#101b33;color:#fff;border-radius:6px;font-size:12px}
+.player-compare-toolbar>div{display:flex;gap:8px;flex-wrap:wrap}.player-compare-toolbar button:first-child{background:var(--gold);border-color:var(--gold)}.player-compare-toolbar button:disabled{opacity:.45;cursor:not-allowed}.player-compare-toolbar .directory-clear{background:transparent;border-color:#ffffff55;color:#fff}
+.club-player-card{display:flex;flex-direction:column;gap:8px;min-width:0;padding:10px}.club-player-profile-action{width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:inherit;cursor:pointer;font:inherit}.club-player-profile-action img{display:block;width:100%;height:150px;object-fit:cover;background:#eee;border-radius:3px;margin-bottom:10px}.player-compare-toggle{width:100%;min-height:34px;border:1px solid #d8b15e;border-radius:3px;background:#f8f5ed;color:#24324a;font:inherit;font-size:10px;font-weight:800;cursor:pointer}.player-compare-toggle[aria-pressed=true]{background:#172747;color:#f2d58e;border-color:#172747}
+.player-compare-modal{position:fixed;inset:0;z-index:120;background:#071225e8;display:grid;place-items:center;padding:16px}.player-compare-modal[hidden]{display:none}.player-compare-panel{position:relative;width:min(100%,1050px);max-height:90vh;overflow:auto;padding:26px;background:#fff;border-top:4px solid var(--gold);border-radius:5px}.player-compare-panel h3{margin:0 40px 18px 0;color:var(--navy);font-size:21px}.player-compare-close{position:absolute;top:8px;left:12px;border:0;background:transparent;color:var(--navy);font-size:30px;cursor:pointer}.player-compare-table-wrap{overflow:auto;max-width:100%}.player-compare-table{width:100%;min-width:620px;border-collapse:collapse;font-size:12px;line-height:1.8}.player-compare-table th,.player-compare-table td{padding:10px 12px;border:1px solid #e7e0d4;text-align:start;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere}.player-compare-table th{background:#f5f1e8;color:#142440}.player-compare-table tr:first-child th{background:#172747;color:#f2d58e}
+@media(max-width:760px){.player-directory-tools{grid-template-columns:1fr 1fr}.player-directory-tools input{grid-column:1/-1}.player-compare-toolbar{align-items:flex-start;flex-direction:column}.player-compare-panel{padding:20px 12px}.club-player-profile-action img{height:125px}}
 </style>
 <style>
 /* Keep the About the Club logo balanced on small phone screens. */
@@ -238,12 +248,20 @@ main,section,header,footer,nav,article,aside,.container,.nav-wrap,.hero-inner,.c
 
 <section class="section" id="players"><div class="container">
  <div class="section-head"><div class="kicker" data-fa="ستاره‌های آریا" data-en="THE ABC PLAYERS">ستاره‌های آریا</div><h2 data-fa="بازیکنان کلپ" data-en="CLUB PLAYERS">بازیکنان کلپ</h2><div class="ornament"></div><p data-fa="معرفی بازیکنان فعلی و پیشین، همراه با پیشینهٔ ورزشی و دستاوردهای‌شان." data-en="Profiles of current and former players, including their basketball history and achievements.">معرفی بازیکنان فعلی و پیشین، همراه با پیشینهٔ ورزشی و دستاوردهای‌شان.</p></div>
- <div class="player-directory">
-  <div class="directory-group"><h3 data-fa="تیم بزرگ‌سالان" data-en="SENIOR PLAYERS">تیم بزرگ‌سالان</h3><div id="club-players-senior" class="club-player-grid"></div></div>
-  <div class="directory-group"><h3 data-fa="تیم جوانان" data-en="YOUTH PLAYERS">تیم جوانان</h3><div id="club-players-youth" class="club-player-grid"></div></div>
-  <div class="directory-group"><h3 data-fa="تیم نوجوانان" data-en="JUNIOR PLAYERS">تیم نوجوانان</h3><div id="club-players-junior" class="club-player-grid"></div></div>
-  <div class="directory-group former-directory"><h3 data-fa="آرشیف بازیکنان پیشین" data-en="FORMER PLAYERS ARCHIVE">آرشیف بازیکنان پیشین</h3><div id="club-players-former" class="club-player-grid"></div></div>
+ <div class="player-directory-tools" role="search" aria-label="Player directory filters">
+  <input id="playerDirectorySearch" type="search" maxlength="100" placeholder="جستجو نام، تخلص یا سابقه بازیکن..." aria-label="Search players">
+  <select id="playerDirectoryCategory" aria-label="Filter by category"><option value="all">تمام کتگوری‌ها</option><option value="senior">بزرگ‌سالان</option><option value="youth">جوانان</option><option value="junior">نوجوانان</option><option value="former">بازیکنان سابق</option></select>
+  <select id="playerDirectoryPosition" aria-label="Filter by playing position"><option value="all">تمام پُست‌ها</option><option value="Point Guard">پوینت گارد</option><option value="Shooting Guard">شوتینگ گارد</option><option value="Small Forward">فوروارد کوچک</option><option value="Power Forward">فوروارد قدرتی</option><option value="Center">سنتر</option></select>
+  <button type="button" id="clearPlayerDirectoryFilters" class="directory-clear">پاک‌کردن فیلترها</button>
  </div>
+ <div class="player-compare-toolbar"><span id="playerCompareHint">برای مقایسه، حداکثر سه بازیکن را انتخاب کنید.</span><div><button type="button" id="openPlayerCompare" disabled>مقایسه بازیکنان (۰)</button><button type="button" id="clearPlayerCompare" class="directory-clear">پاک‌کردن انتخاب‌ها</button></div></div>
+ <div class="player-directory">
+  <div class="directory-group" data-player-group="senior"><h3 data-fa="تیم بزرگ‌سالان" data-en="SENIOR PLAYERS">تیم بزرگ‌سالان</h3><div id="club-players-senior" class="club-player-grid"></div></div>
+  <div class="directory-group" data-player-group="youth"><h3 data-fa="تیم جوانان" data-en="YOUTH PLAYERS">تیم جوانان</h3><div id="club-players-youth" class="club-player-grid"></div></div>
+  <div class="directory-group" data-player-group="junior"><h3 data-fa="تیم نوجوانان" data-en="JUNIOR PLAYERS">تیم نوجوانان</h3><div id="club-players-junior" class="club-player-grid"></div></div>
+  <div class="directory-group former-directory" data-player-group="former"><h3 data-fa="آرشیف بازیکنان پیشین" data-en="FORMER PLAYERS ARCHIVE">آرشیف بازیکنان پیشین</h3><div id="club-players-former" class="club-player-grid"></div></div>
+ </div>
+ <div id="playerCompareModal" class="player-compare-modal" hidden role="dialog" aria-modal="true" aria-labelledby="playerCompareTitle"><div class="player-compare-panel"><button type="button" id="closePlayerCompare" class="player-compare-close" aria-label="Close">×</button><h3 id="playerCompareTitle">مقایسه بازیکنان</h3><div id="playerCompareTable" class="player-compare-table-wrap"></div></div></div>
  <div class="notice"><strong data-fa="توجه:" data-en="PLEASE NOTE:">توجه:</strong> <span data-fa="هیچ نام یا آماری به‌گونهٔ فرضی درج نشده است؛ اطلاعات تأییدشده پس از دریافت، نشر خواهد شد." data-en="No player names or statistics have been invented; verified club information will be added later.">هیچ نام یا آماری به‌گونهٔ فرضی درج نشده است؛ اطلاعات تأییدشده پس از دریافت، نشر خواهد شد.</span></div>
 </div></section>
 <section class="section values" id="national-players"><div class="container">
@@ -380,22 +398,103 @@ document.getElementById('visitorContactForm').addEventListener('submit',async e=
  fetch('/api/club-players').then(r=>{if(!r.ok)throw new Error('Player directory unavailable');return r.json();})
   .then(players=>{window.ariaClubPlayers=players;window.renderAriaClubPlayers(players);})
   .catch(()=>console.warn('Club player directory will appear when player records are available.'));
+ const playerCompareSelection=new Set();
+ const directorySearch=document.getElementById('playerDirectorySearch'),directoryCategory=document.getElementById('playerDirectoryCategory'),directoryPosition=document.getElementById('playerDirectoryPosition');
+ const compareButton=document.getElementById('openPlayerCompare'),compareHint=document.getElementById('playerCompareHint'),compareModal=document.getElementById('playerCompareModal');
+ const directoryText=(fa,en)=>window.ariaLanguage==='en'?en:fa;
+ function updatePlayerCompareToolbar(){
+  const count=playerCompareSelection.size;
+  compareButton.textContent=directoryText('مقایسه بازیکنان','Compare players')+' ('+count+')';
+  compareButton.disabled=count<2;
+  compareHint.textContent=directoryText('برای مقایسه، حداکثر سه بازیکن را انتخاب کنید.','Select up to three players to compare.');
+  directorySearch.placeholder=directoryText('جستجو نام، تخلص یا سابقه بازیکن...','Search player name, position or history...');
+  const categoryLabels=window.ariaLanguage==='en'?['All categories','Senior','Youth','Junior','Former players']:['تمام کتگوری‌ها','بزرگ‌سالان','جوانان','نوجوانان','بازیکنان سابق'];
+  Array.from(directoryCategory.options).forEach((option,i)=>{if(categoryLabels[i])option.textContent=categoryLabels[i];});
+  const positionLabels=window.ariaLanguage==='en'?['All positions','Point Guard','Shooting Guard','Small Forward','Power Forward','Center']:['تمام پُست‌ها','پوینت گارد','شوتینگ گارد','فوروارد کوچک','فوروارد قدرتی','سنتر'];
+  Array.from(directoryPosition.options).forEach((option,i)=>{if(positionLabels[i])option.textContent=positionLabels[i];});
+  document.getElementById('clearPlayerDirectoryFilters').textContent=directoryText('پاک‌کردن فیلترها','Clear filters');
+  document.getElementById('clearPlayerCompare').textContent=directoryText('پاک‌کردن انتخاب‌ها','Clear selection');
+  document.getElementById('playerCompareTitle').textContent=directoryText('مقایسه بازیکنان','Player comparison');
+  document.querySelectorAll('[data-player-compare]').forEach(button=>{
+   const selected=playerCompareSelection.has(button.dataset.playerCompare);
+   button.textContent=selected?directoryText('انتخاب شد ✓','Selected ✓'):directoryText('افزودن برای مقایسه','Add to compare');
+   button.setAttribute('aria-pressed',String(selected));
+  });
+ }
+ function playerDirectoryMatches(p){
+  const query=String(directorySearch.value||'').trim().toLocaleLowerCase();
+  const category=directoryCategory.value,position=directoryPosition.value;
+  const former=p.category==='former'||p.status==='former';
+  if(category!=='all'&&(category==='former'?!former:(former||p.category!==category)))return false;
+  const fields=[p.name,p.nameEn,p.position,p.positionEn,p.previousClubs,p.previousClubsEn,p.awards,p.awardsEn,p.bio,p.bioEn,p.nationalTeamDetails,p.nationalTeamDetailsEn];
+  if(query&&!fields.some(value=>String(value||'').toLocaleLowerCase().includes(query)))return false;
+  if(position!=='all'){
+   const positionMap={'Point Guard':['Point Guard','پوینت گارد'],'Shooting Guard':['Shooting Guard','شوتینگ گارد'],'Small Forward':['Small Forward','فوروارد کوچک'],'Power Forward':['Power Forward','فوروارد قدرتی'],'Center':['Center','سنتر']};
+   if(!(positionMap[position]||[position]).some(value=>[p.position,p.positionEn].some(v=>String(v||'').toLocaleLowerCase()===value.toLocaleLowerCase())))return false;
+  }
+  return true;
+ }
  window.renderAriaClubPlayers=function(players){
   const en=window.ariaLanguage==='en';
   const groups={senior:'club-players-senior',youth:'club-players-youth',junior:'club-players-junior',former:'club-players-former'};
   Object.entries(groups).forEach(([category,id])=>{
-   const host=document.getElementById(id);if(!host)return;host.innerHTML='';
-   const list=(players||[]).filter(p=>category==='former'?(p.category==='former'||p.status==='former'):(p.category===category&&p.status!=='former'));
-   if(!list.length){const empty=document.createElement('p');empty.className='directory-empty';empty.textContent=en?'No player profiles have been published in this group yet.':'در این بخش هنوز پروفایل بازیکنی ثبت نشده است.';host.append(empty);return;}
+   const host=document.getElementById(id),section=host?.closest('[data-player-group]');if(!host)return;host.innerHTML='';
+   if(section)section.hidden=directoryCategory.value!=='all'&&directoryCategory.value!==category;
+   const list=(players||[]).filter(p=>category==='former'?(p.category==='former'||p.status==='former'):(p.category===category&&p.status!=='former')).filter(playerDirectoryMatches);
+   if(!list.length){if(section&&section.hidden)return;const empty=document.createElement('p');empty.className='directory-empty';empty.textContent=directoryText('با این جستجو یا فیلتر بازیکنی پیدا نشد.','No players match these search filters.');host.append(empty);return;}
    list.forEach(p=>{
-    const card=document.createElement('button');card.type='button';card.className='club-player-card';
-    if(p.photo){const img=document.createElement('img');img.src=p.photo;img.alt=en?(p.nameEn||'Player photo'):(p.name||'عکس بازیکن');img.loading='lazy';card.append(img);}
-    const name=document.createElement('strong');name.textContent=en?(p.nameEn||'English name not provided'):(p.name||'');card.append(name);
-    const meta=document.createElement('small');meta.textContent=[en?(p.positionEn||p.position||''):(p.position||''),p.jerseyNumber?(en?'#':'شماره ')+p.jerseyNumber:''].filter(Boolean).join(' · ');if(meta.textContent)card.append(meta);
-    card.addEventListener('click',()=>openNationalProfile(p));host.append(card);
+    const card=document.createElement('article');card.className='club-player-card';
+    const profile=document.createElement('button');profile.type='button';profile.className='club-player-profile-action';
+    if(p.photo){const img=document.createElement('img');img.src=p.photo;img.alt=en?(p.nameEn||'Player photo'):(p.name||'عکس بازیکن');img.loading='lazy';profile.append(img);}
+    const name=document.createElement('strong');name.textContent=en?(p.nameEn||'English name not provided'):(p.name||'');profile.append(name);
+    const meta=document.createElement('small');meta.textContent=[en?(p.positionEn||p.position||''):(p.position||''),p.jerseyNumber?(en?'#':'شماره ')+p.jerseyNumber:''].filter(Boolean).join(' · ');if(meta.textContent)profile.append(meta);
+    profile.addEventListener('click',()=>openNationalProfile(p));
+    const compare=document.createElement('button');compare.type='button';compare.className='player-compare-toggle';compare.dataset.playerCompare=p.id;compare.addEventListener('click',()=>{
+     if(playerCompareSelection.has(p.id))playerCompareSelection.delete(p.id);
+     else if(playerCompareSelection.size>=3){alert(directoryText('حداکثر سه بازیکن را می‌توانید مقایسه کنید.','You can compare up to three players at a time.'));return;}
+     else playerCompareSelection.add(p.id);
+     updatePlayerCompareToolbar();
+    });
+    card.append(profile,compare);host.append(card);
    });
   });
+  updatePlayerCompareToolbar();
  };
+ function buildPlayerComparison(){
+  const selected=(window.ariaClubPlayers||[]).filter(p=>playerCompareSelection.has(p.id));
+  const en=window.ariaLanguage==='en';
+  const fields=[
+   [en?'Category':'کتگوری',p=>({senior:en?'Senior':'بزرگ‌سالان',youth:en?'Youth':'جوانان',junior:en?'Junior':'نوجوانان',former:en?'Former':'سابق'}[p.category]||'—')],
+   [en?'Position':'پُست بازی',p=>en?(p.positionEn||'—'):(p.position||'—')],
+   [en?'Jersey number':'شماره پیراهن',p=>p.jerseyNumber||'—'],
+   [en?'Height':'قد',p=>p.height?(p.height+(en?' cm':' سانتی‌متر')):'—'],
+   [en?'Basketball started':'سال آغاز بسکتبال',p=>p.basketballStart||'—'],
+   [en?'Started at':'محل آغاز بسکتبال',p=>en?(p.basketballStartPlaceEn||'—'):(p.basketballStartPlace||'—')],
+   [en?'Joined Aria':'سال پیوستن به آریا',p=>p.joiningYear||'—'],
+   [en?'National team selection':'انتخاب تیم ملی',p=>[p.nationalTeamSelectionYear,en?(p.nationalTeamSelectionCategoryEn||''):(p.nationalTeamSelectionCategory||'')].filter(Boolean).join(' · ')||'—'],
+   [en?'Previous clubs':'کلپ‌های قبلی',p=>en?(p.previousClubsEn||'—'):(p.previousClubs||'—')],
+   [en?'Honours':'افتخارات',p=>en?(p.awardsEn||'—'):(p.awards||'—')],
+   [en?'Biography':'معرفی',p=>en?(p.bioEn||'—'):(p.bio||'—')],
+   [en?'Recorded season stats':'آمار فصل‌های ثبت‌شده',p=>{
+    const stats=(window.ariaSeasonStats?.players||[]).filter(s=>s.playerId===p.id).sort((a,b)=>String(b.season).localeCompare(String(a.season)));
+    return stats.length?stats.map(s=>(s.season==='unknown'?(en?'Unspecified season':'فصل نامشخص'):s.season)+': '+(en?'GP ':'بازی ')+s.games+', '+(en?'PPG ':'میانگین امتیاز ')+(s.pointsPerGame??'—')+', '+(en?'RPG ':'میانگین ریباند ')+(s.reboundsPerGame??'—')+', '+(en?'APG ':'میانگین پاس گل ')+(s.assistsPerGame??'—')).join(' | '):'—';
+   }]
+  ];
+  const table=document.createElement('table');table.className='player-compare-table';
+  const head=document.createElement('tr'),first=document.createElement('th');first.textContent=en?'Profile field':'مشخصات';head.append(first);
+  selected.forEach(p=>{const th=document.createElement('th');th.textContent=en?(p.nameEn||p.name||''):(p.name||'');head.append(th);});table.append(head);
+  fields.forEach(([label,get])=>{const tr=document.createElement('tr'),th=document.createElement('th');th.textContent=label;tr.append(th);selected.forEach(p=>{const td=document.createElement('td');td.textContent=String(get(p)||'—');tr.append(td);});table.append(tr);});
+  const wrap=document.getElementById('playerCompareTable');wrap.innerHTML='';wrap.append(table);
+ }
+ directorySearch.addEventListener('input',()=>window.renderAriaClubPlayers(window.ariaClubPlayers||[]));
+ [directoryCategory,directoryPosition].forEach(el=>el.addEventListener('change',()=>window.renderAriaClubPlayers(window.ariaClubPlayers||[])));
+ document.getElementById('clearPlayerDirectoryFilters').addEventListener('click',()=>{directorySearch.value='';directoryCategory.value='all';directoryPosition.value='all';window.renderAriaClubPlayers(window.ariaClubPlayers||[]);});
+ document.getElementById('clearPlayerCompare').addEventListener('click',()=>{playerCompareSelection.clear();updatePlayerCompareToolbar();});
+ compareButton.addEventListener('click',()=>{if(playerCompareSelection.size<2)return;buildPlayerComparison();compareModal.hidden=false;});
+ document.getElementById('closePlayerCompare').addEventListener('click',()=>compareModal.hidden=true);
+ compareModal.addEventListener('click',e=>{if(e.target===compareModal)compareModal.hidden=true;});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')compareModal.hidden=true;});
+
  // Load verified national-team members from the shared player database.
  fetch('/api/national-players').then(r=>{if(!r.ok)throw new Error('API unavailable');return r.json();})
   .then(players=>{window.ariaNationalPlayers=players;window.renderAriaNationalPlayers(players);})
