@@ -435,7 +435,7 @@ document.getElementById('visitorContactForm').addEventListener('submit',async e=
    if(stats.length){
     const section=document.createElement('section');section.style.cssText='margin-top:18px;padding-top:12px;border-top:1px solid rgba(198,154,67,.5)';
     const heading=document.createElement('h4');heading.textContent=en?'Recorded season statistics':'آمار فصل‌های ثبت‌شده';section.append(heading);
-    stats.forEach(item=>{const line=document.createElement('p');line.textContent=(item.season==='unknown'?(en?'Season not specified':'فصل نامشخص'):item.season)+' · '+(en?'GP: ':'بازی: ')+item.games+' · '+(en?'PTS: ':'امتیاز: ')+item.points+' · '+(en?'PPG: ':'میانگین: ')+item.pointsPerGame+' · '+(en?'REB: ':'ریباند: ')+item.rebounds+' · '+(en?'AST: ':'پاس گل: ')+item.assists;section.append(line);});
+    stats.forEach(item=>{const line=document.createElement('p');line.textContent=(item.season==='unknown'?(en?'Season not specified':'فصل نامشخص'):item.season)+' · '+(en?'GP: ':'بازی: ')+item.games+' · '+(en?'PTS: ':'امتیاز: ')+(item.points??'—')+' · '+(en?'PPG: ':'میانگین: ')+(item.pointsPerGame??'—')+' · '+(en?'REB: ':'ریباند: ')+(item.rebounds??'—')+' · '+(en?'AST: ':'پاس گل: ')+(item.assists??'—');section.append(line);});
     details.append(section);
    }
   }
@@ -710,8 +710,8 @@ document.querySelectorAll('.nav-group-title').forEach(function(btn){
   let rows=(data.players||[]).filter(p=>selected==='all'||p.season===selected);
   if(selected==='all'){
    const combined=new Map();
-   rows.forEach(p=>{const key=p.playerId||String(p.name||'').toLocaleLowerCase();if(!combined.has(key))combined.set(key,{...p,season:'all',games:0,points:0,rebounds:0,assists:0,steals:0,blocks:0});const row=combined.get(key);for(const field of ['games','points','rebounds','assists','steals','blocks'])row[field]+=Number(p[field]||0);});
-   rows=[...combined.values()].map(p=>({...p,pointsPerGame:Number((p.points/p.games).toFixed(1)),reboundsPerGame:Number((p.rebounds/p.games).toFixed(1)),assistsPerGame:Number((p.assists/p.games).toFixed(1))})).sort((a,b)=>b.points-a.points||b.rebounds-a.rebounds);
+   rows.forEach(p=>{const key=p.playerId||String(p.name||'').toLocaleLowerCase();if(!combined.has(key))combined.set(key,{...p,season:'all',games:0,points:0,rebounds:0,assists:0,steals:0,blocks:0,statGames:{points:0,rebounds:0,assists:0,steals:0,blocks:0}});const row=combined.get(key);row.games+=Number(p.games||0);for(const field of ['points','rebounds','assists','steals','blocks']){if(p[field]!=null)row[field]+=Number(p[field]);row.statGames[field]+=Number(p.statGames?.[field]||0);}});
+   rows=[...combined.values()].map(p=>({...p,points:p.statGames.points===p.games?p.points:null,rebounds:p.statGames.rebounds===p.games?p.rebounds:null,assists:p.statGames.assists===p.games?p.assists:null,steals:p.statGames.steals===p.games?p.steals:null,blocks:p.statGames.blocks===p.games?p.blocks:null,pointsPerGame:p.statGames.points===p.games?Number((p.points/p.games).toFixed(1)):null,reboundsPerGame:p.statGames.rebounds===p.games?Number((p.rebounds/p.games).toFixed(1)):null,assistsPerGame:p.statGames.assists===p.games?Number((p.assists/p.games).toFixed(1)):null})).sort((a,b)=>(b.points||0)-(a.points||0)||(b.rebounds||0)-(a.rebounds||0));
   }
   const matches=selected==='all'?data.matches:(data.seasonMatchCounts?.[selected]||'');
   statsCount.textContent=matches!==''?text('مسابقات بررسی‌شده: ','Matches reviewed: ')+matches:'';
