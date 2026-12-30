@@ -61,16 +61,18 @@ const bytesToHex = b => Array.from(new Uint8Array(b), x => x.toString(16).padSta
 const randomToken = n => bytesToHex(crypto.getRandomValues(new Uint8Array(n)));
 async function digest(value){return bytesToHex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)));}
 async function passwordHash(password,salt){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:new TextEncoder().encode(salt),iterations:100000,hash:"SHA-256"},key,256);return bytesToHex(bits);}
-let twoFactorSchemaReady=null;
+let twoFactorSchemaReady=null,twoFactorSchemaMode=null;
 async function ensureTwoFactorSchema(env){
- if(!twoFactorSchemaReady){twoFactorSchemaReady=(async()=>{
-  await env.DB.prepare("ALTER TABLE admin_users ADD COLUMN totp_enabled INTEGER NOT NULL DEFAULT 0").run().catch(()=>{});
-  await env.DB.prepare("ALTER TABLE admin_users ADD COLUMN totp_secret_enc TEXT").run().catch(()=>{});
-  await env.DB.prepare("ALTER TABLE admin_users ADD COLUMN totp_pending_enc TEXT").run().catch(()=>{});
-  await env.DB.prepare("ALTER TABLE admin_users ADD COLUMN totp_last_step INTEGER NOT NULL DEFAULT 0").run().catch(()=>{});
+ const mode=String(env.PREVIEW_MODE||"false");
+ if(!twoFactorSchemaReady||twoFactorSchemaMode!==mode){twoFactorSchemaMode=mode;twoFactorSchemaReady=(async()=>{
+  const info=await env.DB.prepare("PRAGMA table_info(admin_users)").all(),columns=new Set((info.results||[]).map(row=>row.name));
+  if(!columns.has("totp_enabled"))await env.DB.prepare("ALTER TABLE admin_users ADD COLUMN totp_enabled INTEGER NOT NULL DEFAULT 0").run();
+  if(!columns.has("totp_secret_enc"))await env.DB.prepare("ALTER TABLE admin_users ADD COLUMN totp_secret_enc TEXT").run();
+  if(!columns.has("totp_pending_enc"))await env.DB.prepare("ALTER TABLE admin_users ADD COLUMN totp_pending_enc TEXT").run();
+  if(!columns.has("totp_last_step"))await env.DB.prepare("ALTER TABLE admin_users ADD COLUMN totp_last_step INTEGER NOT NULL DEFAULT 0").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_login_challenges(token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,purpose TEXT NOT NULL CHECK(purpose IN ('login','enroll')),expires_at TEXT NOT NULL,attempts INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_totp_recovery_codes(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,code_hash TEXT NOT NULL,used_at TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
- })().catch(error=>{twoFactorSchemaReady=null;throw error;});}
+ })().catch(error=>{twoFactorSchemaReady=null;twoFactorSchemaMode=null;throw error;});}
  return twoFactorSchemaReady;
 }
 function base32Encode(bytes){
@@ -291,6 +293,7 @@ export default {
     if(step===null||step<=Number(user.totp_last_step||0))return json({error:"کد تأیید نادرست یا قبلاً استفاده‌شده است."},401);
     await env.DB.prepare("UPDATE admin_users SET totp_enabled=1,totp_secret_enc=totp_pending_enc,totp_pending_enc=NULL,totp_last_step=? WHERE id=?").bind(step,userId).run();
     await env.DB.prepare("DELETE FROM admin_totp_recovery_codes WHERE user_id=?").bind(userId).run();
+    await env.DB.prepare("DELETE FROM admin_sessions WHERE user_id=?").bind(userId).run();
     const recoveryCodes=await makeRecoveryCodes(env,userId);
     if(challenge)await env.DB.prepare("DELETE FROM admin_login_challenges WHERE token_hash=?").bind(challenge.tokenHash).run();
     const response=await issueAdminSession(env,user),headers=new Headers(response.headers);
@@ -305,10 +308,10 @@ export default {
     const rawRecovery=String(d.recoveryCode||"").toUpperCase().replace(/[^A-F0-9]/g,"");
     if(rawRecovery.length===20){
      const hash=await digest(rawRecovery),row=await env.DB.prepare("SELECT id FROM admin_totp_recovery_codes WHERE user_id=? AND code_hash=? AND used_at IS NULL").bind(challenge.user_id,hash).first();
-     if(row){await env.DB.prepare("UPDATE admin_totp_recovery_codes SET used_at=CURRENT_TIMESTAMP WHERE id=? AND used_at IS NULL").bind(row.id).run();accepted=true;}
+     if(row){const used=await env.DB.prepare("UPDATE admin_totp_recovery_codes SET used_at=CURRENT_TIMESTAMP WHERE id=? AND used_at IS NULL").bind(row.id).run();accepted=(used.meta?.changes||0)>0;}
     }else{
      const secret=await decryptTotpSecret(challenge.totp_secret_enc,env),step=await totpStep(secret,d.code);
-     if(step!==null&&step>Number(challenge.totp_last_step||0)){await env.DB.prepare("UPDATE admin_users SET totp_last_step=? WHERE id=? AND totp_last_step<?").bind(step,challenge.user_id,step).run();accepted=true;}
+     if(step!==null&&step>Number(challenge.totp_last_step||0)){const updated=await env.DB.prepare("UPDATE admin_users SET totp_last_step=? WHERE id=? AND totp_last_step<?").bind(step,challenge.user_id,step).run();accepted=(updated.meta?.changes||0)>0;}
     }
     if(!accepted){await env.DB.prepare("UPDATE admin_login_challenges SET attempts=attempts+1 WHERE token_hash=?").bind(challenge.tokenHash).run();return json({error:"کد تأیید یا کد بازیابی نادرست است."},401);}
     await env.DB.prepare("DELETE FROM admin_login_challenges WHERE token_hash=?").bind(challenge.tokenHash).run();
