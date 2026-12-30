@@ -788,7 +788,7 @@ document.addEventListener('click',function(event){
  event.preventDefault();
  const section=button.getAttribute('data-open-section');
  if(!section)return;
- if(section==='users' && window.currentUser && window.currentUser.role!=='owner')return;
+ if(section==='users')return; // Owner access is handled by the authenticated primary menu handler.
  document.querySelectorAll('[data-admin-section]').forEach(function(panel){
   panel.hidden=panel.getAttribute('data-admin-section')!==section;
  });
