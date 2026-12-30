@@ -675,7 +675,7 @@ document.querySelectorAll('.nav-group-title').forEach(function(btn){
  const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function updateMatchOptions(items){
   const matches=items.filter(x=>x.type==='match'),currentSeason=season.value,currentCompetition=competition.value;
-  const years=[...new Set(matches.map(x=>String(x.eventDate||'').slice(0,4)).filter(x=>/^\\d{4}$/.test(x)))].sort((a,b)=>b.localeCompare(a));
+  const years=[...new Set(matches.map(x=>String(x.eventDate||'').slice(0,4)).filter(x=>/^\d{4}$/.test(x)))].sort((a,b)=>b.localeCompare(a));
   const tournaments=[...new Map(matches.map(x=>{const d=details(x)||{};const fa=String(d.tournamentFa||'').trim(),en=String(d.tournamentEn||'').trim();return [(fa||en).toLocaleLowerCase(),{fa,en}];}).filter(x=>x[0]))].map(x=>x[1]);
   season.innerHTML='<option value="all">'+text('همه فصل‌ها','All seasons')+'</option>'+years.map(y=>'<option value="'+y+'">'+y+'</option>').join('');
   competition.innerHTML='<option value="all">'+text('همه رقابت‌ها','All competitions')+'</option>'+tournaments.map(t=>'<option value="'+safe(t.fa||t.en)+'">'+safe(lang()==='en'?(t.en||t.fa):(t.fa||t.en))+'</option>').join('');
