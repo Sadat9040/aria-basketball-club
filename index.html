@@ -407,6 +407,14 @@ document.getElementById('visitorContactForm').addEventListener('submit',async e=
   compareButton.textContent=directoryText('مقایسه بازیکنان','Compare players')+' ('+count+')';
   compareButton.disabled=count<2;
   compareHint.textContent=directoryText('برای مقایسه، حداکثر سه بازیکن را انتخاب کنید.','Select up to three players to compare.');
+  directorySearch.placeholder=directoryText('جستجو نام، تخلص یا سابقه بازیکن...','Search player name, position or history...');
+  const categoryLabels=window.ariaLanguage==='en'?['All categories','Senior','Youth','Junior','Former players']:['تمام کتگوری‌ها','بزرگ‌سالان','جوانان','نوجوانان','بازیکنان سابق'];
+  Array.from(directoryCategory.options).forEach((option,i)=>{if(categoryLabels[i])option.textContent=categoryLabels[i];});
+  const positionLabels=window.ariaLanguage==='en'?['All positions','Point Guard','Shooting Guard','Small Forward','Power Forward','Center']:['تمام پُست‌ها','پوینت گارد','شوتینگ گارد','فوروارد کوچک','فوروارد قدرتی','سنتر'];
+  Array.from(directoryPosition.options).forEach((option,i)=>{if(positionLabels[i])option.textContent=positionLabels[i];});
+  document.getElementById('clearPlayerDirectoryFilters').textContent=directoryText('پاک‌کردن فیلترها','Clear filters');
+  document.getElementById('clearPlayerCompare').textContent=directoryText('پاک‌کردن انتخاب‌ها','Clear selection');
+  document.getElementById('playerCompareTitle').textContent=directoryText('مقایسه بازیکنان','Player comparison');
   document.querySelectorAll('[data-player-compare]').forEach(button=>{
    const selected=playerCompareSelection.has(button.dataset.playerCompare);
    button.textContent=selected?directoryText('انتخاب شد ✓','Selected ✓'):directoryText('افزودن برای مقایسه','Add to compare');
