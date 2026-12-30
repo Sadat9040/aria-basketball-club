@@ -1,0 +1,40 @@
+name: Deploy Aria Basketball Club to Cloudflare
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "worker.js"
+      - "index.html"
+      - "admin/**"
+      - "data/**"
+      - "wrangler.jsonc"
+      - ".github/workflows/deploy-cloudflare.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Deploy Worker and static assets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: bede87ba2f98541b22c9eb15a5ea361e
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::GitHub repository secret CLOUDFLARE_API_TOKEN is not configured."
+            exit 1
+          fi
+          npx --yes wrangler@4 deploy --config wrangler.jsonc
