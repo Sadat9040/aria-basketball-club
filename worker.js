@@ -146,7 +146,7 @@ async function makeRecoveryCodes(env,userId){
  for(let i=0;i<10;i++){const raw=randomToken(10).toUpperCase(),code=raw.match(/.{1,5}/g).join("-");codes.push(code);await env.DB.prepare("INSERT INTO admin_totp_recovery_codes(id,user_id,code_hash) VALUES(?,?,?)").bind(crypto.randomUUID(),userId,await digest(raw)).run();}
  return codes;
 }
-function cookieValue(request,name){const raw=request.headers.get("Cookie")||"";const part=raw.split(";").map(x=>x.trim()).find(x=>x.startsWith(name+"="));return part?decodeURIComponent(part.slice(name.length+1)):"";}
+function cookieValue(request,name){const raw=request.headers.get("Cookie")||"";const part=raw.split(";").map(x=>x.trim()).find(x=>x.startsWith(name+"="));if(!part)return "";const value=part.slice(name.length+1);try{return decodeURIComponent(value);}catch{return value;}}
 function sameOrigin(request){const origin=request.headers.get("Origin");if(!origin)return request.method==="GET";try{return new URL(origin).host===new URL(request.url).host;}catch{return false;}}
 async function sessionUser(request,env){const token=cookieValue(request,"aria_admin_session");if(!token)return null;const hash=await digest(token);const row=await env.DB.prepare("SELECT u.id,u.email,u.role,u.active,u.totp_enabled,u.totp_last_step FROM admin_sessions s JOIN admin_users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>CURRENT_TIMESTAMP AND u.active=1").bind(hash).first();return row||null;}
 async function ensureTrashTable(env){
@@ -239,12 +239,22 @@ export default {
  async fetch(request, env) {
   const url=new URL(request.url);
   if(url.pathname.startsWith("/api/")) {
-   await ensureTwoFactorSchema(env);
+   if(url.pathname!=="/api/auth/status"){
+    try{await ensureTwoFactorSchema(env);}catch(error){
+     console.error("admin_auth_schema_init_failed",error);
+     return json({error:"آماده‌سازی جدول‌های امنیتی مدیر انجام نشد. کد تشخیصی را برای پشتیبانی ارسال کنید.",diagnostic:"AUTH_SCHEMA_INIT_FAILED"},503);
+    }
+   }
    if(url.pathname==="/api/players" || url.pathname.startsWith("/api/players/") || url.pathname==="/api/national-players" || url.pathname==="/api/club-players" || url.pathname==="/api/player-stats") await ensurePlayerSchema(env);
    if(url.pathname==="/api/auth/status" && request.method==="GET"){
-    const owner=await env.DB.prepare("SELECT id FROM admin_users WHERE role='owner' AND active=1 LIMIT 1").first();
-    const user=await sessionUser(request,env);
-    return json({setupRequired:!owner,user:user?{email:user.email,role:user.role,twoFactorEnabled:user.totp_enabled===1}:null});
+    try{
+     const owner=await env.DB.prepare("SELECT id FROM admin_users WHERE role='owner' AND active=1 LIMIT 1").first();
+     const user=await sessionUser(request,env);
+     return json({ok:true,setupRequired:!owner,user:user?{email:user.email,role:user.role,twoFactorEnabled:user.totp_enabled===1}:null});
+    }catch(error){
+     console.error("admin_auth_status_failed",error);
+     return json({ok:false,error:"وضعیت ورود مدیر از دیتابیس خوانده نشد. اتصال D1 و جدول‌های امنیتی را بررسی کنید.",diagnostic:"AUTH_STATUS_READ_FAILED"},503);
+    }
    }
    if(url.pathname==="/api/auth/setup" && request.method==="POST"){
     if(env.PREVIEW_MODE==="true")return json({error:"فعال‌سازی حساب مدیر در محیط آزمایشی غیرفعال است."},403);
@@ -283,10 +293,14 @@ export default {
     return new Response(JSON.stringify({ok:true,requiresTwoFactor:purpose==="login",requiresEnrollment:purpose==="enroll",user:{email:user.email,role:user.role}}),{headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","set-cookie":twoFactorCookie(challenge)}});
    }
    if(url.pathname==="/api/auth/2fa/setup" && request.method==="POST"){
+    let setupStage="origin";
+    try{
     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
+    setupStage="challenge";
     let challenge=await readTwoFactorChallenge(request,env,"enroll");
     const session=await sessionUser(request,env),userId=challenge?.user_id||session?.id;
     if(!userId)return json({error:"مرحله فعال‌سازی دومرحله‌ای منقضی شده است. دوباره وارد شوید."},401);
+    setupStage="user_lookup";
     const user=await env.DB.prepare("SELECT id,email,role,totp_enabled FROM admin_users WHERE id=? AND active=1").bind(userId).first();
     if(!user||user.totp_enabled===1)return json({error:"تأیید دومرحله‌ای قبلاً فعال شده است."},409);
     let challengeCookie=null;
@@ -294,12 +308,18 @@ export default {
      await env.DB.prepare("DELETE FROM admin_login_challenges WHERE user_id=? AND purpose='enroll'").bind(userId).run();
      challengeCookie=await createTwoFactorChallenge(env,userId,"enroll");
     }
+    setupStage="secret_encryption";
     const secret=base32Encode(crypto.getRandomValues(new Uint8Array(20))),encrypted=await encryptTotpSecret(secret,env);
+    setupStage="secret_save";
     await env.DB.prepare("UPDATE admin_users SET totp_pending_enc=? WHERE id=?").bind(encrypted,userId).run();
     const uri="otpauth://totp/"+encodeURIComponent("Aria Basketball Club:"+user.email)+"?secret="+secret+"&issuer="+encodeURIComponent("Aria Basketball Club")+"&algorithm=SHA1&digits=6&period=30";
     const headers=new Headers({"content-type":"application/json; charset=utf-8","cache-control":"no-store"});
     if(challengeCookie)headers.set("set-cookie",twoFactorCookie(challengeCookie));
     return new Response(JSON.stringify({ok:true,secret,otpauthUri:uri,email:user.email}),{headers});
+    }catch(error){
+     console.error("admin_totp_setup_failed",setupStage,error);
+     return json({error:"راه‌اندازی Authenticator در مرحله "+setupStage+" ناکام شد. دوباره وارد شوید و اگر تکرار شد کد تشخیصی را ارسال کنید.",diagnostic:"TOTP_SETUP_"+setupStage.toUpperCase()},500);
+    }
    }
    if(url.pathname==="/api/auth/2fa/confirm" && request.method==="POST"){
     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
