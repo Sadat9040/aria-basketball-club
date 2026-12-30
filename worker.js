@@ -846,6 +846,15 @@ export default {
      const mvpNumber=match.mvpNumber==null?"":String(match.mvpNumber).trim();
      if(mvpNumber!==""&&(!Number.isInteger(Number(mvpNumber))||Number(mvpNumber)<0||Number(mvpNumber)>99))return json({error:"شماره پیراهن بهترین بازیکن باید عدد صحیح بین صفر تا ۹۹ باشد."},400);
      if(match.players!=null&&!Array.isArray(match.players))return json({error:"فهرست آمار بازیکنان معتبر نیست."},400);
+     if(match.quarterScores!=null&&!Array.isArray(match.quarterScores))return json({error:"نتیجه کوارترها معتبر نیست."},400);
+     if(Array.isArray(match.quarterScores)){
+      if(match.quarterScores.length>5)return json({error:"حداکثر پنج کوارتر قابل ثبت است."},400);
+      for(const quarter of match.quarterScores){
+       const aria=String(quarter?.aria??"").trim(),opponent=String(quarter?.opponent??"").trim();
+       if((aria==="")!==(opponent===""))return json({error:"امتیاز آریا و حریف در هر کوارتر باید هر دو وارد شود."},400);
+       if(aria!==""&&(!Number.isInteger(Number(aria))||!Number.isInteger(Number(opponent))||Number(aria)<0||Number(opponent)<0||Number(aria)>100||Number(opponent)>100))return json({error:"امتیاز هر کوارتر باید عدد صحیح بین صفر تا ۱۰۰ باشد."},400);
+      }
+     }
      const playerStats=Array.isArray(match.players)?match.players:[];
      if(playerStats.length>30)return json({error:"برای هر مسابقه حداکثر ۳۰ ردیف آمار بازیکن ثبت کنید."},400);
      for(const player of playerStats){
