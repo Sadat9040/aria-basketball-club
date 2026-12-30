@@ -311,6 +311,7 @@ main,section,header,footer,nav,article,aside,.container,.nav-wrap,.hero-inner,.c
  <input id="matchCenterSearch" type="search" placeholder="جستجوی حریف یا رقابت..." data-fa-placeholder="جستجوی حریف یا رقابت..." data-en-placeholder="Search opponent or competition..." aria-label="Search matches">
  <select id="matchCenterSeason" aria-label="Season"><option value="all">همه فصل‌ها</option></select>
  <select id="matchCenterCompetition" aria-label="Competition"><option value="all">همه رقابت‌ها</option></select>
+ <select id="matchCenterStatus" aria-label="Match status"><option value="all">تمام مسابقات</option><option value="scheduled">برنامه‌ریزی‌شده</option><option value="completed">دارای نتیجه</option></select>
 </div><div id="content-matches" class="feature-grid"></div><section class="season-stats-panel" style="margin:36px 0 10px;padding:20px;border:1px solid rgba(198,154,67,.42);border-radius:16px;background:rgba(255,255,255,.035)">
  <div class="section-head" style="margin:0 0 16px"><div class="kicker" data-fa="عملکرد در میدان" data-en="ON-COURT PERFORMANCE">عملکرد در میدان</div><h3 data-fa="آمار فصل بازیکنان" data-en="PLAYER SEASON STATISTICS" style="font-size:22px;color:#fff">آمار فصل بازیکنان</h3><p data-fa="آمار از مسابقات منتشرشده و برگه‌های واقعی هر بازی محاسبه می‌شود." data-en="Statistics are calculated from published matches and their recorded box scores.">آمار از مسابقات منتشرشده و برگه‌های واقعی هر بازی محاسبه می‌شود.</p></div>
  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px"><label for="playerStatsSeason" data-fa="فصل:" data-en="Season:">فصل:</label><select id="playerStatsSeason"><option value="all">تمام فصل‌ها / All seasons</option></select><span id="playerStatsMatchCount" class="hint"></span></div>
@@ -667,7 +668,7 @@ document.querySelectorAll('.nav-group-title').forEach(function(btn){
  const host=document.getElementById('content-matches');
  if(!host||!window.renderClubContent)return;
  const originalRender=window.renderClubContent;
- const search=document.getElementById('matchCenterSearch'),season=document.getElementById('matchCenterSeason'),competition=document.getElementById('matchCenterCompetition'),statsSeason=document.getElementById('playerStatsSeason'),statsHost=document.getElementById('playerSeasonStatsTable'),statsCount=document.getElementById('playerStatsMatchCount');
+ const search=document.getElementById('matchCenterSearch'),season=document.getElementById('matchCenterSeason'),competition=document.getElementById('matchCenterCompetition'),matchStatus=document.getElementById('matchCenterStatus'),statsSeason=document.getElementById('playerStatsSeason'),statsHost=document.getElementById('playerSeasonStatsTable'),statsCount=document.getElementById('playerStatsMatchCount');
  const lang=()=>window.ariaLanguage==='en'?'en':'fa';
  const text=(fa,en)=>lang()==='en'?en:fa;
  const details=x=>{try{const d=JSON.parse(x.extra||'{}');return d&&d.kind==='aria_match_v1'?d:null;}catch{return null;}};
@@ -700,6 +701,9 @@ document.querySelectorAll('.nav-group-title').forEach(function(btn){
    const d=details(x)||{},date=String(x.eventDate||''),tournament=String(d.tournamentFa||d.tournamentEn||'');
    if(yr!=='all'&&date.slice(0,4)!==yr)return false;
    if(comp!=='all'&&tournament!==comp)return false;
+   const hasScore=d.scoreAria!==''&&d.scoreAria!=null&&d.scoreOpponent!==''&&d.scoreOpponent!=null;
+   if(matchStatus.value==='completed'&&!hasScore)return false;
+   if(matchStatus.value==='scheduled'&&hasScore)return false;
    if(q&&!([x.title,x.titleEn,x.subtitle,x.subtitleEn,x.body,x.bodyEn,d.tournamentFa,d.tournamentEn,d.stageFa,d.stageEn].some(v=>String(v||'').toLocaleLowerCase().includes(q))))return false;
    return true;
   });
@@ -708,7 +712,7 @@ document.querySelectorAll('.nav-group-title').forEach(function(btn){
   if(matchItems.length&&!filteredMatches.length){host.innerHTML='<p class="national-empty">'+text('با این فیلتر مسابقه‌ای پیدا نشد.','No matches match these filters.')+'</p>';}
   renderStats();
  };
- [search,season,competition].forEach(el=>el.addEventListener('input',()=>{if(window.ariaClubContent)window.renderClubContent(window.ariaClubContent);}));
+ [search,season,competition,matchStatus].forEach(el=>el.addEventListener('input',()=>{if(window.ariaClubContent)window.renderClubContent(window.ariaClubContent);}));
  statsSeason.addEventListener('change',renderStats);
  const statsUrl='/api/player-stats';
  fetch(statsUrl,{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(data=>{
