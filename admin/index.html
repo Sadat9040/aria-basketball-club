@@ -116,6 +116,7 @@ footer{padding:32px}
 <div class="stat"><small>بازیکنان فعلی / Current</small><strong id="currentCount">۰</strong></div>
 <div class="stat"><small>بازیکنان سابق / Former</small><strong id="formerCount">۰</strong></div>
 <div class="stat"><small>مربیان / Coaches</small><strong id="dashCoaches">۰</strong></div>
+<div class="stat"><small>داوران / Referees</small><strong id="dashReferees">۰</strong></div>
 <div class="stat"><small>تیم‌ها / Teams</small><strong id="dashTeams">۰</strong></div>
 <div class="stat"><small>افتخارات / Achievements</small><strong id="dashAchievements">۰</strong></div>
 <div class="stat"><small>خبرها / News</small><strong id="dashNews">۰</strong></div>
@@ -654,7 +655,7 @@ homepageSettingsForm.addEventListener('submit',async e=>{
 ['clubLogo','heroImage'].forEach(key=>{const file=document.getElementById(key+'File'),preview=document.getElementById(key==='clubLogo'?'clubLogoPreview':'heroImagePreview'),remove=document.getElementById(key==='clubLogo'?'removeClubLogo':'removeHeroImage');file.addEventListener('change',()=>{const f=file.files[0];if(f){preview.src=URL.createObjectURL(f);preview.style.display='block';remove.checked=false;}});remove.addEventListener('change',()=>{if(remove.checked){file.value='';preview.style.display='none';}});});
 homepageSettingsForm.addEventListener('reset',()=>{setTimeout(()=>loadHomepageSettings().catch(e=>alert(e.message)),0);});
 
-async function loadDashboardStats(){const r=await fetch('../api/admin/dashboard',{cache:'no-store'});if(!r.ok)throw new Error('آمار داشبورد بارگیری نشد.');const d=await r.json();const map={dashAnnouncements:'announcements',dashCoaches:'coaches',dashTeams:'teams',dashMatches:'matches',dashAchievements:'achievements',dashNews:'news',dashGallery:'gallery',dashStaff:'staff',dashHistory:'history',dashUnreadMessages:'unreadMessages'};Object.entries(map).forEach(([id,key])=>{const el=document.getElementById(id);if(el)el.textContent=d[key]??0;});}
+async function loadDashboardStats(){const r=await fetch('../api/admin/dashboard',{cache:'no-store'});if(!r.ok)throw new Error('آمار داشبورد بارگیری نشد.');const d=await r.json();const map={dashAnnouncements:'announcements',dashCoaches:'coaches',dashReferees:'referees',dashTeams:'teams',dashMatches:'matches',dashAchievements:'achievements',dashNews:'news',dashGallery:'gallery',dashStaff:'staff',dashHistory:'history',dashUnreadMessages:'unreadMessages'};Object.entries(map).forEach(([id,key])=>{const el=document.getElementById(id);if(el)el.textContent=d[key]??0;});}
 const siteContentForm=document.getElementById('siteContentSettingsForm');
 const siteContentFields=['AboutTitleFa','AboutTitleEn','AboutLeadFa','AboutLeadEn','AboutBodyFa','AboutBodyEn','Value1Fa','Value1En','Value2Fa','Value2En','Value3Fa','Value3En','AddressFa','AddressEn','ContactFa','ContactEn','CtaTitleFa','CtaTitleEn','CtaBodyFa','CtaBodyEn','FooterFa','FooterEn','FacebookUrl','InstagramUrl','YoutubeUrl','TiktokUrl'];
 async function loadSiteContentSettings(){const r=await fetch('../api/admin/site-content',{cache:'no-store'});if(!r.ok)throw new Error('بارگیری متن‌های عمومی سایت ناموفق بود.');const d=await r.json();siteContentFields.forEach(k=>{const el=document.getElementById('sc'+k);if(el)el.value=d[k[0].toLowerCase()+k.slice(1)]||'';});}
