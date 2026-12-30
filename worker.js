@@ -130,6 +130,10 @@ async function ensureMembershipSchema(env){
   catch(error){const refreshed=await env.DB.prepare("PRAGMA table_info(membership_applications)").all();if(!(refreshed.results||[]).some(row=>row.name==="player_id"))throw error;}
  }
 }
+async function ensureAnalyticsSchema(env){
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS site_analytics_daily (day TEXT NOT NULL, section TEXT NOT NULL, views INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(day,section))").run();
+ await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_site_analytics_day ON site_analytics_daily(day)").run();
+}
 async function ensureAcademySchema(env){
  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS academy_programs (
   id TEXT PRIMARY KEY,title_fa TEXT NOT NULL,title_en TEXT NOT NULL,age_group_fa TEXT NOT NULL,age_group_en TEXT NOT NULL,
@@ -587,12 +591,18 @@ export default {
     }
    }
 
+   if(url.pathname==="/api/analytics/view" && request.method==="POST"){
+    if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
+    const allowedSections=new Set(["home","about","values","teams","academy","players","national-players","matches","standings","club-news","records","staff","gallery","history","faq","contact","player-profile"]);
+    try{const d=await request.json(),section=String(d.section||"").trim();if(!allowedSections.has(section))return json({ok:true,ignored:true});await ensureAnalyticsSchema(env);await env.DB.prepare("INSERT INTO site_analytics_daily(day,section,views) VALUES(date('now'),?,1) ON CONFLICT(day,section) DO UPDATE SET views=views+1").bind(section).run();await env.DB.prepare("DELETE FROM site_analytics_daily WHERE day<date('now','-400 days')").run();return json({ok:true});}catch{return json({error:"ثبت آمار بازدید انجام نشد."},500);}
+   }
    if(url.pathname==="/api/admin/dashboard" && request.method==="GET"){
     if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS contact_messages (id TEXT PRIMARY KEY,name TEXT NOT NULL,email TEXT NOT NULL,subject TEXT NOT NULL,message TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'unread',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
      await ensureMembershipSchema(env);
     await ensureAcademySchema(env);
-    const [players,announcements,coaches,referees,teams,matches,achievements,news,gallery,staff,history,unreadMessages,pendingMemberships,academyPrograms,pendingAcademyApplications]=await Promise.all([
+    await ensureAnalyticsSchema(env);
+    const [players,announcements,coaches,referees,teams,matches,achievements,news,gallery,staff,history,unreadMessages,pendingMemberships,academyPrograms,pendingAcademyApplications,visitorViews30d,popularSections]=await Promise.all([
      env.DB.prepare("SELECT COUNT(*) AS n FROM players").first(),
      env.DB.prepare("SELECT COUNT(*) AS n FROM tournament_announcements").first(),
      env.DB.prepare("SELECT COUNT(*) AS n FROM club_content WHERE type='coach'").first(),
@@ -607,9 +617,11 @@ export default {
      env.DB.prepare("SELECT COUNT(*) AS n FROM contact_messages WHERE status='unread'").first(),
       env.DB.prepare("SELECT COUNT(*) AS n FROM membership_applications WHERE status='pending'").first(),
      env.DB.prepare("SELECT COUNT(*) AS n FROM academy_programs").first(),
-     env.DB.prepare("SELECT COUNT(*) AS n FROM academy_applications WHERE status='pending'").first()
+     env.DB.prepare("SELECT COUNT(*) AS n FROM academy_applications WHERE status='pending'").first(),
+     env.DB.prepare("SELECT COALESCE(SUM(views),0) AS n FROM site_analytics_daily WHERE day>=date('now','-29 days')").first(),
+     env.DB.prepare("SELECT section,SUM(views) AS views FROM site_analytics_daily WHERE day>=date('now','-29 days') GROUP BY section ORDER BY views DESC LIMIT 5").all()
     ]);
-    return json({players:players?.n||0,announcements:announcements?.n||0,coaches:coaches?.n||0,referees:referees?.n||0,teams:teams?.n||0,matches:matches?.n||0,achievements:achievements?.n||0,news:news?.n||0,gallery:gallery?.n||0,staff:staff?.n||0,history:history?.n||0,unreadMessages:unreadMessages?.n||0,pendingMemberships:pendingMemberships?.n||0,academyPrograms:academyPrograms?.n||0,pendingAcademyApplications:pendingAcademyApplications?.n||0});
+    return json({players:players?.n||0,announcements:announcements?.n||0,coaches:coaches?.n||0,referees:referees?.n||0,teams:teams?.n||0,matches:matches?.n||0,achievements:achievements?.n||0,news:news?.n||0,gallery:gallery?.n||0,staff:staff?.n||0,history:history?.n||0,unreadMessages:unreadMessages?.n||0,pendingMemberships:pendingMemberships?.n||0,academyPrograms:academyPrograms?.n||0,pendingAcademyApplications:pendingAcademyApplications?.n||0,visitorViews30d:visitorViews30d?.n||0,popularSections:popularSections?.results||[]});
    }
 
 
