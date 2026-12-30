@@ -784,14 +784,14 @@ export default {
       const name=String(line?.name||"").trim();if(!name)continue;
       const normalized=normalizeName(name);if(!normalized||seen.has(normalized))continue;seen.add(normalized);
       const player=rosterByName.get(normalized),key=(player?.id||normalized)+"|"+season;
-      if(!totals.has(key))totals.set(key,{playerId:player?.id||null,name:player?.name||name,nameEn:player?.name_en||"",category:player?.category||"",photo:player?.photo_url||"",jerseyNumber:player?.jersey_number||line.number||"",season,games:0,points:0,rebounds:0,assists:0,steals:0,blocks:0});
+      if(!totals.has(key))totals.set(key,{playerId:player?.id||null,name:player?.name||name,nameEn:player?.name_en||"",category:player?.category||"",photo:player?.photo_url||"",jerseyNumber:player?.jersey_number||line.number||"",season,games:0,points:0,rebounds:0,assists:0,steals:0,blocks:0,statGames:{}});
       const row=totals.get(key);row.games++;
-      for(const field of ["points","rebounds","assists","steals","blocks"]){const value=Number(line[field]);if(Number.isFinite(value)&&value>=0)row[field]+=value;}
+      for(const field of ["points","rebounds","assists","steals","blocks"]){const raw=line[field];if(raw==null||String(raw).trim()==="")continue;const value=Number(raw);if(Number.isFinite(value)&&value>=0){row[field]+=value;row.statGames[field]=(row.statGames[field]||0)+1;}}
      }
     }
-    const rows=[...totals.values()].map(row=>({...row,pointsPerGame:Number((row.points/row.games).toFixed(1)),reboundsPerGame:Number((row.rebounds/row.games).toFixed(1)),assistsPerGame:Number((row.assists/row.games).toFixed(1))}));
+    const rows=[...totals.values()].map(row=>({...row,points:row.statGames.points?row.points:null,rebounds:row.statGames.rebounds?row.rebounds:null,assists:row.statGames.assists?row.assists:null,steals:row.statGames.steals?row.steals:null,blocks:row.statGames.blocks?row.blocks:null,pointsPerGame:row.statGames.points?Number((row.points/row.statGames.points).toFixed(1)):null,reboundsPerGame:row.statGames.rebounds?Number((row.rebounds/row.statGames.rebounds).toFixed(1)):null,assistsPerGame:row.statGames.assists?Number((row.assists/row.statGames.assists).toFixed(1)):null}));
     rows.sort((a,b)=>b.points-a.points||b.rebounds-a.rebounds||a.name.localeCompare(b.name));
-    return json({season:seasonFilter,seasons:[...seasons].sort((a,b)=>b.localeCompare(a)),players:rows,matches:Object.values(seasonMatchCounts).reduce((a,b)=>a+b,0),seasonMatchCounts});
+    return json({season:seasonFilter,seasons:[...seasons].sort((a,b)=>b.localeCompare(a)),players:rows,matches:seasonFilter==="all"?Object.values(seasonMatchCounts).reduce((a,b)=>a+b,0):(seasonMatchCounts[seasonFilter]||0),seasonMatchCounts});
    }
 
    if(url.pathname==="/api/club-content" && request.method==="GET") {
