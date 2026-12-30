@@ -123,6 +123,22 @@ async function ensureMembershipSchema(env){
   catch(error){const refreshed=await env.DB.prepare("PRAGMA table_info(membership_applications)").all();if(!(refreshed.results||[]).some(row=>row.name==="player_id"))throw error;}
  }
 }
+async function ensureAcademySchema(env){
+ await env.DB.prepare(`CREATE TABLE IF NOT EXISTS academy_programs (
+  id TEXT PRIMARY KEY,title_fa TEXT NOT NULL,title_en TEXT NOT NULL,age_group_fa TEXT NOT NULL,age_group_en TEXT NOT NULL,
+  description_fa TEXT NOT NULL DEFAULT '',description_en TEXT NOT NULL DEFAULT '',schedule_fa TEXT NOT NULL DEFAULT '',schedule_en TEXT NOT NULL DEFAULT '',
+  venue_fa TEXT NOT NULL DEFAULT '',venue_en TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','published','archived')),
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+ )`).run();
+ await env.DB.prepare(`CREATE TABLE IF NOT EXISTS academy_applications (
+  id TEXT PRIMARY KEY,program_id TEXT,name TEXT NOT NULL,phone TEXT NOT NULL,email TEXT NOT NULL DEFAULT '',age TEXT NOT NULL DEFAULT '',
+  message TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','contacted','accepted','rejected')),
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(program_id) REFERENCES academy_programs(id) ON DELETE SET NULL
+ )`).run();
+ await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_academy_programs_status ON academy_programs(status,created_at)").run();
+ await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_academy_applications_status ON academy_applications(status,created_at)").run();
+}
+
 export default {
  async fetch(request, env) {
   const url=new URL(request.url);
@@ -568,7 +584,8 @@ export default {
     if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS contact_messages (id TEXT PRIMARY KEY,name TEXT NOT NULL,email TEXT NOT NULL,subject TEXT NOT NULL,message TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'unread',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
      await ensureMembershipSchema(env);
-    const [players,announcements,coaches,referees,teams,matches,achievements,news,gallery,staff,history,unreadMessages,pendingMemberships]=await Promise.all([
+    await ensureAcademySchema(env);
+    const [players,announcements,coaches,referees,teams,matches,achievements,news,gallery,staff,history,unreadMessages,pendingMemberships,academyPrograms,pendingAcademyApplications]=await Promise.all([
      env.DB.prepare("SELECT COUNT(*) AS n FROM players").first(),
      env.DB.prepare("SELECT COUNT(*) AS n FROM tournament_announcements").first(),
      env.DB.prepare("SELECT COUNT(*) AS n FROM club_content WHERE type='coach'").first(),
@@ -581,9 +598,11 @@ export default {
      env.DB.prepare("SELECT COUNT(*) AS n FROM club_content WHERE type='staff'").first(),
      env.DB.prepare("SELECT COUNT(*) AS n FROM club_content WHERE type='history'").first(),
      env.DB.prepare("SELECT COUNT(*) AS n FROM contact_messages WHERE status='unread'").first(),
-      env.DB.prepare("SELECT COUNT(*) AS n FROM membership_applications WHERE status='pending'").first()
+      env.DB.prepare("SELECT COUNT(*) AS n FROM membership_applications WHERE status='pending'").first(),
+     env.DB.prepare("SELECT COUNT(*) AS n FROM academy_programs").first(),
+     env.DB.prepare("SELECT COUNT(*) AS n FROM academy_applications WHERE status='pending'").first()
     ]);
-    return json({players:players?.n||0,announcements:announcements?.n||0,coaches:coaches?.n||0,referees:referees?.n||0,teams:teams?.n||0,matches:matches?.n||0,achievements:achievements?.n||0,news:news?.n||0,gallery:gallery?.n||0,staff:staff?.n||0,history:history?.n||0,unreadMessages:unreadMessages?.n||0,pendingMemberships:pendingMemberships?.n||0});
+    return json({players:players?.n||0,announcements:announcements?.n||0,coaches:coaches?.n||0,referees:referees?.n||0,teams:teams?.n||0,matches:matches?.n||0,achievements:achievements?.n||0,news:news?.n||0,gallery:gallery?.n||0,staff:staff?.n||0,history:history?.n||0,unreadMessages:unreadMessages?.n||0,pendingMemberships:pendingMemberships?.n||0,academyPrograms:academyPrograms?.n||0,pendingAcademyApplications:pendingAcademyApplications?.n||0});
    }
 
 
@@ -670,6 +689,74 @@ export default {
     await env.DB.prepare("INSERT INTO site_settings(setting_key,value_json,updated_at) VALUES('homepage_hero',?,CURRENT_TIMESTAMP) ON CONFLICT(setting_key) DO UPDATE SET value_json=excluded.value_json,updated_at=CURRENT_TIMESTAMP").bind(JSON.stringify(settings)).run();
     await writeAudit(request,env,"update","site_settings","homepage_hero","تنظیمات صفحه اصلی تغییر کرد.");
     return json({ok:true,settings});
+   }
+
+   if(url.pathname==="/api/academy/programs" && request.method==="GET"){
+    await ensureAcademySchema(env);
+    const {results=[]}=await env.DB.prepare("SELECT id,title_fa,title_en,age_group_fa,age_group_en,description_fa,description_en,schedule_fa,schedule_en,venue_fa,venue_en FROM academy_programs WHERE status='published' ORDER BY created_at DESC").all();
+    return json(results);
+   }
+   if(url.pathname==="/api/academy/applications" && request.method==="POST"){
+    if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
+    try{
+     await ensureAcademySchema(env);
+     const d=await request.json();if(d.website)return json({ok:true});
+     const name=String(d.name||"").trim().slice(0,120),phone=String(d.phone||"").trim().slice(0,40),email=String(d.email||"").trim().slice(0,160),age=String(d.age||"").trim().slice(0,3),message=String(d.message||"").trim().slice(0,1200),programId=String(d.programId||"").trim().slice(0,80);
+     if(name.length<3||phone.length<7)return json({error:"نام و شماره تماس معتبر الزامی است."},400);
+     if(email&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return json({error:"ایمیل معتبر نیست."},400);
+     if(age&&(!/^\\d{1,2}$/.test(age)||Number(age)<6||Number(age)>99))return json({error:"سن باید بین ۶ تا ۹۹ باشد."},400);
+     if(!d.consent)return json({error:"برای ارسال درخواست، موافقت با بررسی معلومات الزامی است."},400);
+     if(programId){const program=await env.DB.prepare("SELECT id FROM academy_programs WHERE id=? AND status='published'").bind(programId).first();if(!program)return json({error:"برنامه انتخاب‌شده در دسترس نیست."},400);}
+     const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM academy_applications WHERE created_at>=datetime('now','-10 minutes') AND phone=?").bind(phone).first();
+     if((recent?.n||0)>=2)return json({error:"درخواست شما قبلاً ثبت شده است؛ لطفاً بعداً تلاش کنید."},429);
+     await env.DB.prepare("INSERT INTO academy_applications(id,program_id,name,phone,email,age,message) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),programId||null,name,phone,email,age,message).run();
+     return json({ok:true});
+    }catch(error){return json({error:"ثبت درخواست آکادمی انجام نشد. لطفاً بعداً تلاش کنید."},500);}
+   }
+   if(url.pathname==="/api/admin/academy/programs" && request.method==="GET"){
+    if(!(await authorized(request,env)))return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
+    await ensureAcademySchema(env);
+    const {results=[]}=await env.DB.prepare("SELECT * FROM academy_programs ORDER BY created_at DESC").all();return json(results);
+   }
+   if(url.pathname==="/api/admin/academy/programs" && ["POST","PUT"].includes(request.method)){
+    if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
+    const user=await authorized(request,env);if(!user)return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
+    await ensureAcademySchema(env);
+    let d;try{d=await request.json();}catch{return json({error:"معلومات ارسالی معتبر نیست."},400);}
+    const required=["titleFa","titleEn","ageGroupFa","ageGroupEn"];
+    if(required.some(k=>!String(d[k]||"").trim()))return json({error:"عنوان و گروه سنی برنامه باید به دری و انگلیسی تکمیل شود."},400);
+    if(!["draft","published","archived"].includes(d.status))return json({error:"وضعیت برنامه معتبر نیست."},400);
+    const id=request.method==="POST"?crypto.randomUUID():String(d.id||"").trim();
+    if(!id)return json({error:"شناسه برنامه معتبر نیست."},400);
+    const values=[clean(d.titleFa),clean(d.titleEn),clean(d.ageGroupFa),clean(d.ageGroupEn),clean(d.descriptionFa),clean(d.descriptionEn),clean(d.scheduleFa),clean(d.scheduleEn),clean(d.venueFa),clean(d.venueEn),clean(d.status)];
+    if(request.method==="POST")await env.DB.prepare("INSERT INTO academy_programs(id,title_fa,title_en,age_group_fa,age_group_en,description_fa,description_en,schedule_fa,schedule_en,venue_fa,venue_en,status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,...values).run();
+    else {const result=await env.DB.prepare("UPDATE academy_programs SET title_fa=?,title_en=?,age_group_fa=?,age_group_en=?,description_fa=?,description_en=?,schedule_fa=?,schedule_en=?,venue_fa=?,venue_en=?,status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(...values,id).run();if(!(result.meta?.changes||0))return json({error:"برنامه پیدا نشد."},404);}
+    await writeAudit(request,env,request.method==="POST"?"create":"update","academy_program",id,"برنامه آکادمی ذخیره شد: "+clean(d.titleFa));
+    return json({ok:true,id});
+   }
+   if(url.pathname.startsWith("/api/admin/academy/programs/") && request.method==="DELETE"){
+    if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
+    const user=await authorized(request,env);if(!user)return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
+    await ensureAcademySchema(env);const id=decodeURIComponent(url.pathname.split("/").pop());
+    const result=await env.DB.prepare("DELETE FROM academy_programs WHERE id=?").bind(id).run();
+    if(!(result.meta?.changes||0))return json({error:"برنامه پیدا نشد."},404);
+    await writeAudit(request,env,"delete","academy_program",id,"برنامه آکادمی حذف شد.");
+    return json({ok:true});
+   }
+   if(url.pathname==="/api/admin/academy/applications" && request.method==="GET"){
+    if(!(await authorized(request,env)))return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
+    await ensureAcademySchema(env);
+    const {results=[]}=await env.DB.prepare("SELECT a.id,a.program_id,a.name,a.phone,a.email,a.age,a.message,a.status,a.created_at,p.title_fa AS program_title_fa,p.title_en AS program_title_en FROM academy_applications a LEFT JOIN academy_programs p ON p.id=a.program_id ORDER BY CASE a.status WHEN 'pending' THEN 0 WHEN 'contacted' THEN 1 ELSE 2 END,a.created_at DESC LIMIT 500").all();return json(results);
+   }
+   if(url.pathname.startsWith("/api/admin/academy/applications/") && request.method==="PATCH"){
+    if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
+    const user=await authorized(request,env);if(!user)return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
+    await ensureAcademySchema(env);let d;try{d=await request.json();}catch{return json({error:"معلومات نامعتبر است."},400);}
+    if(!["pending","contacted","accepted","rejected"].includes(d.status))return json({error:"وضعیت درخواست معتبر نیست."},400);
+    const id=decodeURIComponent(url.pathname.split("/").pop());
+    const result=await env.DB.prepare("UPDATE academy_applications SET status=? WHERE id=?").bind(d.status,id).run();
+    if(!(result.meta?.changes||0))return json({error:"درخواست پیدا نشد."},404);
+    await writeAudit(request,env,"update","academy_application",id,"وضعیت درخواست آکادمی تغییر کرد: "+d.status);return json({ok:true});
    }
 
    if(url.pathname==="/api/club-content" && request.method==="GET") {

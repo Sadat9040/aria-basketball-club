@@ -97,3 +97,22 @@ CREATE TABLE IF NOT EXISTS site_settings (
  setting_key TEXT PRIMARY KEY, value_json TEXT NOT NULL,
  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE IF NOT EXISTS academy_programs (
+ id TEXT PRIMARY KEY, title_fa TEXT NOT NULL, title_en TEXT NOT NULL,
+ age_group_fa TEXT NOT NULL, age_group_en TEXT NOT NULL,
+ description_fa TEXT NOT NULL DEFAULT '', description_en TEXT NOT NULL DEFAULT '',
+ schedule_fa TEXT NOT NULL DEFAULT '', schedule_en TEXT NOT NULL DEFAULT '',
+ venue_fa TEXT NOT NULL DEFAULT '', venue_en TEXT NOT NULL DEFAULT '',
+ status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','published','archived')),
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_academy_programs_status ON academy_programs(status,created_at);
+CREATE TABLE IF NOT EXISTS academy_applications (
+ id TEXT PRIMARY KEY, program_id TEXT, name TEXT NOT NULL, phone TEXT NOT NULL,
+ email TEXT NOT NULL DEFAULT '', age TEXT NOT NULL DEFAULT '', message TEXT NOT NULL DEFAULT '',
+ status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','contacted','accepted','rejected')),
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(program_id) REFERENCES academy_programs(id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS idx_academy_applications_status ON academy_applications(status,created_at);

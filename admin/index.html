@@ -129,7 +129,7 @@ footer{padding:32px}
 <div class="dashboard-return"><button type="button" class="admin-section-button active" data-open-section="dashboard"><strong>نمای کلی داشبورد</strong><span>بازگشت به آمار و خلاصه وضعیت کلپ</span></button></div><div class="admin-category-grid">
 <div class="admin-category"><h3>بازیکنان و کادر فنی</h3><p>مدیریت افراد و ساختار تیم‌ها</p><div class="admin-section-grid">
 <button type="button" class="admin-section-button" data-open-section="players"><strong>بازیکنان</strong><span>ثبت، ویرایش و آرشیف بازیکنان</span></button>
-<button type="button" class="admin-section-button" data-open-section="clubcontent"><strong>مربیان و محتوای کلپ</strong><span>مربیان، تیم‌ها، کادر و تاریخچه</span></button>
+<button type="button" class="admin-section-button" data-open-section="clubcontent"><strong>مربیان و محتوای کلپ</strong><span>مربیان، تیم‌ها، کادر و تاریخچه</span></button><button type="button" class="admin-section-button" data-open-section="academy"><strong>آکادمی بسکتبال</strong><span>مدیریت برنامه‌ها و درخواست‌های آکادمی</span></button>
 </div></div>
 <div class="admin-category"><h3>مسابقات و رقابت‌ها</h3><p>برنامه‌ها، نتایج و جدول لیگ</p><div class="admin-section-grid">
 <button type="button" class="admin-section-button" data-open-section="announcements"><strong>اعلانات و رویدادها</strong><span>اعلان‌های فدراسیون و مسابقات</span></button>
@@ -319,6 +319,22 @@ footer{padding:32px}
  <div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>بخش</th><th>عنوان</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="clubContentRows"><tr><td colspan="4">برای دیدن معلومات، کلید مدیریتی را وارد کنید.</td></tr></tbody></table></div>
 </section>
 
+<section class="panel" data-admin-section="academy" id="academyAdminPanel" style="margin-top:22px" hidden>
+ <h2>مدیریت آکادمی بسکتبال</h2><p class="hint">برنامه‌های آکادمی را به دری و انگلیسی ثبت کنید. فقط برنامه‌های منتشرشده در سایت عمومی نمایش داده می‌شوند. درخواست‌ها جدا از عضویت بازیکنان مدیریت می‌شوند و خودکار به پروفایل بازیکن تبدیل نمی‌شوند.</p>
+ <form id="academyProgramForm"><input id="academyAdminProgramId" type="hidden"><div class="fields">
+  <div class="field"><label>عنوان برنامه به دری *</label><input id="academyAdminTitleFa" required maxlength="180"></div>
+  <div class="field"><label>Programme title in English *</label><input id="academyAdminTitleEn" required maxlength="180"></div>
+  <div class="field"><label>گروه سنی به دری *</label><input id="academyAdminAgeFa" required maxlength="120" placeholder="مثلاً: نوجوانان"></div>
+  <div class="field"><label>Age group in English *</label><input id="academyAdminAgeEn" required maxlength="120"></div>
+  <div class="field full"><label>توضیحات به دری</label><textarea id="academyAdminDescFa" rows="3"></textarea></div>
+  <div class="field full"><label>Description in English</label><textarea id="academyAdminDescEn" rows="3"></textarea></div>
+  <div class="field"><label>زمان‌بندی به دری</label><input id="academyAdminScheduleFa"></div><div class="field"><label>Schedule in English</label><input id="academyAdminScheduleEn"></div>
+  <div class="field"><label>محل تمرین به دری</label><input id="academyAdminVenueFa"></div><div class="field"><label>Training venue in English</label><input id="academyAdminVenueEn"></div>
+  <div class="field"><label>وضعیت</label><select id="academyAdminStatus"><option value="draft">پیش‌نویس</option><option value="published">انتشار</option><option value="archived">آرشیف</option></select></div>
+ </div><div class="actions"><button class="btn primary" type="submit">ذخیره برنامه</button><button class="btn secondary" type="reset">برنامه جدید</button></div></form>
+ <h3 style="margin-top:24px">برنامه‌های ثبت‌شده</h3><div class="table-wrap"><table><thead><tr><th>برنامه</th><th>گروه سنی</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="academyAdminProgramRows"><tr><td colspan="4">برای بارگیری وارد پنل شوید.</td></tr></tbody></table></div>
+ <h3 style="margin-top:28px">درخواست‌های آکادمی</h3><p class="hint">معلومات متقاضیان محرمانه است و فقط در پنل مدیریت نمایش داده می‌شود.</p><div class="table-wrap"><table><thead><tr><th>نام</th><th>تماس</th><th>سن</th><th>برنامه</th><th>پیام</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="academyAdminApplicationRows"><tr><td colspan="7">درخواستی ثبت نشده است.</td></tr></tbody></table></div>
+</section>
 <section class="panel" data-admin-section="users" id="userManagement" style="margin-top:22px" hidden>
  <h2>مدیریت حساب‌های ویرایشگر</h2>
  <p class="hint">این بخش فقط برای مدیر اصلی قابل مشاهده است. برای هر ویرایشگر یک ایمیل و رمز عبور جداگانه بسازید.</p>
@@ -816,5 +832,23 @@ document.addEventListener('click',function(event){
   window.loadStandingsAdmin().catch(function(error){alert(error.message);});
  }
 });
+</script>
+<script>
+(function(){
+ const panel=document.getElementById('academyAdminPanel');if(!panel)return;
+ const $=id=>document.getElementById(id),form=$('academyProgramForm'),programRows=$('academyAdminProgramRows'),applicationRows=$('academyAdminApplicationRows');
+ let programs=[],applications=[];
+ async function request(path,options={}){const r=await fetch('../api/admin/academy/'+path,{...options,headers:{...(options.headers||{}),'content-type':'application/json'}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'عملیات ناموفق بود.');return d;}
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ async function load(){try{[programs,applications]=await Promise.all([request('programs'),request('applications')]);renderPrograms();renderApplications();}catch(e){alert(e.message);}}
+ function renderPrograms(){programRows.innerHTML=programs.length?programs.map(p=>'<tr><td>'+esc(p.title_fa)+' / '+esc(p.title_en)+'</td><td>'+esc(p.age_group_fa)+' / '+esc(p.age_group_en)+'</td><td>'+esc(p.status)+'</td><td><button class="btn secondary" type="button" data-academy-edit="'+esc(p.id)+'">ویرایش</button> <button class="btn secondary" type="button" data-academy-delete="'+esc(p.id)+'">حذف</button></td></tr>').join(''):'<tr><td colspan="4">هنوز برنامه‌ای ثبت نشده است.</td></tr>';}
+ function renderApplications(){applicationRows.innerHTML=applications.length?applications.map(a=>'<tr><td>'+esc(a.name)+'</td><td>'+esc(a.phone)+'<br>'+esc(a.email)+'</td><td>'+esc(a.age)+'</td><td>'+esc(a.program_title_fa||'انتخاب نشده')+'</td><td>'+esc(a.message)+'</td><td><select data-academy-status="'+esc(a.id)+'"><option value="pending" '+(a.status==='pending'?'selected':'')+'>در انتظار</option><option value="contacted" '+(a.status==='contacted'?'selected':'')+'>تماس گرفته شد</option><option value="accepted" '+(a.status==='accepted'?'selected':'')+'>پذیرفته شد</option><option value="rejected" '+(a.status==='rejected'?'selected':'')+'>رد شد</option></select></td><td><button class="btn secondary" type="button" data-academy-save-status="'+esc(a.id)+'">ذخیره وضعیت</button></td></tr>').join(''):'<tr><td colspan="7">درخواستی ثبت نشده است.</td></tr>';}
+ function clearForm(){form.reset();$('academyAdminProgramId').value='';}
+ form.addEventListener('submit',async e=>{e.preventDefault();const id=$('academyAdminProgramId').value;const d={id,titleFa:$('academyAdminTitleFa').value,titleEn:$('academyAdminTitleEn').value,ageGroupFa:$('academyAdminAgeFa').value,ageGroupEn:$('academyAdminAgeEn').value,descriptionFa:$('academyAdminDescFa').value,descriptionEn:$('academyAdminDescEn').value,scheduleFa:$('academyAdminScheduleFa').value,scheduleEn:$('academyAdminScheduleEn').value,venueFa:$('academyAdminVenueFa').value,venueEn:$('academyAdminVenueEn').value,status:$('academyAdminStatus').value};try{await request('programs',{method:id?'PUT':'POST',body:JSON.stringify(d)});clearForm();await load();alert('برنامه آکادمی ذخیره شد.');}catch(err){alert(err.message);}});
+ form.addEventListener('reset',()=>setTimeout(()=>$('academyAdminProgramId').value='',0));
+ programRows.addEventListener('click',async e=>{const edit=e.target.closest('[data-academy-edit]'),del=e.target.closest('[data-academy-delete]');if(edit){const p=programs.find(x=>x.id===edit.dataset.academyEdit);if(!p)return;$('academyAdminProgramId').value=p.id;$('academyAdminTitleFa').value=p.title_fa;$('academyAdminTitleEn').value=p.title_en;$('academyAdminAgeFa').value=p.age_group_fa;$('academyAdminAgeEn').value=p.age_group_en;$('academyAdminDescFa').value=p.description_fa;$('academyAdminDescEn').value=p.description_en;$('academyAdminScheduleFa').value=p.schedule_fa;$('academyAdminScheduleEn').value=p.schedule_en;$('academyAdminVenueFa').value=p.venue_fa;$('academyAdminVenueEn').value=p.venue_en;$('academyAdminStatus').value=p.status;form.scrollIntoView({behavior:'smooth',block:'start'});}else if(del&&confirm('این برنامه حذف شود؟ درخواست‌های قبلی حفظ می‌شوند.')){try{await request('programs/'+encodeURIComponent(del.dataset.academyDelete),{method:'DELETE'});await load();}catch(err){alert(err.message);}}});
+ applicationRows.addEventListener('click',async e=>{const b=e.target.closest('[data-academy-save-status]');if(!b)return;const id=b.dataset.academySaveStatus,status=applicationRows.querySelector('[data-academy-status="'+CSS.escape(id)+'"]').value;try{await request('applications/'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify({status})});await load();}catch(err){alert(err.message);}});
+ document.querySelectorAll('[data-open-section="academy"]').forEach(b=>b.addEventListener('click',()=>load()));
+})();
 </script>
 </body></html>
