@@ -307,7 +307,15 @@ main,section,header,footer,nav,article,aside,.container,.nav-wrap,.hero-inner,.c
 <section class="section dark-section" id="matches"><div class="container">
  <div class="section-head"><div class="kicker" data-fa="در میدان مسابقه" data-en="ON THE COURT">در میدان مسابقه</div><h2 data-fa="مسابقات و نتایج" data-en="MATCHES & RESULTS">مسابقات و نتایج</h2><div class="ornament"></div><p data-fa="برنامهٔ بازی‌های آینده، نتایج نهایی و گزارش مسابقات کلپ." data-en="Upcoming fixtures, final scores and match reports from the club.">برنامهٔ بازی‌های آینده، نتایج نهایی و گزارش مسابقات کلپ.</p></div>
  <div class="feature-grid"><article class="team-card"><div class="team-no">01 / FIXTURES</div><h3 data-fa="بازی‌های آینده" data-en="UPCOMING FIXTURES">بازی‌های آینده</h3><p data-fa="زمان، محل برگزاری، حریفان و جزئیات بازی‌های آینده پس از نشر برنامهٔ رسمی اعلام می‌شود." data-en="Dates, venues, opponents and upcoming competitions once the official schedule is released.">زمان، محل برگزاری، حریفان و جزئیات بازی‌های آینده پس از نشر برنامهٔ رسمی اعلام می‌شود.</p></article><article class="team-card"><div class="team-no">02 / RESULTS</div><h3 data-fa="نتایج و جدول" data-en="RESULTS & TABLES">نتایج و جدول</h3><p data-fa="نتایج رسمی، امتیازات و جایگاه تیم‌ها در رقابت‌ها." data-en="Verified scores, standings and team positions in competitions.">نتایج رسمی، امتیازات و جایگاه تیم‌ها در رقابت‌ها.</p></article><article class="team-card"><div class="team-no">03 / REPORTS</div><h3 data-fa="گزارش مسابقات" data-en="MATCH REPORTS">گزارش مسابقات</h3><p data-fa="خلاصهٔ بازی‌ها، تصاویر و لحظه‌های برجستهٔ هر مسابقه." data-en="Match summaries, photographs and highlights from each game.">خلاصهٔ بازی‌ها، تصاویر و لحظه‌های برجستهٔ هر مسابقه.</p></article></div>
- <div class="section-head" style="margin:42px 0 22px"><h3 data-fa="گزارش و جزئیات مسابقات" data-en="Match Reports & Details" style="font-size:22px;color:#fff">گزارش و جزئیات مسابقات</h3><div class="ornament"></div></div><div id="content-matches" class="feature-grid"></div>
+ <div class="section-head" style="margin:42px 0 22px"><h3 data-fa="گزارش و جزئیات مسابقات" data-en="Match Reports & Details" style="font-size:22px;color:#fff">گزارش و جزئیات مسابقات</h3><div class="ornament"></div></div><div class="match-center-tools" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:18px 0 22px">
+ <input id="matchCenterSearch" type="search" placeholder="جستجوی حریف یا رقابت..." data-fa-placeholder="جستجوی حریف یا رقابت..." data-en-placeholder="Search opponent or competition..." aria-label="Search matches">
+ <select id="matchCenterSeason" aria-label="Season"><option value="all">همه فصل‌ها</option></select>
+ <select id="matchCenterCompetition" aria-label="Competition"><option value="all">همه رقابت‌ها</option></select>
+</div><div id="content-matches" class="feature-grid"></div><section class="season-stats-panel" style="margin:36px 0 10px;padding:20px;border:1px solid rgba(198,154,67,.42);border-radius:16px;background:rgba(255,255,255,.035)">
+ <div class="section-head" style="margin:0 0 16px"><div class="kicker" data-fa="عملکرد در میدان" data-en="ON-COURT PERFORMANCE">عملکرد در میدان</div><h3 data-fa="آمار فصل بازیکنان" data-en="PLAYER SEASON STATISTICS" style="font-size:22px;color:#fff">آمار فصل بازیکنان</h3><p data-fa="آمار از مسابقات منتشرشده و برگه‌های واقعی هر بازی محاسبه می‌شود." data-en="Statistics are calculated from published matches and their recorded box scores.">آمار از مسابقات منتشرشده و برگه‌های واقعی هر بازی محاسبه می‌شود.</p></div>
+ <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px"><label for="playerStatsSeason" data-fa="فصل:" data-en="Season:">فصل:</label><select id="playerStatsSeason"><option value="all">تمام فصل‌ها / All seasons</option></select><span id="playerStatsMatchCount" class="hint"></span></div>
+ <div id="playerSeasonStatsTable" class="table-wrap"><p class="national-empty" data-fa="هنوز آمار رسمی بازیکنان ثبت نشده است." data-en="No official player statistics have been recorded yet.">هنوز آمار رسمی بازیکنان ثبت نشده است.</p></div>
+</section>
 </div></section>
 
 
@@ -654,4 +662,62 @@ document.querySelectorAll('.nav-group-title').forEach(function(btn){
  });
 })();
 </script>
-</body></html>
+<script>
+(function(){
+ const host=document.getElementById('content-matches');
+ if(!host||!window.renderClubContent)return;
+ const originalRender=window.renderClubContent;
+ const search=document.getElementById('matchCenterSearch'),season=document.getElementById('matchCenterSeason'),competition=document.getElementById('matchCenterCompetition'),statsSeason=document.getElementById('playerStatsSeason'),statsHost=document.getElementById('playerSeasonStatsTable'),statsCount=document.getElementById('playerStatsMatchCount');
+ const lang=()=>window.ariaLanguage==='en'?'en':'fa';
+ const text=(fa,en)=>lang()==='en'?en:fa;
+ const details=x=>{try{const d=JSON.parse(x.extra||'{}');return d&&d.kind==='aria_match_v1'?d:null;}catch{return null;}};
+ const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function updateMatchOptions(items){
+  const matches=items.filter(x=>x.type==='match'),currentSeason=season.value,currentCompetition=competition.value;
+  const years=[...new Set(matches.map(x=>String(x.eventDate||'').slice(0,4)).filter(x=>/^\\d{4}$/.test(x)))].sort((a,b)=>b.localeCompare(a));
+  const tournaments=[...new Map(matches.map(x=>{const d=details(x)||{};const fa=String(d.tournamentFa||'').trim(),en=String(d.tournamentEn||'').trim();return [(fa||en).toLocaleLowerCase(),{fa,en}];}).filter(x=>x[0]))].map(x=>x[1]);
+  season.innerHTML='<option value="all">'+text('همه فصل‌ها','All seasons')+'</option>'+years.map(y=>'<option value="'+y+'">'+y+'</option>').join('');
+  competition.innerHTML='<option value="all">'+text('همه رقابت‌ها','All competitions')+'</option>'+tournaments.map(t=>'<option value="'+safe(t.fa||t.en)+'">'+safe(lang()==='en'?(t.en||t.fa):(t.fa||t.en))+'</option>').join('');
+  if(years.includes(currentSeason))season.value=currentSeason;
+  if(tournaments.some(t=>(t.fa||t.en)===currentCompetition))competition.value=currentCompetition;
+ }
+ function renderStats(){
+  const data=window.ariaSeasonStats;if(!data||!statsHost)return;
+  const selected=statsSeason.value||'all',rows=(data.players||[]).filter(p=>selected==='all'||p.season===selected);
+  const matches=selected==='all'?data.matches:(data.seasonMatchCounts?.[selected]||'');
+  statsCount.textContent=matches!==''?text('مسابقات بررسی‌شده: ','Matches reviewed: ')+matches:'';
+  if(!rows.length){statsHost.innerHTML='<p class="national-empty">'+text('برای این فصل هنوز آمار ثبت نشده است.','No statistics have been recorded for this season yet.')+'</p>';return;}
+  const labels=lang()==='en'?['Player','GP','PTS','PPG','REB','AST','STL','BLK']:['بازیکن','بازی','امتیاز','میانگین امتیاز','ریباند','پاس گل','توپ‌ربایی','بلاک'];
+  const values=rows.map(p=>[lang()==='en'?(p.nameEn||p.name):(p.name||p.nameEn),p.games,p.points,p.pointsPerGame,p.rebounds,p.assists,p.steals,p.blocks]);
+  statsHost.innerHTML='<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:620px"><thead><tr>'+labels.map(v=>'<th style="padding:10px 7px;text-align:start;border-bottom:1px solid rgba(198,154,67,.55)">'+v+'</th>').join('')+'</tr></thead><tbody>'+values.map(row=>'<tr>'+row.map((v,i)=>'<td style="padding:10px 7px;border-bottom:1px solid rgba(128,128,128,.18)">'+safe(v??'—')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+ }
+ window.renderClubContent=function(items){
+  const all=Array.isArray(items)?items:[];
+  updateMatchOptions(all);
+  const q=(search.value||'').trim().toLocaleLowerCase(),yr=season.value,comp=competition.value;
+  const filtered=all.filter(x=>{
+   if(x.type!=='match')return true;
+   const d=details(x)||{},date=String(x.eventDate||''),tournament=String(d.tournamentFa||d.tournamentEn||'');
+   if(yr!=='all'&&date.slice(0,4)!==yr)return false;
+   if(comp!=='all'&&tournament!==comp)return false;
+   if(q&&!([x.title,x.titleEn,x.subtitle,x.subtitleEn,x.body,x.bodyEn,d.tournamentFa,d.tournamentEn,d.stageFa,d.stageEn].some(v=>String(v||'').toLocaleLowerCase().includes(q))))return false;
+   return true;
+  });
+  originalRender(filtered);
+  const matchItems=all.filter(x=>x.type==='match'),filteredMatches=filtered.filter(x=>x.type==='match');
+  if(matchItems.length&&!filteredMatches.length){host.innerHTML='<p class="national-empty">'+text('با این فیلتر مسابقه‌ای پیدا نشد.','No matches match these filters.')+'</p>';}
+  renderStats();
+ };
+ [search,season,competition].forEach(el=>el.addEventListener('input',()=>{if(window.ariaClubContent)window.renderClubContent(window.ariaClubContent);}));
+ statsSeason.addEventListener('change',renderStats);
+ const statsUrl='/api/player-stats';
+ fetch(statsUrl,{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(data=>{
+  window.ariaSeasonStats=data;
+  const current=statsSeason.value||'all';
+  statsSeason.innerHTML='<option value="all">'+text('تمام فصل‌ها','All seasons')+'</option>'+(data.seasons||[]).filter(y=>y!=='unknown').map(y=>'<option value="'+safe(y)+'">'+safe(y)+'</option>').join('');
+  if((data.seasons||[]).includes(current))statsSeason.value=current;
+  renderStats();
+ }).catch(()=>{statsHost.innerHTML='<p class="national-empty">'+text('بارگیری آمار در حال حاضر ممکن نشد.','Statistics could not be loaded right now.')+'</p>';});
+ const oldOpen=window.openNationalProfile;
+})();
+</script></body></html>
