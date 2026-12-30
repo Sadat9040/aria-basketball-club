@@ -343,7 +343,7 @@ export default {
    if(url.pathname==="/api/auth/logout" && request.method==="POST"){
     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
     const token=cookieValue(request,"aria_admin_session");if(token)await env.DB.prepare("DELETE FROM admin_sessions WHERE token_hash=?").bind(await digest(token)).run();
-    return new Response(JSON.stringify({ok:true}),{headers:{"content-type":"application/json","cache-control":"no-store","set-cookie":"aria_admin_session=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0"}});
+    const headers=new Headers({"content-type":"application/json","cache-control":"no-store","set-cookie":"aria_admin_session=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0"});headers.append("set-cookie",clearTwoFactorCookie());return new Response(JSON.stringify({ok:true}),{headers});
    }
    if(url.pathname==="/api/auth/users" && request.method==="GET"){
     const user=await sessionUser(request,env);if(!user||user.totp_enabled!==1||user.role!=="owner")return json({error:"این بخش فقط برای مدیر اصلی با تأیید دومرحله‌ای فعال است."},403);
