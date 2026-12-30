@@ -52,7 +52,7 @@ CREATE TABLE IF NOT EXISTS admin_users (
  id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE COLLATE NOCASE,
  password_hash TEXT NOT NULL, password_salt TEXT NOT NULL,
  role TEXT NOT NULL CHECK(role IN ('owner','editor')),
- active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+ active INTEGER NOT NULL DEFAULT 1, totp_enabled INTEGER NOT NULL DEFAULT 0, totp_secret_enc TEXT, totp_pending_enc TEXT, totp_last_step INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_admin_single_owner ON admin_users(role) WHERE role='owner';
 
@@ -124,3 +124,13 @@ CREATE TABLE IF NOT EXISTS site_analytics_daily (
  PRIMARY KEY(day,section)
 );
 CREATE INDEX IF NOT EXISTS idx_site_analytics_day ON site_analytics_daily(day);
+
+CREATE TABLE IF NOT EXISTS admin_login_challenges (
+ token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,
+ purpose TEXT NOT NULL CHECK(purpose IN ('login','enroll')), expires_at TEXT NOT NULL,
+ attempts INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS admin_totp_recovery_codes (
+ id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,
+ code_hash TEXT NOT NULL, used_at TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
