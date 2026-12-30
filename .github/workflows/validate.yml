@@ -60,6 +60,32 @@ jobs:
           console.log('Parsed ' + scriptCount + ' inline JavaScript blocks and checked API route references.');
           NODE
 
+      - name: Verify RFC 6238 TOTP test vector
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import vm from 'node:vm';
+          import { webcrypto } from 'node:crypto';
+
+          const worker = fs.readFileSync('worker.js', 'utf8');
+          const start = worker.indexOf('function base32Decode');
+          const end = worker.indexOf('function twoFactorCookie');
+          if (start < 0 || end < 0) throw new Error('TOTP helpers were not found.');
+          const source = worker.slice(start, end) + ';globalThis.__totpStep = totpStep;';
+          const bytesToHex = bytes => Array.from(new Uint8Array(bytes), value => value.toString(16).padStart(2, '0')).join('');
+          const context = { crypto: webcrypto, TextEncoder, TextDecoder, Uint8Array, Math, String, Number, bytesToHex };
+          vm.runInNewContext(source, context);
+          const secret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
+          const valid = await context.__totpStep(secret, '287082', 1);
+          const invalid = await context.__totpStep(secret, '000000', 1);
+          if (valid !== 1 || invalid !== null) throw new Error('RFC 6238 TOTP verification failed.');
+          const env = { ADMIN_API_KEY: 'test-only-high-entropy-key-0123456789abcdef' };
+          const encrypted = await context.encryptTotpSecret(secret, env);
+          const decrypted = await context.decryptTotpSecret(encrypted, env);
+          if (decrypted !== secret) throw new Error('AES-GCM TOTP seed encryption round-trip failed.');
+          console.log('RFC 6238 TOTP vector and AES-GCM/HKDF seed encryption round-trip passed.');
+          NODE
+
       - name: Test all D1 migrations against legacy club data
         run: |
           python - <<'PY'
@@ -130,5 +156,23 @@ jobs:
           if not index:
               raise SystemExit('Expected club content index was not recreated.')
 
-          print('Migrations 0005 and 0007 preserved legacy rows, accept new content types, reject invalid types, and recreate the index.')
+          db2 = sqlite3.connect(':memory:')
+          db2.execute("""CREATE TABLE admin_users (
+            id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL,
+            password_salt TEXT NOT NULL, role TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1
+          )""")
+          db2.execute("INSERT INTO admin_users(id,email,password_hash,password_salt,role) VALUES('owner-1','owner@example.test','hash','salt','owner')")
+          db2.executescript(pathlib.Path('migrations/0010_admin_two_factor.sql').read_text())
+          columns = {row[1] for row in db2.execute("PRAGMA table_info(admin_users)")}
+          required = {'totp_enabled','totp_secret_enc','totp_pending_enc','totp_last_step'}
+          if not required.issubset(columns):
+              raise SystemExit('The 2FA migration did not add all administrator columns.')
+          owner = db2.execute("SELECT totp_enabled,totp_last_step FROM admin_users WHERE id='owner-1'").fetchone()
+          if owner != (0,0):
+              raise SystemExit('Existing administrators must remain enrolled as disabled until first-time setup.')
+          for table in ('admin_login_challenges','admin_totp_recovery_codes'):
+              if not db2.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone():
+                  raise SystemExit('Missing 2FA table: ' + table)
+
+          print('Migrations 0005/0007/0008 preserve legacy content; migration 0010 adds 2FA fields and recovery tables safely.')
           PY

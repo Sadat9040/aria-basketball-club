@@ -61,9 +61,90 @@ const bytesToHex = b => Array.from(new Uint8Array(b), x => x.toString(16).padSta
 const randomToken = n => bytesToHex(crypto.getRandomValues(new Uint8Array(n)));
 async function digest(value){return bytesToHex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)));}
 async function passwordHash(password,salt){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:new TextEncoder().encode(salt),iterations:100000,hash:"SHA-256"},key,256);return bytesToHex(bits);}
+const twoFactorSchemaReady=new Map();
+async function ensureTwoFactorSchema(env){
+ const mode=String(env.PREVIEW_MODE||"false");
+ if(!twoFactorSchemaReady.has(mode)){
+  const ready=(async()=>{
+   const info=await env.DB.prepare("PRAGMA table_info(admin_users)").all(),columns=new Set((info.results||[]).map(row=>row.name));
+   if(!columns.has("totp_enabled"))await env.DB.prepare("ALTER TABLE admin_users ADD COLUMN totp_enabled INTEGER NOT NULL DEFAULT 0").run();
+   if(!columns.has("totp_secret_enc"))await env.DB.prepare("ALTER TABLE admin_users ADD COLUMN totp_secret_enc TEXT").run();
+   if(!columns.has("totp_pending_enc"))await env.DB.prepare("ALTER TABLE admin_users ADD COLUMN totp_pending_enc TEXT").run();
+   if(!columns.has("totp_last_step"))await env.DB.prepare("ALTER TABLE admin_users ADD COLUMN totp_last_step INTEGER NOT NULL DEFAULT 0").run();
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_login_challenges(token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,purpose TEXT NOT NULL CHECK(purpose IN ('login','enroll')),expires_at TEXT NOT NULL,attempts INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_totp_recovery_codes(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,code_hash TEXT NOT NULL,used_at TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS d1_migrations(name TEXT PRIMARY KEY,applied_at INTEGER NOT NULL DEFAULT (unixepoch()))").run();
+   await env.DB.prepare("INSERT OR IGNORE INTO d1_migrations(name) VALUES('0010_admin_two_factor.sql')").run();
+  })().catch(error=>{twoFactorSchemaReady.delete(mode);throw error;});
+  twoFactorSchemaReady.set(mode,ready);
+ }
+ return twoFactorSchemaReady.get(mode);
+}
+function base32Encode(bytes){
+ const alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";let bits=0,value=0,out="";
+ for(const byte of bytes){value=(value<<8)|byte;bits+=8;while(bits>=5){out+=alphabet[(value>>>(bits-5))&31];bits-=5;}}
+ if(bits)out+=alphabet[(value<<(5-bits))&31];return out;
+}
+function base32Decode(text){
+ const alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";let bits=0,value=0,out=[];
+ for(const c of String(text).toUpperCase().replace(/=|\s/g,"")){const n=alphabet.indexOf(c);if(n<0)throw new Error("Invalid base32");value=(value<<5)|n;bits+=5;if(bits>=8){out.push((value>>>(bits-8))&255);bits-=8;}}
+ return new Uint8Array(out);
+}
+async function totpEncryptionKey(env){
+ const secret=String(env.ADMIN_API_KEY||"");if(secret.length<24)throw new Error("ADMIN_API_KEY must contain at least 24 characters to protect 2FA secrets.");
+ const material=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),"HKDF",false,["deriveKey"]);
+ return crypto.subtle.deriveKey({name:"HKDF",hash:"SHA-256",salt:new TextEncoder().encode("aria-basketball-club-totp-v1"),info:new TextEncoder().encode("admin TOTP secret encryption")},material,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+}
+async function encryptTotpSecret(secret,env){
+ const key=await totpEncryptionKey(env),iv=crypto.getRandomValues(new Uint8Array(12));
+ const encrypted=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(secret));
+ return bytesToHex(iv)+"."+bytesToHex(encrypted);
+}
+async function decryptTotpSecret(value,env){
+ if(!value)throw new Error("TOTP secret is missing");
+ const [ivHex,dataHex]=String(value).split(".");
+ const fromHex=x=>new Uint8Array((x.match(/.{2}/g)||[]).map(v=>parseInt(v,16)));
+ const key=await totpEncryptionKey(env);
+ const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:fromHex(ivHex)},key,fromHex(dataHex));
+ return new TextDecoder().decode(plain);
+}
+async function totpStep(secret,code,nowStep=Math.floor(Date.now()/30000)){
+ const clean=String(code||"").replace(/\s|-/g,"");if(!/^\d{6}$/.test(clean))return null;
+ const key=await crypto.subtle.importKey("raw",base32Decode(secret),{name:"HMAC",hash:"SHA-1"},false,["sign"]);
+ for(const step of [nowStep-1,nowStep,nowStep+1]){
+  const msg=new Uint8Array(8);let n=step;for(let i=7;i>=0;i--){msg[i]=n&255;n=Math.floor(n/256);}
+  const mac=new Uint8Array(await crypto.subtle.sign("HMAC",key,msg)),offset=mac[mac.length-1]&15;
+  const binary=((mac[offset]&127)<<24)|(mac[offset+1]<<16)|(mac[offset+2]<<8)|mac[offset+3];
+  if(String(binary%1000000).padStart(6,"0")===clean)return step;
+ }
+ return null;
+}
+function twoFactorCookie(token){return "aria_admin_2fa="+encodeURIComponent(token)+"; Path=/api/auth; HttpOnly; Secure; SameSite=Strict; Max-Age=300";}
+function clearTwoFactorCookie(){return "aria_admin_2fa=; Path=/api/auth; HttpOnly; Secure; SameSite=Strict; Max-Age=0";}
+async function createTwoFactorChallenge(env,userId,purpose){
+ const token=randomToken(32),hash=await digest(token);
+ await env.DB.prepare("INSERT INTO admin_login_challenges(token_hash,user_id,purpose,expires_at,attempts) VALUES(?,?,?,datetime('now','+5 minutes'),0)").bind(hash,userId,purpose).run();
+ return token;
+}
+async function readTwoFactorChallenge(request,env,purpose){
+ const token=cookieValue(request,"aria_admin_2fa");if(!token)return null;
+ const hash=await digest(token);
+ const row=await env.DB.prepare("SELECT c.token_hash,c.user_id,c.purpose,c.attempts,u.email,u.role,u.active,u.totp_enabled,u.totp_secret_enc,u.totp_pending_enc,u.totp_last_step FROM admin_login_challenges c JOIN admin_users u ON u.id=c.user_id WHERE c.token_hash=? AND c.expires_at>CURRENT_TIMESTAMP AND u.active=1").bind(hash).first();
+ return row&&(!purpose||row.purpose===purpose)?{...row,tokenHash:hash}:null;
+}
+async function issueAdminSession(env,user,extra={}){
+ const token=randomToken(32),hash=await digest(token);
+ await env.DB.prepare("INSERT INTO admin_sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,datetime('now','+12 hours'))").bind(crypto.randomUUID(),user.id,hash).run();
+ const headers=new Headers({"content-type":"application/json; charset=utf-8","cache-control":"no-store","set-cookie":sessionCookie(token)});headers.append("set-cookie",clearTwoFactorCookie());return new Response(JSON.stringify({ok:true,user:{email:user.email,role:user.role},twoFactorEnabled:true,...extra}),{headers});
+}
+async function makeRecoveryCodes(env,userId){
+ const codes=[];
+ for(let i=0;i<10;i++){const raw=randomToken(10).toUpperCase(),code=raw.match(/.{1,5}/g).join("-");codes.push(code);await env.DB.prepare("INSERT INTO admin_totp_recovery_codes(id,user_id,code_hash) VALUES(?,?,?)").bind(crypto.randomUUID(),userId,await digest(raw)).run();}
+ return codes;
+}
 function cookieValue(request,name){const raw=request.headers.get("Cookie")||"";const part=raw.split(";").map(x=>x.trim()).find(x=>x.startsWith(name+"="));return part?decodeURIComponent(part.slice(name.length+1)):"";}
 function sameOrigin(request){const origin=request.headers.get("Origin");if(!origin)return request.method==="GET";try{return new URL(origin).host===new URL(request.url).host;}catch{return false;}}
-async function sessionUser(request,env){const token=cookieValue(request,"aria_admin_session");if(!token)return null;const hash=await digest(token);const row=await env.DB.prepare("SELECT u.id,u.email,u.role,u.active FROM admin_sessions s JOIN admin_users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>CURRENT_TIMESTAMP AND u.active=1").bind(hash).first();return row||null;}
+async function sessionUser(request,env){const token=cookieValue(request,"aria_admin_session");if(!token)return null;const hash=await digest(token);const row=await env.DB.prepare("SELECT u.id,u.email,u.role,u.active,u.totp_enabled,u.totp_last_step FROM admin_sessions s JOIN admin_users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>CURRENT_TIMESTAMP AND u.active=1").bind(hash).first();return row||null;}
 async function ensureTrashTable(env){
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_trash (id TEXT PRIMARY KEY, entity_type TEXT NOT NULL, entity_id TEXT NOT NULL, title TEXT NOT NULL, record_json TEXT NOT NULL, deleted_by_email TEXT NOT NULL, deleted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
 }
@@ -87,7 +168,7 @@ async function writeAudit(request,env,action,entityType,entityId,summary){
    .bind(crypto.randomUUID(),user.id,user.email,user.role,action,entityType,entityId||"",String(summary||"").slice(0,220)).run();
  }catch(error){console.error("Audit log write failed",String(error?.message||error));}
 }
-async function authorized(request,env){const user=await sessionUser(request,env);if(user)return user;const owner=await env.DB.prepare("SELECT id FROM admin_users WHERE role='owner' LIMIT 1").first();if(!owner&&env.ADMIN_API_KEY&&request.headers.get("x-admin-key")===env.ADMIN_API_KEY)return {id:"legacy",email:OWNER_EMAIL,role:"owner",legacy:true};return null;}
+async function authorized(request,env){const user=await sessionUser(request,env);if(user&&user.totp_enabled===1)return user;const owner=await env.DB.prepare("SELECT id FROM admin_users WHERE role='owner' LIMIT 1").first();if(!owner&&env.ADMIN_API_KEY&&request.headers.get("x-admin-key")===env.ADMIN_API_KEY)return {id:"legacy",email:OWNER_EMAIL,role:"owner",legacy:true};return null;}
 function sessionCookie(token){return "aria_admin_session="+encodeURIComponent(token)+"; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age="+(SESSION_HOURS*3600);}
 let playerSchemaReady=null;
 async function ensurePlayerSchema(env){
@@ -154,11 +235,12 @@ export default {
  async fetch(request, env) {
   const url=new URL(request.url);
   if(url.pathname.startsWith("/api/")) {
+   await ensureTwoFactorSchema(env);
    if(url.pathname==="/api/players" || url.pathname.startsWith("/api/players/") || url.pathname==="/api/national-players" || url.pathname==="/api/club-players" || url.pathname==="/api/player-stats") await ensurePlayerSchema(env);
    if(url.pathname==="/api/auth/status" && request.method==="GET"){
     const owner=await env.DB.prepare("SELECT id FROM admin_users WHERE role='owner' AND active=1 LIMIT 1").first();
     const user=await sessionUser(request,env);
-    return json({setupRequired:!owner,user:user?{email:user.email,role:user.role}:null});
+    return json({setupRequired:!owner,user:user?{email:user.email,role:user.role,twoFactorEnabled:user.totp_enabled===1}:null});
    }
    if(url.pathname==="/api/auth/setup" && request.method==="POST"){
     if(env.PREVIEW_MODE==="true")return json({error:"فعال‌سازی حساب مدیر در محیط آزمایشی غیرفعال است."},403);
@@ -177,9 +259,8 @@ export default {
     if(typeof d.password!=="string"||d.password.length<12)return json({error:"رمز عبور باید حداقل ۱۲ حرف داشته باشد."},400);
     const salt=randomToken(16),hash=await passwordHash(d.password,salt),id=crypto.randomUUID();
     await env.DB.prepare("INSERT INTO admin_users(id,email,password_hash,password_salt,role,active) VALUES(?,?,?,?,'owner',1)").bind(id,OWNER_EMAIL,hash,salt).run();
-    const token=randomToken(32),tokenHash=await digest(token);
-    await env.DB.prepare("INSERT INTO admin_sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,datetime('now','+12 hours'))").bind(crypto.randomUUID(),id,tokenHash).run();
-    return new Response(JSON.stringify({ok:true,user:{email:OWNER_EMAIL,role:"owner"}}),{headers:{"content-type":"application/json","cache-control":"no-store","set-cookie":sessionCookie(token)}});
+    const challenge=await createTwoFactorChallenge(env,id,"enroll");
+    return new Response(JSON.stringify({ok:true,requiresEnrollment:true,user:{email:OWNER_EMAIL,role:"owner"}}),{headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","set-cookie":twoFactorCookie(challenge)}});
 
     } catch(error) {
      return json({error:"خطای داخلی فعال‌سازی: "+String(error?.message||error||"نامشخص").slice(0,240)},500);
@@ -194,9 +275,52 @@ export default {
     const valid=!!user&&typeof d.password==="string"&&await passwordHash(d.password,user.password_salt)===user.password_hash;
     await env.DB.prepare("INSERT INTO admin_login_attempts(email,ip_address,success) VALUES(?,?,?)").bind(email,ip,valid?1:0).run();
     if(!valid)return json({error:"ایمیل یا رمز عبور نادرست است."},401);
-    const token=randomToken(32),tokenHash=await digest(token);
-    await env.DB.prepare("INSERT INTO admin_sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,datetime('now','+12 hours'))").bind(crypto.randomUUID(),user.id,tokenHash).run();
-    return new Response(JSON.stringify({ok:true,user:{email:user.email,role:user.role}}),{headers:{"content-type":"application/json","cache-control":"no-store","set-cookie":sessionCookie(token)}});
+    const purpose=user.totp_enabled===1?"login":"enroll",challenge=await createTwoFactorChallenge(env,user.id,purpose);
+    return new Response(JSON.stringify({ok:true,requiresTwoFactor:purpose==="login",requiresEnrollment:purpose==="enroll",user:{email:user.email,role:user.role}}),{headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","set-cookie":twoFactorCookie(challenge)}});
+   }
+   if(url.pathname==="/api/auth/2fa/setup" && request.method==="POST"){
+    if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
+    const challenge=await readTwoFactorChallenge(request,env,"enroll"),session=await sessionUser(request,env),userId=challenge?.user_id||session?.id;
+    if(!userId)return json({error:"مرحله فعال‌سازی دومرحله‌ای منقضی شده است. دوباره وارد شوید."},401);
+    const user=await env.DB.prepare("SELECT id,email,role,totp_enabled FROM admin_users WHERE id=? AND active=1").bind(userId).first();
+    if(!user||user.totp_enabled===1)return json({error:"تأیید دومرحله‌ای قبلاً فعال شده است."},409);
+    const secret=base32Encode(crypto.getRandomValues(new Uint8Array(20))),encrypted=await encryptTotpSecret(secret,env);
+    await env.DB.prepare("UPDATE admin_users SET totp_pending_enc=? WHERE id=?").bind(encrypted,userId).run();
+    const uri="otpauth://totp/"+encodeURIComponent("Aria Basketball Club:"+user.email)+"?secret="+secret+"&issuer="+encodeURIComponent("Aria Basketball Club")+"&algorithm=SHA1&digits=6&period=30";
+    return json({ok:true,secret,otpauthUri:uri,email:user.email});
+   }
+   if(url.pathname==="/api/auth/2fa/confirm" && request.method==="POST"){
+    if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
+    const challenge=await readTwoFactorChallenge(request,env,"enroll"),session=await sessionUser(request,env),userId=challenge?.user_id||session?.id;
+    if(!userId)return json({error:"مرحله فعال‌سازی دومرحله‌ای منقضی شده است. دوباره وارد شوید."},401);
+    const d=await request.json(),user=await env.DB.prepare("SELECT id,email,role,totp_pending_enc,totp_last_step,totp_enabled FROM admin_users WHERE id=? AND active=1").bind(userId).first();
+    if(!user||user.totp_enabled===1||!user.totp_pending_enc)return json({error:"ابتدا کد راه‌اندازی را دریافت کنید."},400);
+    const secret=await decryptTotpSecret(user.totp_pending_enc,env),step=await totpStep(secret,d.code);
+    if(step===null||step<=Number(user.totp_last_step||0))return json({error:"کد تأیید نادرست یا قبلاً استفاده‌شده است."},401);
+    await env.DB.prepare("UPDATE admin_users SET totp_enabled=1,totp_secret_enc=totp_pending_enc,totp_pending_enc=NULL,totp_last_step=? WHERE id=?").bind(step,userId).run();
+    await env.DB.prepare("DELETE FROM admin_totp_recovery_codes WHERE user_id=?").bind(userId).run();
+    await env.DB.prepare("DELETE FROM admin_sessions WHERE user_id=?").bind(userId).run();
+    const recoveryCodes=await makeRecoveryCodes(env,userId);
+    if(challenge)await env.DB.prepare("DELETE FROM admin_login_challenges WHERE token_hash=?").bind(challenge.tokenHash).run();
+    return issueAdminSession(env,user,{recoveryCodes});
+   }
+   if(url.pathname==="/api/auth/2fa/verify" && request.method==="POST"){
+    if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
+    const challenge=await readTwoFactorChallenge(request,env,"login");
+    if(!challenge)return new Response(JSON.stringify({error:"درخواست ورود دومرحله‌ای منقضی شده است. دوباره وارد شوید."}),{status:401,headers:{"content-type":"application/json","set-cookie":clearTwoFactorCookie()}});
+    if(Number(challenge.attempts)>=5){await env.DB.prepare("DELETE FROM admin_login_challenges WHERE token_hash=?").bind(challenge.tokenHash).run();return json({error:"تعداد تلاش‌ها زیاد شد. دوباره وارد شوید."},429);}
+    const d=await request.json();let accepted=false;
+    const rawRecovery=String(d.recoveryCode||"").toUpperCase().replace(/[^A-F0-9]/g,"");
+    if(rawRecovery.length===20){
+     const hash=await digest(rawRecovery),row=await env.DB.prepare("SELECT id FROM admin_totp_recovery_codes WHERE user_id=? AND code_hash=? AND used_at IS NULL").bind(challenge.user_id,hash).first();
+     if(row){const used=await env.DB.prepare("UPDATE admin_totp_recovery_codes SET used_at=CURRENT_TIMESTAMP WHERE id=? AND used_at IS NULL").bind(row.id).run();accepted=(used.meta?.changes||0)>0;}
+    }else{
+     const secret=await decryptTotpSecret(challenge.totp_secret_enc,env),step=await totpStep(secret,d.code);
+     if(step!==null&&step>Number(challenge.totp_last_step||0)){const updated=await env.DB.prepare("UPDATE admin_users SET totp_last_step=? WHERE id=? AND totp_last_step<?").bind(step,challenge.user_id,step).run();accepted=(updated.meta?.changes||0)>0;}
+    }
+    if(!accepted){await env.DB.prepare("UPDATE admin_login_challenges SET attempts=attempts+1 WHERE token_hash=?").bind(challenge.tokenHash).run();return json({error:"کد تأیید یا کد بازیابی نادرست است."},401);}
+    await env.DB.prepare("DELETE FROM admin_login_challenges WHERE token_hash=?").bind(challenge.tokenHash).run();
+    return issueAdminSession(env,{id:challenge.user_id,email:challenge.email,role:challenge.role});
    }
    if(url.pathname==="/api/auth/reset-password" && request.method==="POST"){
     try {
@@ -215,9 +339,8 @@ export default {
      const salt=randomToken(16),hash=await passwordHash(d.password,salt);
      await env.DB.prepare("UPDATE admin_users SET password_hash=?,password_salt=? WHERE id=? AND role='owner'").bind(hash,salt,owner.id).run();
      await env.DB.prepare("DELETE FROM admin_sessions WHERE user_id=?").bind(owner.id).run();
-     const token=randomToken(32),tokenHash=await digest(token);
-     await env.DB.prepare("INSERT INTO admin_sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,datetime('now','+12 hours'))").bind(crypto.randomUUID(),owner.id,tokenHash).run();
-     return new Response(JSON.stringify({ok:true,user:{email:owner.email,role:"owner"}}),{headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","set-cookie":sessionCookie(token)}});
+     await env.DB.prepare("DELETE FROM admin_login_challenges WHERE user_id=?").bind(owner.id).run();
+     return json({ok:true,needsLogin:true,message:"رمز تغییر کرد؛ اکنون با رمز جدید و کد دومرحله‌ای وارد شوید."});
     } catch(error) {
      return json({error:"بازیابی رمز انجام نشد: "+String(error?.message||error||"نامشخص").slice(0,200)},500);
     }
@@ -225,15 +348,15 @@ export default {
    if(url.pathname==="/api/auth/logout" && request.method==="POST"){
     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
     const token=cookieValue(request,"aria_admin_session");if(token)await env.DB.prepare("DELETE FROM admin_sessions WHERE token_hash=?").bind(await digest(token)).run();
-    return new Response(JSON.stringify({ok:true}),{headers:{"content-type":"application/json","cache-control":"no-store","set-cookie":"aria_admin_session=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0"}});
+    const headers=new Headers({"content-type":"application/json","cache-control":"no-store","set-cookie":"aria_admin_session=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0"});headers.append("set-cookie",clearTwoFactorCookie());return new Response(JSON.stringify({ok:true}),{headers});
    }
    if(url.pathname==="/api/auth/users" && request.method==="GET"){
-    const user=await sessionUser(request,env);if(!user||user.role!=="owner")return json({error:"این بخش فقط برای مدیر اصلی است."},403);
+    const user=await sessionUser(request,env);if(!user||user.totp_enabled!==1||user.role!=="owner")return json({error:"این بخش فقط برای مدیر اصلی با تأیید دومرحله‌ای فعال است."},403);
     const {results=[]}=await env.DB.prepare("SELECT id,email,role,active,created_at FROM admin_users ORDER BY created_at").all();return json(results);
    }
    if(url.pathname==="/api/auth/users" && request.method==="POST"){
     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
-    const user=await sessionUser(request,env);if(!user||user.role!=="owner")return json({error:"این بخش فقط برای مدیر اصلی است."},403);
+    const user=await sessionUser(request,env);if(!user||user.totp_enabled!==1||user.role!=="owner")return json({error:"این بخش فقط برای مدیر اصلی است."},403);
     const d=await request.json(),email=String(d.email||"").trim().toLowerCase();
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email===OWNER_EMAIL)return json({error:"ایمیل ویرایشگر معتبر نیست."},400);
     if(typeof d.password!=="string"||d.password.length<12)return json({error:"رمز عبور باید حداقل ۱۲ حرف داشته باشد."},400);
@@ -244,7 +367,7 @@ export default {
    }
    if(url.pathname.startsWith("/api/auth/users/") && request.method==="DELETE"){
     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
-    const user=await sessionUser(request,env);if(!user||user.role!=="owner")return json({error:"این بخش فقط برای مدیر اصلی است."},403);
+    const user=await sessionUser(request,env);if(!user||user.totp_enabled!==1||user.role!=="owner")return json({error:"این بخش فقط برای مدیر اصلی است."},403);
     const id=decodeURIComponent(url.pathname.split("/").pop());
     await env.DB.prepare("DELETE FROM admin_sessions WHERE user_id=?").bind(id).run();
     const result=await env.DB.prepare("DELETE FROM admin_users WHERE id=? AND role='editor'").bind(id).run();
@@ -505,7 +628,7 @@ export default {
 
    if(url.pathname==="/api/admin/trash" && request.method==="GET"){
     const user=await sessionUser(request,env);
-    if(!user||user.role!=="owner")return json({error:"مدیریت سطل زباله فقط برای مدیر اصلی مجاز است."},403);
+    if(!user||user.totp_enabled!==1||user.role!=="owner")return json({error:"مدیریت سطل زباله فقط برای مدیر اصلی مجاز است."},403);
     await ensureTrashTable(env);
     const {results=[]}=await env.DB.prepare("SELECT id,entity_type,entity_id,title,deleted_by_email,deleted_at FROM admin_trash ORDER BY deleted_at DESC LIMIT 500").all();
     return json(results);
@@ -513,7 +636,7 @@ export default {
    if(url.pathname.startsWith("/api/admin/trash/") && request.method==="POST"){
     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
     const user=await sessionUser(request,env);
-    if(!user||user.role!=="owner")return json({error:"بازیابی فقط برای مدیر اصلی مجاز است."},403);
+    if(!user||user.totp_enabled!==1||user.role!=="owner")return json({error:"بازیابی فقط برای مدیر اصلی مجاز است."},403);
     await ensureTrashTable(env);
     const trashId=decodeURIComponent(url.pathname.split("/").pop());
     const item=await env.DB.prepare("SELECT * FROM admin_trash WHERE id=?").bind(trashId).first();
@@ -548,7 +671,7 @@ export default {
    if(url.pathname.startsWith("/api/admin/trash/") && request.method==="DELETE"){
     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
     const user=await sessionUser(request,env);
-    if(!user||user.role!=="owner")return json({error:"حذف همیشگی فقط برای مدیر اصلی مجاز است."},403);
+    if(!user||user.totp_enabled!==1||user.role!=="owner")return json({error:"حذف همیشگی فقط برای مدیر اصلی مجاز است."},403);
     await ensureTrashTable(env);
     const trashId=decodeURIComponent(url.pathname.split("/").pop());
     const item=await env.DB.prepare("SELECT id,entity_type,entity_id,title FROM admin_trash WHERE id=?").bind(trashId).first();
@@ -560,7 +683,7 @@ export default {
 
    if(url.pathname==="/api/admin/activity-log" && request.method==="GET"){
     const user=await sessionUser(request,env);
-    if(!user||user.role!=="owner")return json({error:"مشاهده تاریخچه فقط برای مدیر اصلی مجاز است."},403);
+    if(!user||user.totp_enabled!==1||user.role!=="owner")return json({error:"مشاهده تاریخچه فقط برای مدیر اصلی مجاز است."},403);
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_activity_log (id TEXT PRIMARY KEY, user_id TEXT, user_email TEXT NOT NULL, user_role TEXT NOT NULL, action TEXT NOT NULL, entity_type TEXT NOT NULL, entity_id TEXT, summary TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
     const {results=[]}=await env.DB.prepare("SELECT id,user_email,user_role,action,entity_type,entity_id,summary,created_at FROM admin_activity_log ORDER BY created_at DESC LIMIT 500").all();
     return json(results);
@@ -568,10 +691,10 @@ export default {
 
    if(url.pathname==="/api/admin/backup" && request.method==="GET"){
     const user=await sessionUser(request,env);
-    if(!user||user.role!=="owner") return json({error:"دانلود نسخه پشتیبان فقط برای مدیر اصلی مجاز است."},403);
+    if(!user||user.totp_enabled!==1||user.role!=="owner") return json({error:"دانلود نسخه پشتیبان فقط برای مدیر اصلی با تأیید دومرحله‌ای فعال است."},403);
     try {
      const {results:listed=[]}=await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all();
-     const excluded=new Set(["admin_users","admin_sessions","admin_login_attempts"]);
+     const excluded=new Set(["admin_users","admin_sessions","admin_login_attempts","admin_login_challenges","admin_totp_recovery_codes"]);
      const tables={};
      for(const item of listed){
       const name=String(item.name||"");
