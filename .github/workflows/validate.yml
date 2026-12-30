@@ -71,7 +71,7 @@ jobs:
           const start = worker.indexOf('function base32Decode');
           const end = worker.indexOf('function twoFactorCookie');
           if (start < 0 || end < 0) throw new Error('TOTP helpers were not found.');
-          const source = worker.slice(start, end) + '\\nglobalThis.__totpStep = totpStep;';
+          const source = worker.slice(start, end) + ';globalThis.__totpStep = totpStep;';
           const context = { crypto: webcrypto, TextEncoder, TextDecoder, Uint8Array, Math, String, Number };
           vm.runInNewContext(source, context);
           const secret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
