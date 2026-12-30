@@ -699,6 +699,10 @@ document.querySelectorAll('.nav-group-title').forEach(function(btn){
   competition.innerHTML='<option value="all">'+text('همه رقابت‌ها','All competitions')+'</option>'+tournaments.map(t=>'<option value="'+safe(t.fa||t.en)+'">'+safe(lang()==='en'?(t.en||t.fa):(t.fa||t.en))+'</option>').join('');
   if(years.includes(currentSeason))season.value=currentSeason;
   if(tournaments.some(t=>(t.fa||t.en)===currentCompetition))competition.value=currentCompetition;
+  const currentStatus=matchStatus.value;
+  matchStatus.innerHTML='<option value="all">'+text('تمام مسابقات','All matches')+'</option><option value="scheduled">'+text('بدون نتیجه','No result yet')+'</option><option value="completed">'+text('دارای نتیجه','With result')+'</option>';
+  matchStatus.value=currentStatus||'all';
+  search.placeholder=text('جستجوی حریف یا رقابت...','Search opponent or competition...');
  }
  function renderStats(){
   const data=window.ariaSeasonStats;if(!data||!statsHost)return;
