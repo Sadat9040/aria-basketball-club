@@ -164,6 +164,17 @@ main,section,header,footer,nav,article,aside,.container,.nav-wrap,.hero-inner,.c
 .player-compare-modal{position:fixed;inset:0;z-index:120;background:#071225e8;display:grid;place-items:center;padding:16px}.player-compare-modal[hidden]{display:none}.player-compare-panel{position:relative;width:min(100%,1050px);max-height:90vh;overflow:auto;padding:26px;background:#fff;border-top:4px solid var(--gold);border-radius:5px}.player-compare-panel h3{margin:0 40px 18px 0;color:var(--navy);font-size:21px}.player-compare-close{position:absolute;top:8px;left:12px;border:0;background:transparent;color:var(--navy);font-size:30px;cursor:pointer}.player-compare-table-wrap{overflow:auto;max-width:100%}.player-compare-table{width:100%;min-width:620px;border-collapse:collapse;font-size:12px;line-height:1.8}.player-compare-table th,.player-compare-table td{padding:10px 12px;border:1px solid #e7e0d4;text-align:start;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere}.player-compare-table th{background:#f5f1e8;color:#142440}.player-compare-table tr:first-child th{background:#172747;color:#f2d58e}
 @media(max-width:760px){.player-directory-tools{grid-template-columns:1fr 1fr}.player-directory-tools input{grid-column:1/-1}.player-compare-toolbar{align-items:flex-start;flex-direction:column}.player-compare-panel{padding:20px 12px}.club-player-profile-action img{height:125px}}
 .skip-link{position:fixed;z-index:1000;top:10px;inset-inline-start:10px;padding:12px 18px;background:var(--gold);color:var(--navy);font-weight:800;border-radius:6px;transform:translateY(-160%);transition:transform .18s}.skip-link:focus{transform:translateY(0)}:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid #e97835!important;outline-offset:3px!important}section[id],main[id]{scroll-margin-top:100px}img{max-width:100%}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* Six-item primary navigation: simple, responsive and easy to scan. */
+.nav-links{display:flex!important;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:7px}
+.nav-links>a{display:inline-flex;align-items:center;padding:8px 11px;border-radius:6px;color:#fff;font-size:12px;font-weight:700;line-height:1.6}
+.nav-links>a:hover,.nav-links>a.is-current{background:rgba(216,177,94,.14);color:var(--gold)}
+.nav-links>a.admin-link{border:1px solid rgba(216,177,94,.45);color:var(--gold)}
+.nav-group,.nav-group-title{display:none!important}
+main section[hidden],main>.cta[hidden]{display:none!important}
+@media(min-width:721px){.nav-wrap{grid-template-areas:"brand actions" "links links"!important}.nav-links{grid-area:links!important;display:flex!important;justify-content:flex-start;border-top:1px solid rgba(255,255,255,.12);padding-top:12px;gap:7px;flex-wrap:wrap}}
+@media(max-width:720px){.nav-links{display:none!important;position:absolute;top:100%;right:0;left:0;z-index:9999;background:var(--navy);padding:14px 18px;box-shadow:0 12px 24px rgba(0,0,0,.2);flex-direction:column;align-items:stretch;gap:5px}.nav-links.mobile-open{display:flex!important}.nav-links>a{width:100%;padding:10px 12px}.nav-links>a.admin-link{margin-top:6px}.nav-wrap{position:relative}}
+
 </style>
 <style>
 /* Keep the About the Club logo balanced on small phone screens. */
@@ -278,7 +289,6 @@ main,section,header,footer,nav,article,aside,.container,.nav-wrap,.hero-inner,.c
 <section class="section" id="history"><div class="container"><div class="section-head"><div class="kicker" data-fa="از آغاز تا امروز" data-en="OUR JOURNEY">از آغاز تا امروز</div><h2 data-fa="تاریخچه کلپ" data-en="CLUB HISTORY">تاریخچه کلپ</h2><div class="ornament"></div><p data-fa="رویدادها و نقطه‌های مهم تاریخ کلپ پس از تأیید مدیریت، در این بخش ثبت و نشر می‌شود." data-en="Key milestones and verified events from the club's history will be published here.">رویدادها و نقطه‌های مهم تاریخ کلپ پس از تأیید مدیریت، در این بخش ثبت و نشر می‌شود.</p></div><div id="content-history" class="feature-grid"></div></div></section>
 <section class="section values" id="staff"><div class="container">
  <div class="section-head"><div class="kicker" data-fa="رهبری و آموزش" data-en="LEADERSHIP & COACHING">رهبری و آموزش</div><h2 data-fa="مدیریت و کادر فنی" data-en="MANAGEMENT & TECHNICAL STAFF">مدیریت و کادر فنی</h2><div class="ornament"></div><p data-fa="در این بخش مسؤولان، مربیان و اعضای کادر فنی کلپ معرفی می‌شوند." data-en="Meet the club officials, coaches and technical staff.">در این بخش مسؤولان، مربیان و اعضای کادر فنی کلپ معرفی می‌شوند.</p></div>
- <div class="feature-grid"><article class="feature-card"><h3 data-fa="مدیریت کلپ" data-en="CLUB MANAGEMENT">مدیریت کلپ</h3><p data-fa="ساختار رهبری، مسؤولیت‌ها و اعضای هیأت مدیریت پس از تأیید رسمی معرفی خواهند شد." data-en="Leadership structure, responsibilities and management profiles will appear here after confirmation.">ساختار رهبری، مسؤولیت‌ها و اعضای هیأت مدیریت پس از تأیید رسمی معرفی خواهند شد.</p></article><article class="feature-card"><h3 data-fa="مربیان" data-en="COACHES">مربیان</h3><p data-fa="پروفایل مربیان، میزان تجربه، اسناد آموزشی و پیشینهٔ فعالیت‌های ورزشی‌شان." data-en="Coach profiles, experience, qualifications and previous team history.">پروفایل مربیان، میزان تجربه، اسناد آموزشی و پیشینهٔ فعالیت‌های ورزشی‌شان.</p></article><article class="feature-card"><h3 data-fa="کادر تخنیکی" data-en="TECHNICAL STAFF">کادر تخنیکی</h3><p data-fa="معرفی اعضای کادر پشتیبانی و فنی تیم‌ها." data-en="Profiles of team support and technical personnel.">معرفی اعضای کادر پشتیبانی و فنی تیم‌ها.</p></article></div>
  <div class="section-head" style="margin:38px 0 20px"><h3 data-fa="اعضای مدیریت و کادر کلپ" data-en="Club Management & Staff Profiles" style="font-size:21px;color:var(--navy)">اعضای مدیریت و کادر کلپ</h3><div class="ornament"></div></div><div id="content-staff" class="feature-grid"></div><div class="section-head" style="margin:38px 0 20px"><h3 data-fa="مربیان کلپ" data-en="Club Coaches" style="font-size:21px;color:var(--navy)">مربیان کلپ</h3><div class="ornament"></div></div><div id="content-coaches" class="feature-grid"></div><div class="section-head" style="margin:38px 0 20px"><h3 data-fa="داوران بین‌المللی عضو کلپ آریا" data-en="Aria Club International Referees" style="font-size:21px;color:var(--navy)">داوران بین‌المللی عضو کلپ آریا</h3><div class="ornament"></div><p data-fa="پروفایل داوران بین‌المللی‌ای که عضو کلپ بسکتبال آریا هستند." data-en="Profiles of international referees who are members of Aria Basketball Club.">پروفایل داوران بین‌المللی‌ای که عضو کلپ بسکتبال آریا هستند.</p></div><div id="content-referees" class="feature-grid"></div>
 </div></section>
 
@@ -345,8 +355,7 @@ main,section,header,footer,nav,article,aside,.container,.nav-wrap,.hero-inner,.c
 <section class="section" id="records"><div class="container">
  <div class="section-head"><div class="kicker" data-fa="پیشینه و فعالیت‌ها" data-en="HISTORY & ACTIVITIES">پیشینه و فعالیت‌ها</div><h2 data-fa="آرشیف رسمی کلپ" data-en="OFFICIAL CLUB ARCHIVE">آرشیف رسمی کلپ</h2><div class="ornament"></div><p data-fa="این بخش به‌تدریج با اطلاعات تأییدشده و اسناد رسمی کلپ تکمیل می‌شود." data-en="This section will be populated over time with verified club information and official records.">این بخش به‌تدریج با اطلاعات تأییدشده و اسناد رسمی کلپ تکمیل می‌شود.</p></div>
  <div class="records"><div class="record"><b>—</b><span data-fa="افتخارات ثبت‌شده" data-en="RECORDED HONOURS">افتخارات ثبت‌شده</span></div><div class="record"><b>—</b><span data-fa="مسابقات ثبت‌شده" data-en="RECORDED MATCHES">مسابقات ثبت‌شده</span></div><div class="record"><b>—</b><span data-fa="بازیکنان ثبت‌شده" data-en="REGISTERED PLAYERS">بازیکنان ثبت‌شده</span></div><div class="record"><b>—</b><span data-fa="سال تأسیس" data-en="YEAR FOUNDED">سال تأسیس</span></div></div>
- <div class="feature-grid" style="margin-top:20px"><article class="feature-card"><h3 data-fa="بازیکنان و مربیان" data-en="PLAYERS & COACHES">بازیکنان و مربیان</h3><p data-fa="پروفایل بازیکنان فعلی و پیشین، مربیان و اعضای کادر فنی." data-en="Profiles of current and former players, coaches and technical staff.">پروفایل بازیکنان فعلی و پیشین، مربیان و اعضای کادر فنی.</p></article><article class="feature-card"><h3 data-fa="مسابقات و نتایج" data-en="FIXTURES & RESULTS">مسابقات و نتایج</h3><p data-fa="برنامهٔ مسابقات آینده، نتایج رسمی و گزارش بازی‌ها." data-en="Upcoming fixtures, official results and match reports.">برنامهٔ مسابقات آینده، نتایج رسمی و گزارش بازی‌ها.</p></article><article class="feature-card"><h3 data-fa="خبرها و گالری" data-en="NEWS & GALLERY">خبرها و گالری</h3><p data-fa="خبرهای کلپ و تصاویر تمرین‌ها، مسابقات و رویدادها." data-en="Club news, training photos, matches and event coverage.">خبرهای کلپ و تصاویر تمرین‌ها، مسابقات و رویدادها.</p></article></div>
-<div class="section-head" style="margin:42px 0 22px"><div class="kicker">CLUB HONOURS</div><h3 data-fa="افتخارات و دستاوردهای کلپ" data-en="Club Achievements & Honours">افتخارات و دستاوردهای کلپ</h3><div class="ornament"></div></div><div id="content-achievements" class="feature-grid"></div>
+ <div class="section-head" style="margin:42px 0 22px"><div class="kicker">CLUB HONOURS</div><h3 data-fa="افتخارات و دستاوردهای کلپ" data-en="Club Achievements & Honours">افتخارات و دستاوردهای کلپ</h3><div class="ornament"></div></div><div id="content-achievements" class="feature-grid"></div>
 </div></section>
 <section class="cta"><div class="cta-inner"><div><h2 id="cmsCtaTitle" data-fa="یک تیم؛ یک هدف؛ یک خانواده" data-en="ONE TEAM. ONE GOAL. ONE FAMILY.">یک تیم؛ یک هدف؛ یک خانواده</h2><p id="cmsCtaBody" data-fa="برای آگاهی از فعالیت‌ها و تازه‌ترین خبرهای کلپ بسکتبال آریا، با ما در تماس شوید." data-en="Get in touch to learn more about Aria Basketball Club and our activities.">برای آگاهی از فعالیت‌ها و تازه‌ترین خبرهای کلپ بسکتبال آریا، با ما در تماس شوید.</p></div><a class="btn btn-gold" href="#contact" data-fa="تماس با کلپ" data-en="CONTACT THE CLUB">تماس با کلپ</a></div></section>
 <section class="section" id="faq"><div class="container"><div class="section-head"><div class="kicker" data-fa="راهنمای بازدیدکنندگان" data-en="VISITOR GUIDE">راهنمای بازدیدکنندگان</div><h2 data-fa="پرسش‌های متداول" data-en="Frequently Asked Questions">پرسش‌های متداول</h2><div class="ornament"></div><p data-fa="پاسخ پرسش‌های رایج درباره عضویت، آکادمی و معلومات سایت." data-en="Answers to common questions about membership, the academy and website information.">پاسخ پرسش‌های رایج درباره عضویت، آکادمی و معلومات سایت.</p></div><div class="faq-list" style="max-width:900px;margin:auto;display:grid;gap:12px">
@@ -907,4 +916,52 @@ document.querySelectorAll('.nav-group-title').forEach(function(btn){
  }
  record();window.addEventListener('hashchange',record);
 })();
-</script></body></html>
+</script>
+<script>
+/* Focused page views using the existing sections and content loaders. */
+(function(){
+ const pages={
+  home:['home','about','values'],
+  about:['history','faq','contact'],
+  teams:['teams','players','national-players','staff'],
+  competitions:['matches','standings','sponsors'],
+  news:['records','club-news','gallery'],
+  academy:['academy','membership']
+ };
+ const sectionPage={};
+ Object.keys(pages).forEach(page=>pages[page].forEach(id=>sectionPage[id]=page));
+ const query=new URLSearchParams(location.search);
+ const requested=query.get('page');
+ const current=Object.prototype.hasOwnProperty.call(pages,requested)?requested:'home';
+ Object.keys(pages).forEach(page=>pages[page].forEach(id=>{
+  const section=document.getElementById(id);
+  if(section)section.hidden=page!==current;
+ }));
+ const cta=document.querySelector('main > .cta');
+ if(cta)cta.hidden=current!=='home'&&current!=='about';
+ document.querySelectorAll('[data-page-link]').forEach(link=>{
+  const active=link.dataset.pageLink===current;
+  link.classList.toggle('is-current',active);
+  if(active)link.setAttribute('aria-current','page');
+  else link.removeAttribute('aria-current');
+ });
+ document.querySelectorAll('a[href^="#"]').forEach(link=>{
+  const id=link.getAttribute('href').slice(1);
+  const targetPage=sectionPage[id];
+  if(targetPage&&targetPage!==current)link.href='?page='+targetPage+'#'+id;
+ });
+ const labels={
+  fa:{home:'خانه',about:'دربارهٔ کلپ',teams:'تیم‌ها و بازیکنان',competitions:'مسابقات',news:'اخبار و افتخارات',academy:'آکادمی و عضویت'},
+  en:{home:'Home',about:'About the Club',teams:'Teams & Players',competitions:'Competitions',news:'News & Honours',academy:'Academy & Membership'}
+ };
+ const lang=window.ariaLanguage==='en'?'en':'fa';
+ document.title=labels[lang][current]+' | Aria Basketball Club';
+ const hash=location.hash.slice(1);
+ if(hash&&sectionPage[hash]===current){
+  const target=document.getElementById(hash);
+  if(target)setTimeout(()=>target.scrollIntoView({block:'start'}),100);
+ }else window.scrollTo(0,0);
+})();
+</script>
+
+</body></html>
