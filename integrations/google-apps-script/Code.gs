@@ -124,7 +124,7 @@ function testEmailGateway() {
     OWNER_EMAIL,
     "آزمایش ارسال ایمیل — کلپ بسکتبال آریا",
     "این یک ایمیل آزمایشی از دروازه ایمیل کلپ بسکتبال آریا است.\nزمان کابل: " + now + "\nاگر این پیام را دریافت کرده‌اید، ارسال ایمیل از Google Apps Script موفق است.",
-    "<div style=\\"font-family:Arial,sans-serif;line-height:1.8\\"><h2>کلپ بسکتبال آریا</h2><p>این یک ایمیل آزمایشی است.</p><p>اگر این پیام را دریافت کرده‌اید، ارسال ایمیل از Google Apps Script موفق است.</p><p>زمان کابل: " + now + "</p></div>"
+    '<div style="font-family:Arial,sans-serif;line-height:1.8"><h2>کلپ بسکتبال آریا</h2><p>این یک ایمیل آزمایشی است.</p><p>اگر این پیام را دریافت کرده‌اید، ارسال ایمیل از Google Apps Script موفق است.</p><p>زمان کابل: ' + now + '</p></div>'
   );
   if (!result.ok) {
     throw new Error(result.throttled ? "A test email was already sent recently. Please wait five minutes." : "Email quota is unavailable.");
