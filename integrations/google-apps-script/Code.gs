@@ -109,3 +109,25 @@ function doPost(e) {
     return json_({ ok: false, error: "send_failed" });
   }
 }
+
+
+/**
+ * Safe manual smoke test. Sends one test email only to the fixed owner address.
+ * Select testEmailGateway in the Apps Script editor and click Run.
+ * Throttled to one test message every five minutes.
+ */
+function testEmailGateway() {
+  const now = Utilities.formatDate(new Date(), "Asia/Kabul", "yyyy-MM-dd HH:mm:ss");
+  const result = sendOnce_(
+    "gateway-self-test:" + OWNER_EMAIL,
+    300,
+    OWNER_EMAIL,
+    "آزمایش ارسال ایمیل — کلپ بسکتبال آریا",
+    "این یک ایمیل آزمایشی از دروازه ایمیل کلپ بسکتبال آریا است.\nزمان کابل: " + now + "\nاگر این پیام را دریافت کرده‌اید، ارسال ایمیل از Google Apps Script موفق است.",
+    "<div style=\\"font-family:Arial,sans-serif;line-height:1.8\\"><h2>کلپ بسکتبال آریا</h2><p>این یک ایمیل آزمایشی است.</p><p>اگر این پیام را دریافت کرده‌اید، ارسال ایمیل از Google Apps Script موفق است.</p><p>زمان کابل: " + now + "</p></div>"
+  );
+  if (!result.ok) {
+    throw new Error(result.throttled ? "A test email was already sent recently. Please wait five minutes." : "Email quota is unavailable.");
+  }
+  return "Test email sent to " + OWNER_EMAIL;
+}
