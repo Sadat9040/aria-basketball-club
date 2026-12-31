@@ -15,7 +15,7 @@ It does not store OTP values. The Cloudflare Worker must generate, hash, expire,
    - Property: `ARIA_EMAIL_GATEWAY_TOKEN`
    - Value: a newly generated random secret of at least 32 bytes. Keep it private.
 5. In **Project Settings**, enable **Show "appsscript.json" manifest file in editor**. Replace its contents with the repository's `appsscript.json`.
-6. Save. Run no function manually; deploy the project as a **Web app**:
+6. Save. To verify email permission and delivery before connecting the website, choose `testEmailGateway` from the function selector and click **Run** once. This sends a single test message only to the fixed owner address `asdat21@gmail.com` (maximum once every five minutes). Confirm it arrives in Inbox or Spam. Then deploy the project as a **Web app**:
    - Execute as: **Me** (the owner account).
    - Who has access: **Anyone** (anonymous access is required because the Cloudflare Worker calls it server-to-server).
 7. Google will request permission to send email. Review and authorize it while signed in as the owner.
@@ -24,7 +24,7 @@ It does not store OTP values. The Cloudflare Worker must generate, hash, expire,
 ## Important security notes
 
 - Never put the token in this repository, a browser page, or a chat message.
-- The same token will later be entered by the owner as a Cloudflare Worker secret named `EMAIL_GATEWAY_TOKEN`; the Apps Script URL will be configured as a Worker variable named `EMAIL_GATEWAY_URL`.
+- The same token will later be entered by the owner as a Cloudflare Worker secret named `ARIA_EMAIL_GATEWAY_TOKEN`; the Apps Script URL will be configured as a Worker variable named `ARIA_EMAIL_GATEWAY_URL`.
 - Do not send the token to anyone. If it is exposed, replace it in both Script Properties and Cloudflare Worker secrets.
 - Keep the project owned by the same Google account that sends the messages. The deployment runs as that account.
 - Apps Script and consumer Gmail have daily sending quotas. The gateway fails closed when its daily mail quota is exhausted.
