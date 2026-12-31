@@ -73,8 +73,10 @@ async function ensureTwoFactorSchema(env){
    if(!columns.has("totp_last_step"))await env.DB.prepare("ALTER TABLE admin_users ADD COLUMN totp_last_step INTEGER NOT NULL DEFAULT 0").run();
    await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_login_challenges(token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,purpose TEXT NOT NULL CHECK(purpose IN ('login','enroll')),expires_at TEXT NOT NULL,attempts INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
    await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_totp_recovery_codes(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,code_hash TEXT NOT NULL,used_at TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_email_login_challenges(token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,code_hash TEXT NOT NULL,expires_at TEXT NOT NULL,attempts INTEGER NOT NULL DEFAULT 0,sent_at TEXT NOT NULL,used_at TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
    await env.DB.prepare("CREATE TABLE IF NOT EXISTS d1_migrations(name TEXT PRIMARY KEY,applied_at INTEGER NOT NULL DEFAULT (unixepoch()))").run();
    await env.DB.prepare("INSERT OR IGNORE INTO d1_migrations(name) VALUES('0010_admin_two_factor.sql')").run();
+   await env.DB.prepare("INSERT OR IGNORE INTO d1_migrations(name) VALUES('0011_admin_email_login.sql')").run();
   })().catch(error=>{twoFactorSchemaReady.delete(mode);throw error;});
   twoFactorSchemaReady.set(mode,ready);
  }
@@ -136,9 +138,25 @@ async function reserveTwoFactorAttempt(env,challenge){
  const row=await env.DB.prepare("UPDATE admin_login_challenges SET attempts=attempts+1 WHERE token_hash=? AND attempts<5 AND expires_at>CURRENT_TIMESTAMP RETURNING attempts").bind(challenge.tokenHash).first();
  return Number(row?.attempts||0);
 }
+async function sendEmailGateway(env,payload){
+ const url=String(env.ARIA_EMAIL_GATEWAY_URL||"").trim(),token=String(env.ARIA_EMAIL_GATEWAY_TOKEN||"");
+ if(!url||!token)throw new Error("Email gateway is not configured");
+ const response=await fetch(url,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({...payload,token}),signal:AbortSignal.timeout(8000),redirect:"follow"});
+ if(!response.ok)throw new Error("Email gateway HTTP "+response.status);
+ const result=await response.json().catch(()=>null);
+ if(!result||result.ok!==true)throw new Error("Email gateway rejected request");
+ return result;
+}
+async function notifyOwnerOfLogin(env,user){
+ try{
+  const timestamp=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kabul",dateStyle:"medium",timeStyle:"medium"}).format(new Date());
+  await sendEmailGateway(env,{action:"notify_owner_login",editorEmail:user.email,role:user.role,timestamp});
+ }catch(error){console.error("admin_login_owner_notification_failed",String(error?.message||error).slice(0,160));}
+}
 async function issueAdminSession(env,user,extra={}){
  const token=randomToken(32),hash=await digest(token);
  await env.DB.prepare("INSERT INTO admin_sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,datetime('now','+12 hours'))").bind(crypto.randomUUID(),user.id,hash).run();
+ await notifyOwnerOfLogin(env,user);
  const headers=new Headers({"content-type":"application/json; charset=utf-8","cache-control":"no-store","set-cookie":sessionCookie(token)});headers.append("set-cookie",clearTwoFactorCookie());return new Response(JSON.stringify({ok:true,user:{email:user.email,role:user.role},twoFactorEnabled:true,...extra}),{headers});
 }
 async function makeRecoveryCodes(env,userId){
@@ -347,6 +365,39 @@ export default {
     const recoveryCodes=await makeRecoveryCodes(env,userId);
     if(challenge)await env.DB.prepare("DELETE FROM admin_login_challenges WHERE token_hash=?").bind(challenge.tokenHash).run();
     return issueAdminSession(env,user,{recoveryCodes});
+   }
+   if(url.pathname==="/api/auth/email/start" && request.method==="POST"){
+    if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
+    const challenge=await readTwoFactorChallenge(request,env,"login");
+    if(!challenge)return json({error:"مرحله ورود منقضی شده است. دوباره وارد شوید."},401);
+    const code=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,"0");
+    const codeHash=await digest(challenge.tokenHash+":"+code);
+    const sent=await env.DB.prepare("INSERT INTO admin_email_login_challenges(token_hash,user_id,code_hash,expires_at,attempts,sent_at) VALUES(?,?,?,datetime('now','+5 minutes'),0,CURRENT_TIMESTAMP) ON CONFLICT(token_hash) DO UPDATE SET code_hash=excluded.code_hash,expires_at=excluded.expires_at,attempts=0,sent_at=CURRENT_TIMESTAMP,used_at=NULL WHERE admin_email_login_challenges.sent_at<=datetime('now','-60 seconds') AND admin_email_login_challenges.used_at IS NULL RETURNING token_hash").bind(challenge.tokenHash,challenge.user_id,codeHash).first();
+    if(!sent)return json({error:"برای دریافت کد جدید، یک دقیقه صبر کنید."},429);
+    try{
+     await sendEmailGateway(env,{action:"send_login_code",email:challenge.email,code,expiresMinutes:5});
+     return json({ok:true,message:"کد ورود به ایمیل حساب شما ارسال شد."});
+    }catch(error){
+     await env.DB.prepare("UPDATE admin_email_login_challenges SET sent_at=datetime('now','-61 seconds') WHERE token_hash=? AND used_at IS NULL").bind(challenge.tokenHash).run();
+     console.error("admin_email_otp_send_failed",String(error?.message||error).slice(0,160));
+     return json({error:"ارسال ایمیل انجام نشد. تنظیمات دروازه ایمیل را بررسی کنید و دوباره تلاش نمایید."},502);
+    }
+   }
+   if(url.pathname==="/api/auth/email/verify" && request.method==="POST"){
+    if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
+    const challenge=await readTwoFactorChallenge(request,env,"login");
+    if(!challenge)return new Response(JSON.stringify({error:"مرحله ورود منقضی شده است. دوباره وارد شوید."}),{status:401,headers:{"content-type":"application/json","set-cookie":clearTwoFactorCookie()}});
+    const d=await request.json(),code=String(d.code||"").trim();
+    if(!/^\d{6}$/.test(code))return json({error:"کد باید شش رقم باشد."},400);
+    const row=await env.DB.prepare("UPDATE admin_email_login_challenges SET attempts=attempts+1 WHERE token_hash=? AND user_id=? AND used_at IS NULL AND expires_at>CURRENT_TIMESTAMP AND attempts<5 RETURNING code_hash").bind(challenge.tokenHash,challenge.user_id).first();
+    if(!row)return json({error:"کد ایمیلی منقضی شده یا تعداد تلاش‌ها تمام شده است."},429);
+    const accepted=(await digest(challenge.tokenHash+":"+code))===row.code_hash;
+    if(!accepted)return json({error:"کد ایمیلی نادرست است."},401);
+    const used=await env.DB.prepare("UPDATE admin_email_login_challenges SET used_at=CURRENT_TIMESTAMP WHERE token_hash=? AND used_at IS NULL AND expires_at>CURRENT_TIMESTAMP").bind(challenge.tokenHash).run();
+    if((used.meta?.changes||0)!==1)return json({error:"این کد قبلاً استفاده شده یا منقضی شده است."},401);
+    await env.DB.prepare("DELETE FROM admin_login_challenges WHERE token_hash=?").bind(challenge.tokenHash).run();
+    await env.DB.prepare("DELETE FROM admin_email_login_challenges WHERE token_hash=?").bind(challenge.tokenHash).run();
+    return issueAdminSession(env,{id:challenge.user_id,email:challenge.email,role:challenge.role});
    }
    if(url.pathname==="/api/auth/2fa/verify" && request.method==="POST"){
     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
