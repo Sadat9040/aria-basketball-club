@@ -233,47 +233,61 @@ main section[hidden],main>.cta[hidden]{display:none!important}
 .hero-inner,.hero-stamp{z-index:2}
 @media(max-width:720px){.hero-team-photo{object-position:center 34%}.hero:before{background-image:linear-gradient(90deg,rgba(7,16,32,.82),rgba(7,16,32,.55)),linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px)}}
 </style><style>
-/* Home hero: show the full team photograph first, with all introduction text below it. */
+/* Home hero: place the complete team photograph in its own row; keep every word below it. */
 #home.hero{
- display:flex;
- flex-direction:column;
- align-items:stretch;
- justify-content:flex-start;
- min-height:0;
+ display:flex!important;
+ flex-direction:column!important;
+ align-items:stretch!important;
+ justify-content:flex-start!important;
+ min-height:0!important;
+ height:auto!important;
  overflow:hidden;
+ padding:0;
 }
 #home.hero:before,
-#home.hero:after{display:none}
+#home.hero:after{display:none!important}
 #home .hero-team-photo{
- position:relative;
- inset:auto;
- display:block;
- width:100%;
- height:auto;
- max-height:560px;
- aspect-ratio:16/9;
- object-fit:contain;
- object-position:center;
+ position:relative!important;
+ inset:auto!important;
+ display:block!important;
+ flex:0 0 auto!important;
+ width:100%!important;
+ height:auto!important;
+ max-width:100%!important;
+ max-height:none!important;
+ aspect-ratio:auto!important;
+ object-fit:contain!important;
+ object-position:center!important;
  background:#0c1529;
  z-index:0;
 }
 #home .hero-inner{
- width:100%;
+ position:relative!important;
+ inset:auto!important;
+ display:block!important;
+ flex:0 0 auto!important;
+ width:100%!important;
  max-width:1120px;
- margin:0 auto;
- padding:48px 24px 52px;
+ margin:0 auto!important;
+ padding:42px 24px 48px!important;
  z-index:1;
 }
-#home .hero h1{max-width:900px;margin-top:18px}
+#home .hero .eyebrow,
+#home .hero h1,
+#home .hero p,
+#home .hero .hero-actions{position:static!important}
+#home .hero h1{max-width:900px;margin:18px 0 16px}
 #home .hero p{max-width:850px}
-#home .hero-stamp{display:none}
+#home .hero-stamp{display:none!important}
 @media(max-width:720px){
  #home .hero-team-photo{
-  max-height:none;
-  aspect-ratio:4/3;
-  object-fit:contain;
+  width:100%!important;
+  height:auto!important;
+  max-height:none!important;
+  aspect-ratio:auto!important;
+  object-fit:contain!important;
  }
- #home .hero-inner{padding:30px 20px 38px}
+ #home .hero-inner{padding:28px 20px 34px!important}
  #home .hero h1{font-size:clamp(32px,8vw,48px);line-height:1.35}
  #home .hero p{font-size:14px;line-height:2}
 }
