@@ -769,7 +769,7 @@ document.getElementById('visitorContactForm').addEventListener('submit',async e=
   const homeHost=document.getElementById('homeAriaMatches');
   if(homeHost){
    homeHost.innerHTML='';
-   const active=(items||[]).filter(x=>{if(x.type!=='match')return false;const d=getMatchDetails(x.extra);return d&&d.competitionStatus!=='completed';});
+   const active=(items||[]).filter(x=>{if(x.type!=='match')return false;const d=getMatchDetails(x.extra);const matchStatus=d&&d.matchStatus||(d&&d.scoreAria!==''&&d.scoreAria!=null?'completed':'scheduled');return d&&d.competitionStatus!=='completed'&&matchStatus!=='completed';});
    const homeGroups={};
    active.forEach(x=>{
     const d=getMatchDetails(x.extra)||{},year=String(x.eventDate||'').slice(0,4),season=/^\d{4}$/.test(year)?year:(en?'Season not specified':'فصل نامشخص');
@@ -779,7 +779,7 @@ document.getElementById('visitorContactForm').addEventListener('submit',async e=
      const heading=document.createElement('h3');heading.textContent=(en?(eng||'Aria competition'):(fa||'رقابت آریا'))+' · '+season;heading.style.cssText='color:var(--navy);font-size:1.05rem;margin:0 0 12px';group.append(heading);
      const cards=document.createElement('div');cards.className='feature-grid match-competition-cards';cards.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px';group.append(cards);homeHost.append(group);homeGroups[key]=cards;
     }
-    const source=matchCardById[String(x.id||'')];if(source)homeGroups[key].append(source.cloneNode(true));
+    const source=matchCardById[String(x.id||'')];if(source){const copy=source.cloneNode(true),badge=document.createElement('span'),d2=getMatchDetails(x.extra)||{},state=d2.matchStatus||(d2.scoreAria!==''&&d2.scoreAria!=null?'completed':'scheduled');badge.textContent=state==='live'?(en?'LIVE':'در جریان'):(en?'UPCOMING':'آینده');badge.style.cssText='display:inline-flex;align-self:flex-start;margin:0 0 9px;padding:5px 10px;border-radius:18px;background:'+(state==='live'?'#d65b35':'#d8b15e')+';color:'+(state==='live'?'#fff':'#101b33')+';font-size:11px;font-weight:800';copy.prepend(badge);homeGroups[key].append(copy);}
    });
    if(!active.length){const p=document.createElement('p');p.className='national-empty';p.textContent=en?'No current or upcoming Aria matches have been published yet.':'فعلاً مسابقهٔ در جریان یا آینده برای آریا ثبت نشده است.';homeHost.append(p);}
   }
