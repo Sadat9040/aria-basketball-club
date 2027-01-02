@@ -854,8 +854,8 @@ function renderCompetitionLifecycleRows(){
  const groups=new Map();
  (ccItems||[]).filter(x=>x.type==='match').forEach(x=>{
   const d=parseTournamentDetails(x.extra);if(!d||!d.tournamentFa)return;
-  const season=String(x.eventDate||'').slice(0,4);if(!/^\\d{4}$/.test(season))return;
-  const key=d.tournamentFa.trim().normalize('NFKC').replace(/\\s+/g,' ').toLocaleLowerCase()+'|'+season;
+  const season=String(x.eventDate||'').slice(0,4);if(!/^\d{4}$/.test(season))return;
+  const key=d.tournamentFa.trim().normalize('NFKC').replace(/\s+/g,' ').toLocaleLowerCase()+'|'+season;
   if(!groups.has(key))groups.set(key,{fa:d.tournamentFa,en:d.tournamentEn||'',season,count:0,status:d.competitionStatus==='completed'?'completed':'active'});
   const g=groups.get(key);g.count++;if(d.competitionStatus==='completed')g.status='completed';
  });
