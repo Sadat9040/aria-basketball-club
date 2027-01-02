@@ -285,7 +285,8 @@ export default {
     }
    }
    if(url.pathname==="/api/auth/setup" && request.method==="POST"){
-    if(env.PREVIEW_MODE==="true")return json({error:"فعال‌سازی حساب مدیر در محیط آزمایشی غیرفعال است."},403);
+    // Preview setup is allowed only through the normal owner bootstrap checks below:
+    // same-origin, empty owner slot, rate limit, configured ADMIN_API_KEY, fixed OWNER_EMAIL and strong password.
     try {
     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
     const existing=await env.DB.prepare("SELECT id FROM admin_users WHERE role='owner' LIMIT 1").first();
