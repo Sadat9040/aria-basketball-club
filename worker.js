@@ -1069,7 +1069,7 @@ export default {
      details.competitionStatus=status;
      updates.push(env.DB.prepare("UPDATE club_content SET extra=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(JSON.stringify(details),row.id));
     }
-    if(updates.length)await env.DB.batch(updates);
+    for(let i=0;i<updates.length;i+=50)await env.DB.batch(updates.slice(i,i+50));
     await writeAudit(request,env,"update","competition",tournamentFa+"|"+season,(status==="completed"?"دوره مسابقات تکمیل شد: ":"دوره مسابقات فعال شد: ")+tournamentFa+" "+season);
     return json({ok:true,updated:updates.length,status});
    }
