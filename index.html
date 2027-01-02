@@ -232,7 +232,53 @@ main section[hidden],main>.cta[hidden]{display:none!important}
 .hero:after{z-index:1;pointer-events:none}
 .hero-inner,.hero-stamp{z-index:2}
 @media(max-width:720px){.hero-team-photo{object-position:center 34%}.hero:before{background-image:linear-gradient(90deg,rgba(7,16,32,.82),rgba(7,16,32,.55)),linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px)}}
-</style></head>
+</style><style>
+/* Home hero: show the full team photograph first, with all introduction text below it. */
+#home.hero{
+ display:flex;
+ flex-direction:column;
+ align-items:stretch;
+ justify-content:flex-start;
+ min-height:0;
+ overflow:hidden;
+}
+#home.hero:before,
+#home.hero:after{display:none}
+#home .hero-team-photo{
+ position:relative;
+ inset:auto;
+ display:block;
+ width:100%;
+ height:auto;
+ max-height:560px;
+ aspect-ratio:16/9;
+ object-fit:contain;
+ object-position:center;
+ background:#0c1529;
+ z-index:0;
+}
+#home .hero-inner{
+ width:100%;
+ max-width:1120px;
+ margin:0 auto;
+ padding:48px 24px 52px;
+ z-index:1;
+}
+#home .hero h1{max-width:900px;margin-top:18px}
+#home .hero p{max-width:850px}
+#home .hero-stamp{display:none}
+@media(max-width:720px){
+ #home .hero-team-photo{
+  max-height:none;
+  aspect-ratio:4/3;
+  object-fit:contain;
+ }
+ #home .hero-inner{padding:30px 20px 38px}
+ #home .hero h1{font-size:clamp(32px,8vw,48px);line-height:1.35}
+ #home .hero p{font-size:14px;line-height:2}
+}
+</style>
+</head>
 <body>
 <a class="skip-link" href="#main-content" data-fa="رفتن به محتوای اصلی" data-en="Skip to main content">رفتن به محتوای اصلی</a>
 <div class="topbar"></div>
