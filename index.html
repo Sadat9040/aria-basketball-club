@@ -1034,10 +1034,11 @@ document.querySelectorAll('.nav-group-title').forEach(function(btn){
  const main=document.querySelector('main');
  const homeHero=document.getElementById('home');
  const homeHighlights=document.getElementById('home-highlights');
+ const homeMatches=document.getElementById('home-aria-matches');
  const homeCta=main&&main.querySelector(':scope > .cta');
  const homeSponsors=document.getElementById('sponsors');
- if(main&&homeHero&&homeHighlights&&homeCta&&homeSponsors){
-  [homeHero,homeHighlights,homeCta,homeSponsors].forEach(section=>main.appendChild(section));
+ if(main&&homeHero&&homeHighlights&&homeMatches&&homeCta&&homeSponsors){
+  [homeHero,homeHighlights,homeMatches,homeCta,homeSponsors].forEach(section=>main.appendChild(section));
  }
  const pages={
   home:['home','home-highlights','home-aria-matches','sponsors'],
