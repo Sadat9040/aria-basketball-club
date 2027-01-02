@@ -1059,13 +1059,13 @@ export default {
     if(!(await authorized(request,env)))return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
     let d;try{d=await request.json();}catch{return json({error:"معلومات ارسالی معتبر نیست."},400);}
     const tournamentFa=clean(d.tournamentFa),season=String(d.season||"").trim(),status=String(d.status||"");
-    if(!tournamentFa||tournamentFa.length>180||!/^\d{4}$/.test(season)||!["active","completed"].includes(status))return json({error:"نام رقابت، فصل یا وضعیت معتبر نیست."},400);
+    if(!tournamentFa||tournamentFa.length>180||!(/^\d{4}$/.test(season)||season==="unspecified")||!["active","completed"].includes(status))return json({error:"نام رقابت، فصل یا وضعیت معتبر نیست."},400);
     const {results=[]}=await env.DB.prepare("SELECT id,event_date,extra FROM club_content WHERE type='match'").all();
     const norm=value=>String(value||"").normalize("NFKC").replace(/\s+/g," ").trim().toLocaleLowerCase();
     const updates=[];
     for(const row of results){
      let details;try{details=JSON.parse(row.extra||"{}");}catch{continue;}
-     if(!details||details.kind!=="aria_match_v1"||norm(details.tournamentFa)!==norm(tournamentFa)||String(row.event_date||"").slice(0,4)!==season)continue;
+     if(!details||details.kind!=="aria_match_v1"||norm(details.tournamentFa)!==norm(tournamentFa)||(String(row.event_date||"").slice(0,4)||"unspecified")!==season)continue;
      details.competitionStatus=status;
      updates.push(env.DB.prepare("UPDATE club_content SET extra=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(JSON.stringify(details),row.id));
     }
