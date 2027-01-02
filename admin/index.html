@@ -341,6 +341,11 @@ footer{padding:32px}
  <section class="panel" id="ccPreviewPanel" hidden style="margin-top:16px"><div class="actions" style="justify-content:space-between"><h3>پیش‌نمایش محتوا</h3><button class="btn secondary" id="ccPreviewClose" type="button">بستن پیش‌نمایش</button></div><div id="ccPreviewContent"></div></section>
  <div class="fields" style="margin-top:18px"><div class="field"><label for="ccSearch">جستجو در محتوا</label><input id="ccSearch" type="search" placeholder="عنوان دری یا انگلیسی را بنویسید"></div><div class="field"><label for="ccFilterType">فیلتر بر اساس بخش</label><select id="ccFilterType"><option value="">همه بخش‌ها</option><option value="gallery">گزارش تصویری</option><option value="news">خبرها</option><option value="match">مسابقات</option><option value="coach">مربیان</option><option value="referee">داوران بین‌المللی آریا</option><option value="team">تیم‌ها</option><option value="achievement">افتخارات</option><option value="staff">کادر کلپ</option><option value="history">تاریخچه</option></select></div><div class="field"><label for="ccFilterStatus">فیلتر وضعیت</label><select id="ccFilterStatus"><option value="">همه وضعیت‌ها</option><option value="published">منتشرشده</option><option value="draft">پیش‌نویس</option><option value="archived">آرشیف</option></select></div></div>
  <div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>بخش</th><th>عنوان</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="clubContentRows"><tr><td colspan="4">برای دیدن معلومات، کلید مدیریتی را وارد کنید.</td></tr></tbody></table></div>
+ <div style="margin-top:26px;padding:16px;border:1px solid #d8b15e;border-radius:10px">
+  <h3>وضعیت دوره‌های لیگ و جام</h3>
+  <p class="hint">هر دوره را فقط یک‌بار مدیریت کنید. با انتخاب «تکمیل‌شده»، تمام بازی‌های همان جام/لیگ از صفحهٔ اصلی برداشته می‌شوند؛ اما در بخش مسابقات و آرشیف باقی می‌مانند.</p>
+  <div class="table-wrap"><table><thead><tr><th>جام / لیگ</th><th>فصل</th><th>تعداد بازی‌ها</th><th>وضعیت در صفحه اصلی</th></tr></thead><tbody id="competitionLifecycleRows"><tr><td colspan="4">برای بارگیری وارد پنل شوید.</td></tr></tbody></table></div>
+ </div>
 </section>
 
 <section class="panel" data-admin-section="academy" id="academyAdminPanel" style="margin-top:22px" hidden>
@@ -787,7 +792,7 @@ let ccItems=[],ccEditing=null;
 const cv=id=>document.getElementById(id).value.trim();
 document.getElementById('ccSearch').addEventListener('input',renderClubContentRows);document.getElementById('ccFilterType').addEventListener('change',renderClubContentRows);document.getElementById('ccFilterStatus').addEventListener('change',renderClubContentRows);
 function parseTournamentDetails(value){try{const d=JSON.parse(value||'{}');return d&&d.kind==='aria_match_v1'?d:null;}catch{return null;}}
-function refreshTournamentOptions(){const fa=document.getElementById('ccTournamentOptionsFa'),en=document.getElementById('ccTournamentOptionsEn');if(!fa||!en)return;const namesFa=new Set(),namesEn=new Set();(ccItems||[]).filter(x=>x.type==='match').forEach(x=>{const d=parseTournamentDetails(x.extra);if(d){if(d.tournamentFa)namesFa.add(d.tournamentFa.trim());if(d.tournamentEn)namesEn.add(d.tournamentEn.trim());}});fa.innerHTML='';en.innerHTML='';[...namesFa].sort().forEach(v=>{const o=document.createElement('option');o.value=v;fa.append(o);});[...namesEn].sort().forEach(v=>{const o=document.createElement('option');o.value=v;en.append(o);});}
+function refreshTournamentOptions(){const fa=document.getElementById('ccTournamentOptionsFa'),en=document.getElementById('ccTournamentOptionsEn');if(!fa||!en)return;const namesFa=new Set(),namesEn=new Set();(ccItems||[]).filter(x=>x.type==='match').forEach(x=>{const d=parseTournamentDetails(x.extra);if(d){if(d.tournamentFa)namesFa.add(d.tournamentFa.trim());if(d.tournamentEn)namesEn.add(d.tournamentEn.trim());}});fa.innerHTML='';en.innerHTML='';[...namesFa].sort().forEach(v=>{const o=document.createElement('option');o.value=v;fa.append(o);});[...namesEn].sort().forEach(v=>{const o=document.createElement('option');o.value=v;en.append(o);});renderCompetitionLifecycleRows();}
 const ccType=document.getElementById('ccType');
 const matchDetailsPanel=document.getElementById('ccMatchDetails');
 const statRowsHost=document.getElementById('ccPlayerStatsRows');
@@ -844,6 +849,31 @@ document.getElementById('ccPreviewClose').addEventListener('click',()=>{document
 /* The type-change handler was registered above; do not register it twice. */
 document.getElementById('coverageSectionButton').addEventListener('click',()=>{ccType.value='gallery';updateClubFields();});
 const ccTypes={history:'تاریخچه',staff:'مسئول/کادر',coach:'مربی',referee:'داور بین‌المللی آریا',team:'تیم',match:'مسابقه',achievement:'افتخار',news:'خبر',gallery:'گالری'};
+function renderCompetitionLifecycleRows(){
+ const host=document.getElementById('competitionLifecycleRows');if(!host)return;
+ const groups=new Map();
+ (ccItems||[]).filter(x=>x.type==='match').forEach(x=>{
+  const d=parseTournamentDetails(x.extra);if(!d||!d.tournamentFa)return;
+  const season=String(x.eventDate||'').slice(0,4);if(!/^\\d{4}$/.test(season))return;
+  const key=d.tournamentFa.trim().normalize('NFKC').replace(/\\s+/g,' ').toLocaleLowerCase()+'|'+season;
+  if(!groups.has(key))groups.set(key,{fa:d.tournamentFa,en:d.tournamentEn||'',season,count:0,status:d.competitionStatus==='completed'?'completed':'active'});
+  const g=groups.get(key);g.count++;if(d.competitionStatus==='completed')g.status='completed';
+ });
+ const rows=[...groups.values()].sort((a,b)=>b.season.localeCompare(a.season)||a.fa.localeCompare(b.fa));
+ host.innerHTML=rows.length?rows.map(g=>'<tr><td>'+escapeText(g.fa)+(g.en?'<br><small>'+escapeText(g.en)+'</small>':'')+'</td><td>'+escapeText(g.season)+'</td><td>'+g.count+'</td><td><select data-competition-status data-tournament-fa="'+escapeText(g.fa)+'" data-season="'+escapeText(g.season)+'"><option value="active" '+(g.status==='active'?'selected':'')+'>فعال — نمایش در صفحه اصلی</option><option value="completed" '+(g.status==='completed'?'selected':'')+'>تکمیل‌شده — انتقال از صفحه اصلی به آرشیف</option></select></td></tr>').join(''):'<tr><td colspan="4">هنوز مسابقه‌ای ثبت نشده است.</td></tr>';
+}
+document.getElementById('competitionLifecycleRows').addEventListener('change',async e=>{
+ const select=e.target.closest('[data-competition-status]');if(!select)return;
+ const key=val('adminKey');if(!key){alert('ابتدا وارد پنل مدیریت شوید.');return;}
+ select.disabled=true;
+ try{
+  const r=await fetch('/api/admin/competitions/status',{method:'POST',headers:{'content-type':'application/json','x-admin-key':key},body:JSON.stringify({tournamentFa:select.dataset.tournamentFa,season:select.dataset.season,status:select.value})});
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'تغییر وضعیت دوره ناموفق بود.');
+  await loadClubContent();
+  alert(d.updated+' مسابقه به‌روزرسانی شد. صفحه اصلی و آرشیف مطابق وضعیت تازه نمایش داده می‌شوند.');
+ }catch(error){alert(error.message||'تغییر وضعیت ناموفق بود.');await loadClubContent().catch(()=>{});}
+ finally{select.disabled=false;}
+});
 function renderClubContentRows(){const q=(document.getElementById('ccSearch').value||'').trim().toLowerCase(),type=document.getElementById('ccFilterType').value,status=document.getElementById('ccFilterStatus').value;const rows=ccItems.filter(x=>(!type||x.type===type)&&(!status||x.status===status)&&(!q||[x.title,x.titleEn,x.subtitle,x.subtitleEn,x.body,x.bodyEn].some(v=>String(v||'').toLowerCase().includes(q))));ccRows.innerHTML=rows.length?rows.map(x=>'<tr><td>'+escapeText(ccTypes[x.type]) + '</td><td>'+escapeText(x.title)+' / '+escapeText(x.titleEn)+'</td><td>'+escapeText(x.status)+'</td><td><button class="btn secondary" type="button" data-cc-edit="'+escapeText(x.id)+'">ویرایش</button> <button class="btn secondary" type="button" data-cc-delete="'+escapeText(x.id)+'">حذف</button></td></tr>').join(''):'<tr><td colspan="4">محتوایی با این فیلتر پیدا نشد.</td></tr>';}
 async function loadClubContent(){const key=val('adminKey');if(!key)return;const r=await fetch('/api/admin/club-content',{headers:{'x-admin-key':key}});if(!r.ok){const err=await r.json().catch(()=>({}));throw new Error(err.error||('خطای بارگیری بخش‌های دیگر: HTTP '+r.status));}ccItems=await r.json();refreshTournamentOptions();loadDashboardStats().catch(e=>console.warn(e));renderClubContentRows();}
 async function uploadAdminVideo(file){const key=val('adminKey');if(!key)throw new Error('ابتدا وارد پنل مدیریت شوید.');if(file.size>50*1024*1024)throw new Error('حجم ویدیو باید کمتر از ۵۰ مگابایت باشد.');const fd=new FormData();fd.append('photo',file,file.name);const r=await fetch('/api/uploads',{method:'POST',headers:{'x-admin-key':key},body:fd});const d=await r.json();if(!r.ok)throw new Error(d.error||'آپلود ویدیو ناموفق بود.');return d.url;}
