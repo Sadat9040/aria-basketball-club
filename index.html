@@ -945,6 +945,15 @@ document.querySelectorAll('.nav-group-title').forEach(function(btn){
 <script>
 /* Focused page views using the existing sections and content loaders. */
 (function(){
+ /* Homepage order: team photo and introduction, highlights, contact CTA, then sponsors. */
+ const main=document.querySelector('main');
+ const homeHero=document.getElementById('home');
+ const homeHighlights=document.getElementById('home-highlights');
+ const homeCta=main&&main.querySelector(':scope > .cta');
+ const homeSponsors=document.getElementById('sponsors');
+ if(main&&homeHero&&homeHighlights&&homeCta&&homeSponsors){
+  [homeHero,homeHighlights,homeCta,homeSponsors].forEach(section=>main.appendChild(section));
+ }
  const pages={
   home:['home','home-highlights','sponsors'],
   
