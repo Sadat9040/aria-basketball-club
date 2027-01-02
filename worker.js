@@ -285,7 +285,8 @@ export default {
     }
    }
    if(url.pathname==="/api/auth/setup" && request.method==="POST"){
-    if(env.PREVIEW_MODE==="true")return json({error:"فعال‌سازی حساب مدیر در محیط آزمایشی غیرفعال است."},403);
+    // Preview setup is allowed only through the normal owner bootstrap checks below:
+    // same-origin, empty owner slot, rate limit, configured ADMIN_API_KEY, fixed OWNER_EMAIL and strong password.
     try {
     if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
     const existing=await env.DB.prepare("SELECT id FROM admin_users WHERE role='owner' LIMIT 1").first();
@@ -585,7 +586,7 @@ export default {
      const name=String(d.name||"").trim().slice(0,120),phone=String(d.phone||"").trim().slice(0,40),email=String(d.email||"").trim().slice(0,160),category=String(d.category||"").trim(),position=String(d.position||"").trim().slice(0,80),age=String(d.age||"").trim().slice(0,3),message=String(d.message||"").trim().slice(0,1200);
      if(name.length<3||phone.length<7||!["senior","youth","junior","supporter"].includes(category))return json({error:"نام، شماره تماس و دسته عضویت را درست تکمیل کنید."},400);
      if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return json({error:"ایمیل معتبر نیست."},400);
-     if(age&&(!/^\d{1,2}$/.test(age)||Number(age)<6||Number(age)>99))return json({error:"سن باید بین ۶ تا ۹۹ باشد."},400);
+     if(age&&(!/^\\d{1,2}$/.test(age)||Number(age)<6||Number(age)>99))return json({error:"سن باید بین ۶ تا ۹۹ باشد."},400);
      if(!d.consent)return json({error:"برای ارسال درخواست، موافقت با بررسی معلومات الزامی است."},400);
      await ensureMembershipSchema(env);
      const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM membership_applications WHERE created_at>=datetime('now','-10 minutes') AND phone=?").bind(phone).first();
@@ -941,7 +942,7 @@ export default {
      const name=String(d.name||"").trim().slice(0,120),phone=String(d.phone||"").trim().slice(0,40),email=String(d.email||"").trim().slice(0,160),age=String(d.age||"").trim().slice(0,3),message=String(d.message||"").trim().slice(0,1200),programId=String(d.programId||"").trim().slice(0,80);
      if(name.length<3||phone.length<7)return json({error:"نام و شماره تماس معتبر الزامی است."},400);
      if(email&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return json({error:"ایمیل معتبر نیست."},400);
-     if(age&&(!/^\\d{1,2}$/.test(age)||Number(age)<6||Number(age)>99))return json({error:"سن باید بین ۶ تا ۹۹ باشد."},400);
+     if(age&&(!/^\d{1,2}$/.test(age)||Number(age)<6||Number(age)>99))return json({error:"سن باید بین ۶ تا ۹۹ باشد."},400);
      if(!d.consent)return json({error:"برای ارسال درخواست، موافقت با بررسی معلومات الزامی است."},400);
      if(programId){const program=await env.DB.prepare("SELECT id FROM academy_programs WHERE id=? AND status='published'").bind(programId).first();if(!program)return json({error:"برنامه انتخاب‌شده در دسترس نیست."},400);}
      const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM academy_applications WHERE created_at>=datetime('now','-10 minutes') AND phone=?").bind(phone).first();
@@ -1054,6 +1055,25 @@ export default {
     return json({query,results});
    }
 
+   if(url.pathname==="/api/admin/competitions/status" && request.method==="POST") {
+    if(!sameOrigin(request))return json({error:"درخواست نامعتبر است."},403);
+    if(!(await authorized(request,env)))return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
+    let d;try{d=await request.json();}catch{return json({error:"معلومات ارسالی معتبر نیست."},400);}
+    const tournamentFa=clean(d.tournamentFa),season=String(d.season||"").trim(),status=String(d.status||"");
+    if(!tournamentFa||tournamentFa.length>180||!(/^\d{4}$/.test(season)||season==="unspecified")||!["active","completed"].includes(status))return json({error:"نام رقابت، فصل یا وضعیت معتبر نیست."},400);
+    const {results=[]}=await env.DB.prepare("SELECT id,event_date,extra FROM club_content WHERE type='match'").all();
+    const norm=value=>String(value||"").normalize("NFKC").replace(/\s+/g," ").trim().toLocaleLowerCase();
+    const updates=[];
+    for(const row of results){
+     let details;try{details=JSON.parse(row.extra||"{}");}catch{continue;}
+     if(!details||details.kind!=="aria_match_v1"||norm(details.tournamentFa)!==norm(tournamentFa)||(String(row.event_date||"").slice(0,4)||"unspecified")!==season)continue;
+     details.competitionStatus=status;
+     updates.push(env.DB.prepare("UPDATE club_content SET extra=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(JSON.stringify(details),row.id));
+    }
+    for(let i=0;i<updates.length;i+=50)await env.DB.batch(updates.slice(i,i+50));
+    await writeAudit(request,env,"update","competition",tournamentFa+"|"+season,(status==="completed"?"دوره مسابقات تکمیل شد: ":"دوره مسابقات فعال شد: ")+tournamentFa+" "+season);
+    return json({ok:true,updated:updates.length,status});
+   }
    if(url.pathname==="/api/admin/club-content" && request.method==="GET") {
     if(!(await authorized(request,env))) return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
     const {results=[]}=await env.DB.prepare("SELECT * FROM club_content ORDER BY created_at DESC").all();
@@ -1077,6 +1097,7 @@ export default {
      if(!match||match.kind!=="aria_match_v1")return json({error:"جزئیات مسابقه تکمیل نشده است."},400);
      if(!clean(d.subtitle))return json({error:"نام تیم حریف به دری الزامی است."},400);
      if(!clean(match.tournamentFa))return json({error:"نام جام یا رقابت الزامی است."},400);
+     if(match.matchStatus!=null&&!["scheduled","live","completed"].includes(match.matchStatus))return json({error:"وضعیت مسابقه معتبر نیست."},400);
      const ariaScore=match.scoreAria==null?"":String(match.scoreAria).trim(),opponentScore=match.scoreOpponent==null?"":String(match.scoreOpponent).trim();
      if((ariaScore==="")!==(opponentScore===""))return json({error:"امتیاز هر دو تیم باید هم‌زمان ثبت شود."},400);
      if(ariaScore!==""&&(!Number.isInteger(Number(ariaScore))||!Number.isInteger(Number(opponentScore))||Number(ariaScore)<0||Number(opponentScore)<0||Number(ariaScore)>300||Number(opponentScore)>300))return json({error:"امتیاز هر تیم باید عدد صحیح بین صفر تا ۳۰۰ باشد."},400);
