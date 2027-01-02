@@ -940,8 +940,8 @@ export default {
      const d=await request.json();if(d.website)return json({ok:true});
      const name=String(d.name||"").trim().slice(0,120),phone=String(d.phone||"").trim().slice(0,40),email=String(d.email||"").trim().slice(0,160),age=String(d.age||"").trim().slice(0,3),message=String(d.message||"").trim().slice(0,1200),programId=String(d.programId||"").trim().slice(0,80);
      if(name.length<3||phone.length<7)return json({error:"نام و شماره تماس معتبر الزامی است."},400);
-     if(email&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return json({error:"ایمیل معتبر نیست."},400);
-     if(age&&(!/^\\d{1,2}$/.test(age)||Number(age)<6||Number(age)>99))return json({error:"سن باید بین ۶ تا ۹۹ باشد."},400);
+     if(email&&!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email))return json({error:"ایمیل معتبر نیست."},400);
+     if(age&&(!/^\d{1,2}$/.test(age)||Number(age)<6||Number(age)>99))return json({error:"سن باید بین ۶ تا ۹۹ باشد."},400);
      if(!d.consent)return json({error:"برای ارسال درخواست، موافقت با بررسی معلومات الزامی است."},400);
      if(programId){const program=await env.DB.prepare("SELECT id FROM academy_programs WHERE id=? AND status='published'").bind(programId).first();if(!program)return json({error:"برنامه انتخاب‌شده در دسترس نیست."},400);}
      const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM academy_applications WHERE created_at>=datetime('now','-10 minutes') AND phone=?").bind(phone).first();
@@ -1059,9 +1059,9 @@ export default {
     if(!(await authorized(request,env)))return json({error:"ابتدا وارد پنل مدیریت شوید."},401);
     let d;try{d=await request.json();}catch{return json({error:"معلومات ارسالی معتبر نیست."},400);}
     const tournamentFa=clean(d.tournamentFa),season=String(d.season||"").trim(),status=String(d.status||"");
-    if(!tournamentFa||tournamentFa.length>180||!/^\\d{4}$/.test(season)||!["active","completed"].includes(status))return json({error:"نام رقابت، فصل یا وضعیت معتبر نیست."},400);
+    if(!tournamentFa||tournamentFa.length>180||!/^\d{4}$/.test(season)||!["active","completed"].includes(status))return json({error:"نام رقابت، فصل یا وضعیت معتبر نیست."},400);
     const {results=[]}=await env.DB.prepare("SELECT id,event_date,extra FROM club_content WHERE type='match'").all();
-    const norm=value=>String(value||"").normalize("NFKC").replace(/\\s+/g," ").trim().toLocaleLowerCase();
+    const norm=value=>String(value||"").normalize("NFKC").replace(/\s+/g," ").trim().toLocaleLowerCase();
     const updates=[];
     for(const row of results){
      let details;try{details=JSON.parse(row.extra||"{}");}catch{continue;}
