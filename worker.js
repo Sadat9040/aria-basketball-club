@@ -1096,6 +1096,7 @@ export default {
      if(!match||match.kind!=="aria_match_v1")return json({error:"جزئیات مسابقه تکمیل نشده است."},400);
      if(!clean(d.subtitle))return json({error:"نام تیم حریف به دری الزامی است."},400);
      if(!clean(match.tournamentFa))return json({error:"نام جام یا رقابت الزامی است."},400);
+     if(match.matchStatus!=null&&!["scheduled","live","completed"].includes(match.matchStatus))return json({error:"وضعیت مسابقه معتبر نیست."},400);
      const ariaScore=match.scoreAria==null?"":String(match.scoreAria).trim(),opponentScore=match.scoreOpponent==null?"":String(match.scoreOpponent).trim();
      if((ariaScore==="")!==(opponentScore===""))return json({error:"امتیاز هر دو تیم باید هم‌زمان ثبت شود."},400);
      if(ariaScore!==""&&(!Number.isInteger(Number(ariaScore))||!Number.isInteger(Number(opponentScore))||Number(ariaScore)<0||Number(opponentScore)<0||Number(ariaScore)>300||Number(opponentScore)>300))return json({error:"امتیاز هر تیم باید عدد صحیح بین صفر تا ۳۰۰ باشد."},400);
