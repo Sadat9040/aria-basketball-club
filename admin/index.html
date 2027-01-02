@@ -861,7 +861,7 @@ function renderCompetitionLifecycleRows(){
   const g=groups.get(key);g.count++;if(d.competitionStatus==='completed')g.status='completed';
  });
  const rows=[...groups.values()].sort((a,b)=>b.season.localeCompare(a.season)||a.fa.localeCompare(b.fa));
- host.innerHTML=rows.length?rows.map(g=>'<tr><td>'+escapeText(g.fa)+(g.en?'<br><small>'+escapeText(g.en)+'</small>':'')+'</td><td>'+escapeText(g.season)+'</td><td>'+g.count+'</td><td><select data-competition-status data-tournament-fa="'+escapeText(g.fa)+'" data-season="'+escapeText(g.season)+'"><option value="active" '+(g.status==='active'?'selected':'')+'>فعال — نمایش در صفحه اصلی</option><option value="completed" '+(g.status==='completed'?'selected':'')+'>تکمیل‌شده — انتقال از صفحه اصلی به آرشیف</option></select></td></tr>').join(''):'<tr><td colspan="4">هنوز مسابقه‌ای ثبت نشده است.</td></tr>';
+ host.innerHTML=rows.length?rows.map(g=>'<tr><td>'+escapeText(g.fa)+(g.en?'<br><small>'+escapeText(g.en)+'</small>':'')+'</td><td>'+(g.season==='unspecified'?'بدون تاریخ':escapeText(g.season))+'</td><td>'+g.count+'</td><td><select data-competition-status data-tournament-fa="'+escapeText(g.fa)+'" data-season="'+escapeText(g.season)+'"><option value="active" '+(g.status==='active'?'selected':'')+'>فعال — نمایش در صفحه اصلی</option><option value="completed" '+(g.status==='completed'?'selected':'')+'>تکمیل‌شده — انتقال از صفحه اصلی به آرشیف</option></select></td></tr>').join(''):'<tr><td colspan="4">هنوز مسابقه‌ای ثبت نشده است.</td></tr>';
 }
 document.getElementById('competitionLifecycleRows').addEventListener('change',async e=>{
  const select=e.target.closest('[data-competition-status]');if(!select)return;
